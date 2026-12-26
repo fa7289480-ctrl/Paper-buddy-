@@ -6,113 +6,36 @@ Verified automatically by `cloudflare/tests/run-all.ts` and duplicate-route chec
 - **Extra D1 sync & security routes added**: **9**
 - **Total unique Worker routes**: **69 (0 duplicates)**
 - **HTTP `501` placeholders**: **0**
+- **Supabase dependencies**: **0**
 
-## 1. System & Health (2 routes)
-| Method | Path | Worker Implementation | Status |
+## 1. Product Feature Parity Summary
+| Feature | Express App | Cloudflare Candidate | Status |
 |---|---|---|---|
-| GET | `/api/health` | Runtime, Workers AI binding, HarfBuzz PDF engine, Resend email status | Parity |
-| GET | `/api/models` | Cloudflare Workers AI model catalog (`glm-4.7-flash`, `llama-3.3-70b`, `flux-1-schnell`) | Parity |
+| AI Paper Generation | Gemini + local KB | Workers AI (`glm-4.7-flash`) + D1 KB | Code parity (live AI untested) |
+| PCTB Knowledge Base | JSON store (`146` books, `4` ch, `79` Q, `45` A) | D1 public seed `0002_seed_public_kb.sql` | Local SQLite verified |
+| Questions & Answers | Separate answer storage | Separate `kb_answers` table | Local SQLite verified |
+| A4 Paper Editor & Templates | React UI + `localStorage` | React UI + optional D1 sync routes | Preserved intact |
+| Answer Keys & Marking Schemes | React UI + PDF/DOCX | React UI + HarfBuzz PDF / `docx` | Local verified |
+| Quality Checker | Client-side validation | Preserved intact | Preserved intact |
+| Chat & File Uploads | Gemini SSE + disk | Workers AI SSE (`AbortSignal`) + R2 + `fflate` (PDF/DOCX/XLSX/TXT/CSV/JSON) | Mocked local verified |
+| Image Studio | Gemini Image + disk | Workers AI (`flux-1-schnell`) + R2 | Mocked local verified |
+| PDF Export (Urdu Nastaliq + English) | Headless Chromium | `pdf-lib` + `harfbuzzjs` (`1.6.4` WASM) + `bidi-js` + PNG/JPEG logo | Local visual verified (live `workerd` pending) |
+| DOCX Export (Urdu + English) | Client-side `docx` (`9.20.0`) | Preserved intact | OOXML archive verified |
+| Authentication & Account Mgmt | Node `scrypt` + HMAC | Cross-runtime `scrypt` + D1 SHA-256 revocable sessions + single-use resets + delete cascade | Local verified |
 
-## 2. Authentication & Account (8 original + 1 extra)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| POST | `/api/auth/signup` | D1 user + settings batch create, scrypt hash, `pbs_` revocable session | Parity |
-| POST | `/api/auth/login` | Exact Node-compatible scrypt verification, D1 revocable session | Parity |
-| POST | `/api/auth/logout` | Revokes bearer token in D1 `sessions` table | Enhanced |
-| POST | `/api/auth/logout-all` | Revokes all active sessions for current user in D1 | **New** |
-| GET | `/api/auth/me` | Validates SHA-256 session hash, expiry & revocation in D1 | Parity |
-| POST | `/api/auth/forgot-password` | Identical anti-enumeration response; single-use expiring token; optional Resend email | Parity |
-| POST | `/api/auth/reset-password` | Atomic single-use consume, updates password hash, revokes all active sessions | Enhanced |
-| PATCH | `/api/auth/profile` | Name & verified password change (revokes old sessions on password change) | Parity |
-| DELETE | `/api/auth/account` | Deletes owned R2 files/images + cascading D1 user deletion (verified by Test #21) | Parity |
+## 2. REST & SSE Route Matrix
+- **System & Health (2)**: `GET /api/health`, `GET /api/models`
+- **Auth & Account (8 + 1 new)**: `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/logout-all` *(new)*, `GET /api/auth/me`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `PATCH /api/auth/profile`, `DELETE /api/auth/account`
+- **Settings, Usage & Export (4)**: `GET /api/settings`, `PATCH /api/settings`, `GET /api/usage`, `GET /api/export`
+- **Conversations & Sharing (10)**: `GET /api/conversations`, `POST /api/conversations`, `GET/PATCH/DELETE /api/conversations/:id`, `DELETE /api/conversations`, `POST/DELETE /api/conversations/:id/share`, `POST /api/conversations/:id/branch`, `GET /api/shared/:token`
+- **Files (4)**: `GET /api/files`, `POST /api/files/upload` (incl. `.json`, 15 MB, magic bytes), `GET /api/files/:id/content`, `DELETE /api/files/:id`
+- **AI Chat SSE (3)**: `POST /api/chat/stream` (`AbortSignal`), `POST /api/chat/regenerate` (reloads owned attachments), `POST /api/chat/edit` (reloads owned attachments)
+- **Image Studio (4)**: `GET /api/images`, `POST /api/images/generate`, `GET /api/images/:id/file`, `DELETE /api/images/:id`
+- **Papers AI & Sync (2 + 8 new)**: `POST /api/papers/generate`, `POST /api/papers/enhance-question`, `GET/POST/DELETE /api/papers(/:id)`, `GET/POST/DELETE /api/question-bank(/:id)`, `GET/PUT /api/school-settings`
+- **PCTB Knowledge Base (22)**: `stats`, `availability`, `books`, `books/:id`, `books/:id/chapters`, `books/:id/pages`, `questions`, `answers/:questionId`, `jobs`, plus admin-only (`ADMIN_EMAILS`) `catalog/scan`, `catalog/import-html`, `books/add-url`, `books/upload-pdf`, `import/start`, `import/resume`, `import/pause`, `import/retry-failed`, `books/:id/reprocess`, `books/:id/generate-ai-questions`, `books/:id/approve`, `PATCH questions/:id`, `PATCH pages/:bookId/:pageNum`
+- **PDF Export (1)**: `POST /api/export/pdf` (bounds: `sections <= 30`, `questions <= 150`, logo `<= 3.2 MB` data URL)
 
-## 3. Settings, Usage & Data Export (4 routes)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| GET | `/api/settings` | D1 `user_settings` | Parity |
-| PATCH | `/api/settings` | D1 upsert with enum & model validation | Parity |
-| GET | `/api/usage` | Aggregated D1 `usage_records` + entity counts | Parity |
-| GET | `/api/export` | Full downloadable JSON export of owned data | Parity |
-
-## 4. Conversations & Sharing (10 routes)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| GET | `/api/conversations` | Owner-scoped list with search (`?q=`) | Parity |
-| POST | `/api/conversations` | Creates conversation in D1 | Parity |
-| GET | `/api/conversations/:id` | Owner-scoped conversation + messages | Parity |
-| PATCH | `/api/conversations/:id` | Owner-scoped title/pin/model update | Parity |
-| DELETE | `/api/conversations/:id` | Owner-scoped delete (cascades messages) | Parity |
-| DELETE | `/api/conversations` | Clears all conversations for current user | Parity |
-| POST | `/api/conversations/:id/share` | Generates/returns `share_token` | Parity |
-| DELETE | `/api/conversations/:id/share` | Revokes `share_token` | Parity |
-| POST | `/api/conversations/:id/branch` | Clones history up to `messageId` in D1 batch | Parity |
-| GET | `/api/shared/:token` | Public read-only shared view | Parity |
-
-## 5. File Uploads & Pure-JS Extraction (4 routes)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| GET | `/api/files` | Owner-scoped metadata list (never exposes R2 key or raw text dump) | Parity |
-| POST | `/api/files/upload` | 15 MB limit, MIME + magic bytes, pure-JS `fflate` extraction (PDF/DOCX/XLSX/TXT/CSV/**JSON**), R2 storage | Parity |
-| GET | `/api/files/:id/content` | Owner-checked + `assertR2KeyOwnership` streamed R2 download | Parity |
-| DELETE | `/api/files/:id` | Owner-checked R2 + D1 delete | Parity |
-
-## 6. AI Streaming Chat (3 routes)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| POST | `/api/chat/stream` | Workers AI SSE (`meta`/`delta`/`done`/`error`), `AbortSignal` disconnect stop, KB context grounding, attached docs | Parity |
-| POST | `/api/chat/regenerate` | Owner-scoped truncate + **reloads owned attachments from `attachments_json`** + fresh Workers AI SSE turn | Parity |
-| POST | `/api/chat/edit` | Owner-scoped user message edit + truncate + **reloads owned attachments from `attachments_json`** + fresh Workers AI SSE turn | Parity |
-
-## 7. Image Studio (4 routes)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| GET | `/api/images` | Owner-scoped metadata list | Parity |
-| POST | `/api/images/generate` | Workers AI `@cf/black-forest-labs/flux-1-schnell` → R2; honest `502` if unavailable | Parity |
-| GET | `/api/images/:id/file` | Owner-checked + `assertR2KeyOwnership` streamed R2 image | Parity |
-| DELETE | `/api/images/:id` | Owner-checked R2 + D1 delete | Parity |
-
-## 8. Exam Papers AI & Optional D1 Sync (2 original + 8 new sync routes)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| POST | `/api/papers/generate` | D1 PCTB Knowledge Base retrieval + Workers AI gap fill | Parity |
-| POST | `/api/papers/enhance-question` | Workers AI regenerate / answer_key / classify JSON modes | Parity |
-| GET / POST / DELETE | `/api/papers` (`/:id`) | Owner-scoped saved papers D1 sync | **New** |
-| GET / POST / DELETE | `/api/question-bank` (`/:id`) | Owner-scoped question bank D1 sync | **New** |
-| GET / PUT | `/api/school-settings` | Owner-scoped school branding D1 sync | **New** |
-
-## 9. PCTB Knowledge Base (22 routes)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| GET | `/api/kb/stats` | Real SQL aggregations across books/chapters/questions/answers | Parity |
-| GET | `/api/kb/availability` | Class/subject/book/chapter readiness for Paper Generator | Parity |
-| GET | `/api/kb/books` | Multi-filter catalog query | Parity |
-| GET | `/api/kb/books/:id` | Book details + chapters | Parity |
-| GET | `/api/kb/books/:id/chapters` | Ordered chapter list | Parity |
-| GET | `/api/kb/books/:id/pages` | Extracted pages (`?needsReview=true` filter) | Parity |
-| GET | `/api/kb/questions` | Filtered questions + mapped separate answers | Parity |
-| GET | `/api/kb/answers/:questionId` | Separate answer repository lookup | Parity |
-| GET | `/api/kb/jobs` | Import job history & running status | Parity |
-| POST | `/api/kb/catalog/scan` | Admin-only live Archive.org / SSRF-guarded scan (returns `{ discovered, note, reachable }`) | Parity |
-| POST | `/api/kb/catalog/import-html` | Admin-only pure-JS HTML parser (returns `{ discovered, added, updated, discoveredCount, books }`) | Parity |
-| POST | `/api/kb/books/add-url` | Admin-only SSRF-guarded manual PDF URL registration | Parity |
-| POST | `/api/kb/books/upload-pdf` | Admin-only magic-byte verified PDF upload to R2 (25 MB cap) | Parity |
-| POST | `/api/kb/import/start` | Admin-only inline batch extraction (5 books/call for Worker limits) | Parity |
-| POST | `/api/kb/import/resume` | Admin-only resumes next pending book | Parity |
-| POST | `/api/kb/import/pause` | Admin-only marks running jobs paused | Parity |
-| POST | `/api/kb/import/retry-failed` | Admin-only retries next failed book | Parity |
-| POST | `/api/kb/books/:id/reprocess` | Admin-only reprocesses single book via R2/fetch + pure-JS extractor | Parity |
-| POST | `/api/kb/books/:id/generate-ai-questions` | Admin-only Workers AI JSON generator (returns `{ addedQuestions, generatedCount, questions }`) | Parity |
-| POST | `/api/kb/books/:id/approve` | Admin-only bulk verifies book, questions & answers | Parity |
-| PATCH | `/api/kb/questions/:id` | Admin-only question & answer editor | Parity |
-| PATCH | `/api/kb/pages/:bookId/:pageNum` | Admin-only OCR text correction | Parity |
-
-## 10. Vector PDF Export (1 route)
-| Method | Path | Worker Implementation | Status |
-|---|---|---|---|
-| POST | `/api/export/pdf` | `pdf-lib` (`1.17.1`) + `harfbuzzjs` (`1.6.4` WASM) + `bidi-js` (`1.1.0`) A4 Nastaliq Urdu & English PDF with **PNG/JPEG school logo embedding** and input bounds checks (`sections <= 30`, `questions <= 150`, logo `<= 3.2 MB` data URL) | Upgraded (No Chromium) |
-
-## Known Limitations / Differences
-- **Pure-JS PDF text extraction** handles uncompressed and FlateDecode text streams cleanly; scanned/image-only PDFs return an honest `empty` status directing users to OCR ingestion.
-- **Inline Worker KB import** processes up to 5 PDFs per request (25 MB ceiling) to respect Cloudflare Workers execution time/memory limits. Large imports should use Cloudflare Queues or an external batch runner writing to D1/R2.
-- **Client-side DOCX export** remains intact and was independently verified via `fflate` OOXML archive inspection (`word/document.xml`, Urdu text, `Noto Nastaliq Urdu` font).
-- **Live `workerd` HarfBuzz WASM check** remains pending until staging deployment (see `DEPLOYMENT-GUIDE.md`).
+## 3. Known Differences & Limits
+- Pure-JS PDF extraction returns an honest `empty` status for scanned/image-only PDFs (no fake OCR).
+- Inline Worker KB import processes up to 5 PDFs per call (25 MB cap); large bulk imports belong in Cloudflare Queues or an external batch runner.
+- `harfbuzz.wasm` (`434 KB`) startup and CPU usage on live `workerd` must be verified on Cloudflare staging before production cutover.

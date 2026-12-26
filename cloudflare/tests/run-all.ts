@@ -186,7 +186,7 @@ async function req(
 async function main() {
   const root = process.cwd();
   const sqlSchema = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0001_initial.sql'), 'utf-8');
-  const sqlSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0002_seed_existing_data.sql'), 'utf-8');
+  const sqlSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0002_seed_public_kb.sql'), 'utf-8');
 
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
@@ -200,8 +200,8 @@ async function main() {
     APP_ENV: 'test',
   };
 
-  // 1. D1 Migrations & Seed Verification
-  await test('D1 Migration', '0001_initial.sql + 0002_seed_existing_data.sql execute cleanly with exact counts', () => {
+  // 1. D1 Migrations & Public-Only Seed Verification
+  await test('D1 Migration', '0001_initial.sql + 0002_seed_public_kb.sql execute cleanly with exact KB counts and 0 users', () => {
     sqlite.exec(sqlSchema);
     sqlite.exec(sqlSeed);
     const uCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
@@ -209,7 +209,7 @@ async function main() {
     const chCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_chapters').get() as { c: number }).c;
     const qCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_questions').get() as { c: number }).c;
     const aCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_answers').get() as { c: number }).c;
-    assert.equal(uCount, 1);
+    assert.equal(uCount, 0);
     assert.equal(bCount, 146);
     assert.equal(chCount, 4);
     assert.equal(qCount, 79);
@@ -217,16 +217,11 @@ async function main() {
     return `users=${uCount}, kb_books=${bCount}, kb_chapters=${chCount}, kb_questions=${qCount}, kb_answers=${aCount}`;
   });
 
-  await test('D1 Migration', 'Existing real user ID, email, and scrypt hash format preserved verbatim', () => {
-    const u = sqlite.prepare('SELECT id, email, password_hash FROM users LIMIT 1').get() as {
-      id: string;
-      email: string;
-      password_hash: string;
-    };
-    assert.equal(u.id, 'usr_47262f120408d5d7580b');
-    assert.equal(u.email, 'lkhioykjn@gmail.com');
-    assert.match(u.password_hash, /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/);
-    return `id=${u.id}, format=scrypt:16B:64B (raw hash withheld)`;
+  await test('D1 Security', 'Public KB seed contains zero password hashes, zero user IDs, and zero personal emails', () => {
+    assert.equal(/scrypt:[0-9a-f]{32}:[0-9a-f]{128}/i.test(sqlSeed), false);
+    assert.equal(/\busr_[0-9a-f]{12,}\b/i.test(sqlSeed), false);
+    assert.equal(/[a-zA-Z0-9._%+-]+@(gmail|yahoo|outlook|hotmail)\./i.test(sqlSeed), false);
+    return '0 scrypt hashes, 0 user IDs, 0 personal emails verified';
   });
 
   // 2. Scrypt Cross-Runtime Compatibility

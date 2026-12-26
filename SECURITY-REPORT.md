@@ -1,40 +1,68 @@
-# Paper Buddy — Security Review & Hardening Report
+# Paper Buddy — Security Review, Git History Audit & Remediation Report
 
-## 1. Authentication & Credential Compatibility
-- **Password hashing**: Uses `@noble/hashes/scrypt.js` with exact Node.js `crypto.scryptSync` parameters (`N=16384, r=8, p=1, dkLen=64`) and NFKC password normalization (`scrypt:<16-byte-hex-salt>:<64-byte-hex-derived>`). Verified bidirectionally between Node.js and Worker code (Tests #3 & #4). Zero downgrades; zero silent password changes.
-- **Constant-time verification**: `timingSafeEqualBytes()` compares derived and stored byte arrays without early exit.
-- **Revocable server-side sessions**: Random 256-bit `pbs_` bearer tokens generated via `crypto.getRandomValues`. **Only SHA-256 hashes** are stored in D1 (`sessions.token_hash`). Sessions expire after 7 days (expired-token `401` verified by Test #16) and are explicitly revoked on `/api/auth/logout`, `/api/auth/logout-all`, password change, and password reset.
-- **Password recovery**:
-  - Single-use random tokens (`password_resets.token_hash`, SHA-256 stored, 15-minute expiry).
-  - Atomic D1 batch marks token used, updates password hash, and revokes all active sessions for that user.
-  - Identical API responses for existing and non-existent emails (**prevents user enumeration**).
-  - Raw reset tokens are **never** returned in HTTP responses.
-- **Account deletion cascade**: `DELETE /api/auth/account` deletes owned R2 objects (uploads/images) and cascades D1 deletion across user records and sessions (verified by Test #21).
+**Reviewed Scope**: Full repository workspace, production frontend bundle (`dist/`), Cloudflare Worker bundle, dependencies (`bun.lock`), and complete Git history of `https://github.com/fa7289480-ctrl/Paper-buddy-.git` (2 commits scanned: `41a86088` and `e23ad854`).
+**Public-Tree & Release-ZIP Issues Resolved**: **6**
+**External Follow-Ups Remaining**: **3** (Git history rewrite approval, password rotation, indirect dependency upgrades on legacy Express server)
 
-## 2. Authorization & Data Isolation
-- Every user-owned table query (`conversations`, `messages`, `uploaded_files`, `generated_images`, `saved_papers`, `question_bank_items`, `school_settings`, `user_settings`) scopes reads/writes/deletes with `AND user_id = ?` (verified by Test #9).
-- All R2 object keys are prefixed by user ID (`uploads/<userId>/<fileId>.<ext>` or `images/<userId>/<imgId>.<ext>`) and verified via `assertR2KeyOwnership()` (blocks prefix mismatch and `..` traversal).
-- `POST /api/chat/regenerate` and `POST /api/chat/edit` reload attached files strictly through owner-scoped D1 lookups.
-- Knowledge Base mutation routes enforce `isKbAdmin()` using `env.ADMIN_EMAILS` (non-admin `403` and admin `200` verified by Test #17).
-  - **Operator Action Required**: Set `ADMIN_EMAILS` explicitly in Cloudflare Worker vars before exposing staging/production to non-admin teachers.
+> No raw passwords, password hashes, API keys, tokens, or personal email addresses are printed in this report.
 
-## 3. Transport, Input, Upload & Network Hardening
-- **CORS Allowlist**: Echoes `Access-Control-Allow-Origin` **only** for same-origin or explicitly listed origins in `env.ALLOWED_ORIGINS`. Never emits `*` on authenticated responses. Disallowed `OPTIONS` preflight requests return `403` (Test #10).
-- **Security Headers**: Sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY` on every response.
-- **Upload Validation**: Enforces 15 MB ceiling (25 MB for admin KB PDFs), extension/MIME allowlist (including `.json`), filename sanitization, and **magic-byte signature verification** (`%PDF-`, PNG, JPEG, GIF, WEBP, ZIP/PK for DOCX/XLSX, NUL-byte rejection for text/CSV). Corrupted DOCX archives fail cleanly (Test #18).
-- **PDF Payload Bounds & Image Validation**: `POST /api/export/pdf` enforces `sections.length <= 30`, `questions.length <= 150`, and `schoolLogoDataUrl.length <= 3_200_000` (decoded bytes `<= 2.2 MB`, PNG/JPEG magic bytes verified with safe fallback if invalid).
-- **Stream Resource Safety**: `createWorkersAiSseStream()` accepts `AbortSignal` (`c.req.raw.signal`) to terminate Workers AI reads when clients disconnect.
-- **SSRF Protection**: `assertSafeRemoteUrlWorker()` rejects non-HTTP(S) schemes, `localhost`, `.local`, `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16` (cloud metadata), `0.0.0.0`, and `::1`.
-- **SQL Injection Prevention**: 100% parameterized D1 prepared statements (`.bind(...)`) throughout `src/auth.ts`, `src/kb.ts`, and `src/index.ts`.
-- **Archive & Secret Hygiene**:
-  - Zero hardcoded API keys, tokens, or private keys in source code or documentation (verified via regex scan on extracted ZIP).
-  - `.env*` (except `.env.example`), `node_modules`, `.git`, `dist`, raw PDFs (`data/kb/pdfs/`), uploads (`data/uploads/`), images (`data/images/`), and temp files are excluded from `PaperBuddy-Production-Ready-Candidate.zip`.
-  - **Migration data notice**: `cloudflare/migrations/0002_seed_existing_data.sql` intentionally retains the existing user's scrypt hash (`usr_47262f120408d5d7580b`) so login compatibility works on migration — keep this file out of public Git repositories. Raw hashes are never printed in reports.
+---
 
-## 4. Recommended Production Hardening (Before Cutover)
-1. Enable **Cloudflare WAF / Rate Limiting rules** at the edge (in-memory isolate buckets inside `auth.ts` are per-isolate only).
-2. Set `ALLOWED_ORIGINS` strictly to your HTTPS staging/production domain(s).
-3. Set `ADMIN_EMAILS` strictly to trusted Knowledge Base administrator emails.
-4. Configure `RESEND_API_KEY` + verified sender `EMAIL_FROM` via `wrangler secret put`.
-5. Consider `HttpOnly; Secure; SameSite=Lax` cookie sessions as a follow-up enhancement.
-6. Benchmark HarfBuzz WASM CPU time on Cloudflare Workers Paid plan before high-concurrency Urdu PDF exports.
+## 1. Security Summary
+
+### Issues Resolved in Working Tree & Final Release Package
+| Area | File(s) | What Was Happening | Impact | Status | How It Was Fixed |
+|---|---|---|---|---|---|
+| Exposed account & password hash in migration | `cloudflare/migrations/0002_seed_existing_data.sql` | A real user record (name, email, user ID, and `scrypt` password hash) was stored inside a tracked migration SQL file. | **High** | **Fixed** (working tree & ZIP); **Needs Follow-Up** (Git history) | Deleted the file and replaced it with public-only `0002_seed_public_kb.sql` (`0` users, `0` hashes, `0` emails). |
+| Exposed local DB inside committed release ZIP | `PaperBuddy-Production-Ready-Candidate.zip` | The previously committed ZIP included both `0002_seed_existing_data.sql` and `data/paperbuddy-db.json` containing the account record and hash. | **High** | **Fixed** (working tree & ZIP); **Needs Follow-Up** (Git history) | Deleted the stale archive, added `*.zip` to `.gitignore`, and excluded `data/` completely from `PaperBuddy-Final-Release.zip`. |
+| Personal identifiers in docs & test files | `DEPLOYMENT-GUIDE.md`, `FINAL-HANDOVER.md`, `FINAL-TEST-REPORT.md`, `NEXT-STEPS.md`, `SECURITY-REPORT.md`, `cloudflare/tests/run-all.ts` | Reports and one test assertion referenced a real account email and user ID. | **Medium** | **Fixed** | Removed all real emails/user IDs; updated tests to validate zero PII in `0002_seed_public_kb.sql` and test private export using a synthetic runtime fixture. |
+| Unsafe default seed exporter | `cloudflare/scripts/migrate-json-to-d1.ts` | Default execution exported private user rows directly into `cloudflare/migrations/`. | **High** | **Fixed** | Default mode now emits public KB data only and aborts on any detected hash/user ID/personal email. Private export requires explicit `--include-private-accounts --out <path>`, writes mode `0600`, rejects unguarded writes inside `migrations/`, and supports `--force-password-reset`. |
+| Incomplete ignore rules & env template | `.gitignore`, `.env.example` | Missing ignores for `.env.*`, archives, SQLite DBs, keys, backups, `.wrangler/`, and private migrations; `.env.example` lacked Cloudflare optional vars. | **Medium** | **Fixed** | Hardened `.gitignore` and documented all optional env placeholders (empty) in `.env.example`. |
+| Indirect dependency advisories (`bun audit`) | `package.json` / `bun.lock` (`cheerio`, `exceljs`) | `bun audit` reported **12 advisories (4 high, 8 moderate)** inside transitive dependencies (`css-what`, `domutils`, `parse5`, `unzipper`, `uuid`) used only by the legacy Node Express server (`server/kbImporter.ts`, `server/files.ts`). | **Medium** | **Needs Follow-Up** | Confirmed **not bundled** into the Cloudflare Worker (`fflate` is used instead) and `server/files.ts` reads `.xlsx` into memory without writing zip paths to disk. Kept `package.json` untouched to avoid breaking the Express app; recommend migrating `server/files.ts` to `fflate` and upgrading `cheerio` when scheduled. |
+
+### Git History Findings (Read-Only Scan — Nothing Force-Pushed)
+- **Commit `41a86088`** (`Initial commit`): Contains `README.md` only; no source secrets. *(Git commit metadata records the committer's name and email.)*
+- **Commit `e23ad854`** (`HEAD` on GitHub): **CONTAINS** the exposed `cloudflare/migrations/0002_seed_existing_data.sql`, `PaperBuddy-Production-Ready-Candidate.zip` (containing `0002_seed_existing_data.sql` and `data/paperbuddy-db.json`), and personal email/user ID references in docs and `cloudflare/tests/run-all.ts`.
+- **Why deleting files in a new commit is NOT enough**: Anyone cloning the public repo can still read commit `e23ad854` unless Git history is rewritten (or the repository is made private / recreated cleanly).
+- **Recommended Actions (Require Your Explicit Approval)**:
+  1. **Immediately change the password** of the affected Paper Buddy account — and change the password on **any other site/service where that password was reused**.
+  2. **Either** switch the GitHub repository to **Private**, **or** approve a Git history rewrite (e.g., `git filter-repo` removing `0002_seed_existing_data.sql`, `PaperBuddy-Production-Ready-Candidate.zip`, and redacting personal identifiers from prior commits, followed by force-push — note this breaks existing commit SHAs, forks, PRs, and local clones).
+  3. Request GitHub Support cache purge if you rewrite history on a public repository, and keep in mind any existing forks/clones remain outside your control.
+
+### Safeguards Verified
+| Area | File(s) | How It's Protected |
+|---|---|---|
+| API Keys & Secrets | `.env.example`, `server.ts`, `cloudflare/src/env.ts` | Private keys stay server-side in environment variables/secrets; `0` real keys found in working tree, release ZIP, or production bundles. |
+| Browser Session Storage | `src/lib/api.ts` | Bearer token is kept strictly in JS memory (never written to `localStorage` or `sessionStorage`). |
+| Password Hashing & Sessions | `cloudflare/src/auth.ts`, `server/auth.ts` | Salted `scrypt` (`N=16384, r=8, p=1, dkLen=64`) with constant-time comparison; D1 stores only SHA-256 hashes of random 256-bit `pbs_` tokens; 7-day expiry, `/api/auth/logout`, `/api/auth/logout-all`, and single-use 15-minute password-reset tokens with anti-enumeration responses. |
+| Authorization & Data Isolation | `cloudflare/src/index.ts`, `cloudflare/src/kb.ts` | Every user-owned SQL query scopes by `user_id = ?`; R2 keys are user-prefixed and checked via `assertR2KeyOwnership()`; KB admin writes enforce `ADMIN_EMAILS`. |
+| SQL & XSS Safety | `cloudflare/src/*`, `src/*` | 100% parameterized prepared statements (`.bind(...)`); `0` occurrences of `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function`. |
+| Upload, PDF & Network Hardening | `cloudflare/src/files.ts`, `cloudflare/src/pdf.ts`, `cloudflare/src/kb.ts` | Size ceilings (15 MB uploads, 25 MB KB PDFs), MIME + magic-byte checks (including `.json`), safe PDF bounds (`sections <= 30`, `questions <= 150`, logo data URL `<= 3.2 MB`), outbound URL validation blocking loopback/private/link-local addresses, strict CORS allowlist, and `X-Content-Type-Options` / `Referrer-Policy` headers. |
+| Bundle & Archive Hygiene | `dist/`, `PaperBuddy-Final-Release.zip` | Worker bundle (`1.2 MB`) has `0` `node:*` imports and `0` secrets. Release ZIP excludes `data/`, `.env*` secrets, `node_modules/`, and `dist/`. *(Open-source `@license` headers inside `dist/assets/index-*.js` contain third-party author emails, verified not to match user accounts.)* |
+
+---
+
+## 2. PoC Verification
+
+### Public Migration & Release Package Data Isolation
+| Field | Value |
+|---|---|
+| Issue Type | Exposed personal account record and password hash in migration SQL / release archive |
+| Impact | High |
+| Affected File | `cloudflare/scripts/migrate-json-to-d1.ts`, `cloudflare/migrations/0002_seed_public_kb.sql` |
+| Test Scenario | Run default exporter (`npx tsx cloudflare/scripts/migrate-json-to-d1.ts`), run automated test #2 against `0002_seed_public_kb.sql`, run private exporter with synthetic fixture (`--include-private-accounts --force-password-reset`), and regex-scan extracted `PaperBuddy-Final-Release.zip` |
+
+#### How It Was Fixed
+Split public KB seeding from private account migration, added automated abort guardrails inside the exporter, set `0600` file permissions on private exports, deleted the sensitive SQL file and stale ZIP from the working tree, hardened `.gitignore`, and excluded `data/` from `PaperBuddy-Final-Release.zip`.
+
+#### Step-by-Step Trace
+| Step | What Happens | Outcome |
+|---|---|---|
+| 1 | Default exporter reads only `data/kb/*.json` and strips `verified_by` | No user table rows constructed |
+| 2 | Exporter checks generated SQL against hash, user ID, and personal email regexes | Passes cleanly (`0` matches; aborts if any match appears) |
+| 3 | Test #1 & #2 load `0001_initial.sql` + `0002_seed_public_kb.sql` into in-memory SQLite | `users=0`, `kb_books=146`, `kb_chapters=4`, `kb_questions=79`, `kb_answers=45`, `0` PII/hashes |
+| 4 | Private exporter runs against synthetic fixture with `--out /tmp/pb-syn-private.sql --force-password-reset` | Written with `-rw-------` (`0600`), `requires_password_reset=1`, then deleted |
+| 5 | Release ZIP extracted independently and scanned across all text files | `0` scrypt hashes, `0` user IDs, `0` personal emails, `0` API keys/tokens |
+
+#### Conclusion
+**Fix Verified** — Public migrations, the working tree, and `PaperBuddy-Final-Release.zip` can no longer expose personal account details or password hashes. Historical exposure in GitHub commit `e23ad854` requires your explicit approval to rewrite history or make the repo private, plus password rotation on the affected account.
