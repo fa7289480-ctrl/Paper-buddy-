@@ -3,33 +3,11 @@ main = "src/index.ts"
 compatibility_date = "2025-05-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Replace placeholders with real Cloudflare resource IDs in your non-production/production account.
-# Do NOT commit secrets here — use `wrangler secret put <NAME>`.
-
-[vars]
-DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
-DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
-ALLOWED_ORIGINS = ""
-ADMIN_EMAILS = ""
-EMAIL_FROM = ""
-APP_ENV = "staging"
-
-# D1 Relational Database (create via: wrangler d1 create paperbuddy-db)
-[[d1_databases]]
-binding = "DB"
-database_name = "paperbuddy-db"
-database_id = "<YOUR_D1_DATABASE_ID>"
-migrations_dir = "migrations"
-
-# R2 Object Storage for uploads, generated images, fonts, and textbook PDFs
-# (create via: wrangler r2 bucket create paperbuddy-storage)
-[[r2_buckets]]
-binding = "STORAGE"
-bucket_name = "<YOUR_R2_BUCKET_NAME>"
-
-# Cloudflare Workers AI binding
-[ai]
-binding = "AI"
+# Compile .wasm modules (harfbuzzjs OpenType Nastaliq shaper) at Worker upload time
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = true
 
 # Static asset binding for Vite production build (../dist)
 [assets]
@@ -37,9 +15,82 @@ directory = "../dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 
-# Compile .wasm modules (harfbuzzjs OpenType Nastaliq shaper) at Worker upload time
-[[rules]]
-type = "CompiledWasm"
-globs = ["**/*.wasm"]
-fallthrough = true
+# Workers AI binding
+[ai]
+binding = "AI"
 
+# Default / local-dev safe placeholders (NOT production resources).
+# Use --env staging or --env production with real resource IDs.
+# Do NOT commit secrets — set RESEND_API_KEY via `wrangler secret put --env <env>`.
+[vars]
+DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+ALLOWED_ORIGINS = ""
+ADMIN_EMAILS = ""
+EMAIL_FROM = ""
+APP_ENV = "local"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "paperbuddy-db-local"
+database_id = "<YOUR_LOCAL_OR_DEV_D1_DATABASE_ID>"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "<YOUR_LOCAL_OR_DEV_R2_BUCKET_NAME>"
+
+# ==============================================================================
+# STAGING ENVIRONMENT — deploy with: npx wrangler deploy --env staging
+# ==============================================================================
+[env.staging]
+name = "paper-buddy-worker-staging"
+
+[env.staging.vars]
+DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+ALLOWED_ORIGINS = ""
+ADMIN_EMAILS = ""
+EMAIL_FROM = ""
+APP_ENV = "staging"
+
+[env.staging.ai]
+binding = "AI"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "paperbuddy-db-staging"
+database_id = "<YOUR_STAGING_D1_DATABASE_ID>"
+migrations_dir = "migrations"
+
+[[env.staging.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "<YOUR_STAGING_R2_BUCKET_NAME>"
+
+# ==============================================================================
+# PRODUCTION ENVIRONMENT — deploy ONLY after staging PASS & explicit approval!
+# Deploy command: npx wrangler deploy --env production
+# ==============================================================================
+[env.production]
+name = "paper-buddy-worker-production"
+
+[env.production.vars]
+DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+ALLOWED_ORIGINS = ""
+ADMIN_EMAILS = ""
+EMAIL_FROM = ""
+APP_ENV = "production"
+
+[env.production.ai]
+binding = "AI"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "paperbuddy-db-production"
+database_id = "<YOUR_PRODUCTION_D1_DATABASE_ID>"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "<YOUR_PRODUCTION_R2_BUCKET_NAME>"
