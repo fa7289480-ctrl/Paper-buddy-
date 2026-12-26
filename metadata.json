@@ -1,0 +1,6 @@
+{
+  "name": "PAPER BUDDY",
+  "description": "PAPER BUDDY is your smart AI companion for streaming chat, document analysis, image generation, coding assistance, and creative workflows powered by Google Gemini.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

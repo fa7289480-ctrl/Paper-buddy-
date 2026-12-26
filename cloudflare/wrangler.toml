@@ -1,0 +1,45 @@
+name = "paper-buddy-worker"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Replace placeholders with real Cloudflare resource IDs in your non-production/production account.
+# Do NOT commit secrets here — use `wrangler secret put <NAME>`.
+
+[vars]
+DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+ALLOWED_ORIGINS = ""
+ADMIN_EMAILS = ""
+EMAIL_FROM = ""
+APP_ENV = "staging"
+
+# D1 Relational Database (create via: wrangler d1 create paperbuddy-db)
+[[d1_databases]]
+binding = "DB"
+database_name = "paperbuddy-db"
+database_id = "<YOUR_D1_DATABASE_ID>"
+migrations_dir = "migrations"
+
+# R2 Object Storage for uploads, generated images, fonts, and textbook PDFs
+# (create via: wrangler r2 bucket create paperbuddy-storage)
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "<YOUR_R2_BUCKET_NAME>"
+
+# Cloudflare Workers AI binding
+[ai]
+binding = "AI"
+
+# Static asset binding for Vite production build (../dist)
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# Compile .wasm modules (harfbuzzjs OpenType Nastaliq shaper) at Worker upload time
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = true
+
