@@ -17,5 +17,6 @@ data
 backup-*.sql
 .wrangler
 .pb-inspect
+.aistudio
 cloudflare/migrations/0002_seed_existing_data.sql
 cloudflare/migrations/*private*.sql

@@ -1,67 +1,54 @@
 # Paper Buddy — Final Security Report & GitHub History Audit
 
-## 1. Live GitHub Verification (`https://github.com/fa7289480-ctrl/Paper-buddy-.git`)
-- **Repository Visibility**: `public` (`private: false`, `forks_count: 0`, `stargazers_count: 0`, `default_branch: main`)
-- **Reachable Commits (3)**:
-  1. `41a8608854fef06d4249e83bdb019d5a8e804f7f` — `Initial commit` (`README.md` only; no source secrets; commit metadata holds committer name/email)
-  2. `e23ad854367592701c845189510866325e943e5f` — **EXPOSED**: contains `cloudflare/migrations/0002_seed_existing_data.sql` (`scrypt` hash, personal email, user ID), `PaperBuddy-Production-Ready-Candidate.zip` (binary containing both `0002_seed_existing_data.sql` and `data/paperbuddy-db.json`), and personal email/user ID references across docs and `cloudflare/tests/run-all.ts`.
-  3. `67bbcab1c2413a4d0c443aa416e74b5919e507a5` — **LATEST `HEAD`**: **CLEAN** (`0` scrypt hashes, `0` personal emails, `0` user IDs, `0` API keys, `0` `.zip` archives, `0` `data/` files across all 101 tracked files).
+**Audit Date**: `2026-12-27`
+**Repository**: `https://github.com/fa7289480-ctrl/Paper-buddy-.git`
+**Verified Remote `main` Commit**: `3a15ec1d6aa5155121e406177f3c1d0f6fba66ab` (`pushed_at: 2026-12-26T18:58:20Z`)
+**Visibility**: **`public`** (`private: false`, `forks_count: 0`, `stargazers_count: 0`, `releases_count: 0`, `tags: none`)
 
-> **Important**: No raw passwords, password hashes, API keys, tokens, or personal email addresses are printed in this report.
+> No raw passwords, password hashes, API keys, tokens, or personal email addresses are printed in this report.
 
-## 2. Verdict
-- **Current Repository Working Tree (`HEAD`) Security**: **PASS**
-- **GitHub History Security**: **FAIL** (until commit `e23ad854` is purged from history or the repository is made private)
+---
 
-## 3. Safe Git History Remediation Procedure (Requires Your Explicit Approval)
-**Do NOT run history rewriting until you explicitly approve force-pushing.** Because this environment does not have GitHub push credentials and force-push is destructive, execute these steps on your trusted local machine once approved:
+## 1. Reachable Git History Audit (All 5 Commits on `main`)
+1. `3a15ec1d6aa5155121e406177f3c1d0f6fba66ab` (`HEAD`) — `docs: update handover notes and release checksums` → **CLEAN** (108 files, `0` secrets, `0` scrypt hashes, `0` personal emails, `0` user IDs, `0` `.zip`, `0` `data/`, `0` `.aistudio/`)
+2. `202ddce477d6e346ab9e8e7256d4b81d9f3433aa` — `chore(cloudflare): update wrangler config and release documentation` → **CLEAN**
+3. `67bbcab1c2413a4d0c443aa416e74b5919e507a5` — `refactor(cloudflare): split public KB and private account D1 migrations` → **CLEAN**
+4. `e23ad854367592701c845189510866325e943e5f` — `feat: initialize Paper Buddy AI examination paper studio` → **EXPOSED**:
+   - `cloudflare/migrations/0002_seed_existing_data.sql` (`scrypt_hash`, `personal_gmail`, `user_id_usr`)
+   - `PaperBuddy-Production-Ready-Candidate.zip` (binary containing both `0002_seed_existing_data.sql` and `data/paperbuddy-db.json`)
+   - 6 text files containing personal email and/or user ID in that commit: `DEPLOYMENT-GUIDE.md`, `FINAL-HANDOVER.md`, `FINAL-TEST-REPORT.md`, `NEXT-STEPS.md`, `SECURITY-REPORT.md`, and `cloudflare/tests/run-all.ts`
+5. `41a8608854fef06d4249e83bdb019d5a8e804f7f` — `Initial commit` (`README.md` only; no source secrets; commit metadata holds committer name/email)
 
-1. **Create an offline encrypted/private backup outside the repository**:
-   ```bash
-   git clone --mirror https://github.com/fa7289480-ctrl/Paper-buddy-.git ~/paperbuddy-mirror-backup.git
-   git --git-dir=~/paperbuddy-mirror-backup.git show-ref > ~/paperbuddy-original-refs.txt
-   ```
-   *(Store this backup securely offline and never upload it to GitHub.)*
-2. **Impact of rewriting history / force-pushing**:
-   - All commit SHAs starting at `e23ad854` will change.
-   - Any existing local clones, branches, forks, or open PRs must be freshly re-cloned.
-   - GitHub may temporarily cache deleted commit views until support clears them.
-3. **Rewrite history cleanly (after explicit approval)**:
-   - Fastest zero-risk option before launch: **Switch repository visibility to Private** in GitHub → Settings → Danger Zone.
-   - If keeping the repo **public**, remove the exposed paths and redact identifiers from `e23ad854` with `git-filter-repo`:
-     ```bash
-     git clone --mirror https://github.com/fa7289480-ctrl/Paper-buddy-.git /tmp/pb-clean.git
-     cd /tmp/pb-clean.git
-     git filter-repo --invert-paths \
-       --path cloudflare/migrations/0002_seed_existing_data.sql \
-       --path PaperBuddy-Production-Ready-Candidate.zip \
-       --path NEXT-STEPS.md
-     # Verify no old blobs remain using git grep across git rev-list --all
-     git push --force --all
-     git push --force --tags
-     ```
-   - After pushing, independently re-clone to a brand-new temp directory and verify `0` matches across `git rev-list --all` before calling history remediation **PASS**.
-   - Alternatively, if you want a completely clean public commit history with zero trace of `e23ad854`, initialize a fresh orphan branch from the verified `PaperBuddy-Production-Release.zip` contents and replace `main` after making your offline backup.
+---
 
-## 4. Affected Account Password Rotation Instructions
-1. Immediately change the password on the Paper Buddy account that was exported in commit `e23ad854` (using Profile/Settings or Forgot Password).
-2. Immediately change the password on **every other website or service** (especially email) where that same password was reused.
-3. If migrating local accounts from `data/paperbuddy-db.json` into Cloudflare D1, always pass `--force-password-reset` so migrated accounts are flagged `requires_password_reset = 1`.
-4. Confirm existing active sessions are revoked after password change (`POST /api/auth/logout-all` or reset flow).
+## 2. Offline Backup & Local Dry-Run History Cleanup (Verified — NOT Pushed!)
+- **Mirror backup created & verified** (`git fsck --full` passed, ref `3a15ec1d6aa5155121e406177f3c1d0f6fba66ab refs/heads/main`, ref-list SHA-256 `b4465564f33f3de9f53bbc0127c3f9c55365144cd903ce3ea01aa3ac442fd978`, size `9.8M`).
+  - *Note*: Because container `/tmp` storage is ephemeral, create a **permanent offline mirror backup** on your local machine before running any history rewrite.
+- **Local dry-run rewrite verified** in an isolated temp clone (original remote untouched):
+  - Removed `cloudflare/migrations/0002_seed_existing_data.sql`, `PaperBuddy-Production-Ready-Candidate.zip`, and `NEXT-STEPS.md`, **and** scrubbed the exposed hash/email/user ID tokens from the 6 text blobs in commit `e23ad854`.
+  - Expired reflogs and pruned unreachable objects (`gc --prune=now`).
+  - Result: **5 commits**, repo size dropped **`9.8M` → `4.8M`**, rewritten ref `4075ad5e68d968c000ddb33c38e31781ff2975e9`, **`0` scrypt/email/user_id hits across ALL 5 commits**, **`0` exposed file paths**.
+  - **Remote GitHub was NOT modified or force-pushed** (requires explicit owner approval and GitHub push credentials).
 
-## 5. Safeguards Verified in Current Codebase
-| Area | File(s) | Protection |
+---
+
+## 3. Verdicts
+| Check | Status | Reason |
 |---|---|---|
-| Secrets & Keys | `.env.example`, `cloudflare/src/env.ts`, `server.ts` | Server-side env/secrets only; `0` hardcoded keys in source, `dist/`, Worker bundle, or release ZIP |
-| Public vs Private D1 Seed | `cloudflare/migrations/0002_seed_public_kb.sql`, `cloudflare/scripts/migrate-json-to-d1.ts` | Public seed strictly KB-only (`0` users); private export requires explicit flags, mode `0600`, and refuses unguarded `migrations/` paths |
-| Session & Password Auth | `cloudflare/src/auth.ts`, `src/lib/api.ts` | Salted `scrypt` (`N=16384, r=8, p=1, dkLen=64`), constant-time compare, random 256-bit `pbs_` tokens hashed with SHA-256 in D1, in-memory browser token (not `localStorage`), 7-day expiry, single-use 15-min reset tokens, anti-enumeration |
-| Isolation & RBAC | `cloudflare/src/index.ts`, `cloudflare/src/kb.ts` | Owner-scoped SQL (`AND user_id = ?`), user-prefixed R2 keys with traversal check, `ADMIN_EMAILS` gate on KB mutations |
-| Environment Separation | `cloudflare/wrangler.toml`, `cloudflare/scripts/check-config.ts` | Distinct `[env.staging]` and `[env.production]` D1/R2 blocks; pre-flight script blocks identical IDs or remaining placeholders |
-| Input, Upload, PDF & URL Safety | `cloudflare/src/files.ts`, `cloudflare/src/pdf.ts`, `cloudflare/src/kb.ts` | 15 MB/25 MB caps, MIME + magic bytes (incl. `.json`), PDF bounds (`sections<=30`, `questions<=150`, logo `<=3.2 MB`), outbound URL private-IP blocklist, strict CORS allowlist |
-| SQL & Rendering Safety | `cloudflare/src/*`, `src/*` | 100% parameterized SQL; `0` `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function` |
+| Current remote `HEAD` (`3a15ec1d`) security | **PASS** | `0` secrets, hashes, PII, ZIPs, or `data/` files |
+| Remote GitHub history security | **FAIL** | Commit `e23ad854` remains publicly reachable until owner switches repo Private or approves history rewrite + force-push |
+| Local rewritten dry-run verification | **PASS** | `0` hits across all 5 commits in isolated dry-run clone |
+| `.gitignore` hardening | **PASS** | Updated to also exclude `.aistudio`, `.env.*` (except `.env.example`), `*.zip`, `*.db`/`*.sqlite*`, keys, backups, `.wrangler`, `.pb-inspect`, and private SQL migrations |
+| Dependency audit (`bun audit`) | **WARN (12 indirect advisories)** | 4 high, 8 moderate inside `cheerio@1.2.0` (`css-what`, `domutils`, `parse5`) and `exceljs@4.4.0` (`unzipper`, `uuid`), used only by legacy Express server (`server/kbImporter.ts`, `server/files.ts`), NOT bundled into Cloudflare Worker (`fflate` used instead) |
+| Frontend `/api/*` → Worker parity | **PASS** | 45/45 frontend `/api/` references match Worker routes (`44` static + `/api/conversations?q=...`) |
 
-## 6. Dependency Audit (`bun audit`)
-- **12 transitive advisories (4 high, 8 moderate)** remain in legacy Node Express server packages:
-  - `cheerio@1.2.0` (`css-what`, `domutils`, `parse5`) — used only in `server/kbImporter.ts`
-  - `exceljs@4.4.0` (`unzipper`, `uuid`) — used only in `server/files.ts` (reads `.xlsx` into memory without writing extracted paths to disk)
-- Neither package is bundled into the Cloudflare Worker (`fflate` is used instead). Planned post-launch maintenance: replace `exceljs` with `fflate` in `server/files.ts` and upgrade `cheerio` when patched upstream versions ship.
+---
+
+## 4. Exact Owner Actions Required
+1. **Change passwords immediately** on the affected Paper Buddy account and anywhere that password was reused; revoke active sessions via `POST /api/auth/logout-all` or password reset.
+2. **Switch repository visibility to Private** (fastest): GitHub → `fa7289480-ctrl/Paper-buddy-` → **Settings** → **General** → **Danger Zone** → **Change repository visibility** → **Private**. *(Note: making it Private prevents new public exposure but does NOT remove `e23ad854` from history.)*
+3. **If keeping Public (or purging history permanently)**, approve and run on your local machine:
+   - Take a permanent offline mirror backup (`git clone --mirror ... ~/paperbuddy-mirror-backup.git`).
+   - Run `git-filter-repo` (or the verified tree-filter scrub) removing `0002_seed_existing_data.sql`, `PaperBuddy-Production-Ready-Candidate.zip`, `NEXT-STEPS.md`, and redacting identifiers from the 6 text blobs in `e23ad854`.
+   - `git push --force --all && git push --force --tags`, then independently re-clone to a fresh folder and confirm `0` hits across `git rev-list --all`.
+   - Contact GitHub Support if cached views of `e23ad854` remain accessible.

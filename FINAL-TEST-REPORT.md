@@ -1,47 +1,24 @@
 # Paper Buddy — Final Test & Verification Report
 
-## Summary by Execution Layer (Strict Separation)
-| Layer | Status | Evidence |
-|---|---|---|
-| **Local / Static / Build Checks** | **PASS** | `check-config.ts` (`0 FAIL, 0 WARN`), `--env production` placeholder gate (cleanly failed exit `1` as expected), `verify-d1-backup.ts` (**PASS**: 19 tables, mode `0600` dump, exact restore parity, idempotent re-apply), Worker strict `tsc --noEmit` (`0` errors), root `tsc --noEmit` (`0` errors), Vite `npm run build` (`dist/` `10 MB`), Worker `esbuild` bundle (`1.2 MB` JS + `434 KB` `harfbuzz.wasm`, `0` `node:*` imports) |
-| **Mocked Cloudflare Worker Suite** | **21 / 21 PASS** | `npx tsx cloudflare/tests/run-all.ts` running against `node:sqlite` D1 mock, in-memory R2 mock, and mocked `env.AI` binding (**NOT** live Cloudflare cloud tests!) |
-| **Original Express App (Read-Only Live)** | **PASS** | `GET /api/health` → `200` (`geminiConfigured:true, pdfBrowserAvailable:true`); unauthenticated `/api/kb/stats` and `/api/conversations` → `401` |
-| **Local Browser Rendering (Express App)** | **PASS** | Headless Chromium desktop (`1280×800`, 101 KB screenshot) and mobile (`390×844`, 34 KB screenshot) loaded cleanly with **0 JS console errors** |
-| **Local Visual PDF & DOCX Checks** | **PASS** | 2-page bilingual English/Urdu Nastaliq PDF (`137,156 bytes`, Ghostscript visual inspection); bilingual DOCX OOXML archive (`9,657 bytes`, verified via `fflate`) |
-| **Real Cloudflare Staging Tests** | **NOT RUN / BLOCKED** | No Cloudflare credentials or `wrangler` CLI in this environment |
-| **Real Cloudflare Production Tests** | **NOT RUN / BLOCKED** | Production deployment requires staging PASS and explicit owner approval |
+**Date**: `2026-12-27`
+**Verified Remote GitHub Commit (`main`)**: `3a15ec1d6aa5155121e406177f3c1d0f6fba66ab`
 
----
-
-## 1. Automated Test Matrix (`cloudflare/tests/run-all.ts` — 21/21 PASS)
-| # | Area | Test Description | Layer | Result |
-|---|---|---|---|---|
-| 1 | D1 Migration | `0001_initial.sql` + `0002_seed_public_kb.sql` (`users=0, books=146, ch=4, q=79, a=45`) | Local `node:sqlite` | **PASS** |
-| 2 | D1 Security | `0002_seed_public_kb.sql` has `0` scrypt hashes, `0` user IDs, `0` personal emails | Local static scan | **PASS** |
-| 3 | Auth Crypto | Node `crypto.scryptSync` → Worker `@noble/hashes/scrypt` match | Local cross-runtime | **PASS** |
-| 4 | Auth Crypto | Worker `hashPassword()` → Node `crypto.scryptSync` match | Local cross-runtime | **PASS** |
-| 5 | Auth Flow | Signup creates account; duplicate returns `409` | Mocked D1 | **PASS** |
-| 6 | Auth Flow | Login rejects bad password (`401`), accepts valid (`200`) | Mocked D1 | **PASS** |
-| 7 | Auth Flow | Logout revokes session (`401` on reuse) | Mocked D1 | **PASS** |
-| 8 | Auth Flow | Forgot-password anti-enumeration + single-use reset + revoke all | Mocked D1 | **PASS** |
-| 9 | Security | Cross-user isolation on conversations, files, images, papers | Mocked D1/R2 | **PASS** |
-| 10 | Security | CORS allowlist (`403` preflight) & outbound URL private-IP guard | Local Worker | **PASS** |
-| 11 | Documents | DOCX, XLSX, TXT extraction + magic bytes + empty PDF handling | Local Worker | **PASS** |
-| 12 | Workers AI | Chat SSE (`meta`/`delta`/`done`) + Image Studio R2 + missing `env.AI` | **Mocked binding** | **PASS** |
-| 13 | Knowledge Base | D1 KB stats & questions serve migrated PCTB data | Mocked D1 | **PASS** |
-| 14 | Route Parity | `60/60` Express routes + `9` extra; `0` `501` stubs; `0` duplicates | Static check | **PASS** |
-| 15 | PDF Rendering | HarfBuzz Nastaliq + BiDi + `pdf-lib` multi-page A4 exam PDF | Local Node | **PASS** |
-| 16 | Auth Security | Expired session returns `401` & `logout-all` revokes multiple sessions | Mocked D1 | **PASS** |
-| 17 | Security RBAC | `ADMIN_EMAILS` restricts KB mutations (`403` non-admin) | Mocked D1 | **PASS** |
-| 18 | Documents | `.json` upload parity & corrupted DOCX clean error | Mocked R2 | **PASS** |
-| 19 | Workers AI | `regenerate` reloads owned attachment & PDF PNG logo embeds | **Mocked binding** | **PASS** |
-| 20 | DOCX Export | Bilingual English/Urdu A4 DOCX OOXML structure validation | Local Node + `fflate` | **PASS** |
-| 21 | Lifecycle | `DELETE /api/auth/account` cascades D1 + deletes owned R2 objects | Mocked D1/R2 | **PASS** |
-
-## 2. Backup, Restore & Config Isolation Tests
-- `npx tsx cloudflare/scripts/check-config.ts`: **PASS** (`0 FAIL, 0 WARN`) — distinct `[env.staging]` / `[env.production]` D1 & R2 configs, fonts, `harfbuzz.wasm` (`444,394 bytes`), and zero-PII public migration confirmed.
-- `npx tsx cloudflare/scripts/check-config.ts --env production`: **GATE PASS** (exited `1` because production `database_id` and `bucket_name` are still placeholders, blocking premature deployment).
-- `npx tsx cloudflare/scripts/verify-d1-backup.ts`: **PASS** — 19 tables exported (`mode 0600`), restored into a fresh SQLite DB with exact row-count parity, and re-applied migrations idempotently.
-
-## 3. Dependency Audit (`bun audit`)
-- **12 advisories (4 high, 8 moderate)** in `cheerio@1.2.0` (`css-what`, `domutils`, `parse5`) and `exceljs@4.4.0` (`unzipper`, `uuid`), used only by the legacy Node Express server and **excluded** from the Cloudflare Worker bundle.
+## Summary by Execution Layer
+| Check / Command | Layer | Status | Evidence |
+|---|---|---|---|
+| `npx tsc --noEmit` | Static | **PASS** | Exit `0`, `0` errors |
+| `npm run build` | Build | **PASS** | Vite v8.4.6 built in `2.03s` (`dist/index.html` `1.95 kB`, CSS `80.30 kB`, main chunk `1,943.22 kB` / gzip `543.32 kB`) |
+| `npx tsx cloudflare/scripts/check-config.ts` | Static | **PASS** | `0 FAIL, 0 WARN` (distinct staging/prod blocks, Urdu fonts, `harfbuzz.wasm` `444,394 bytes`, zero-PII public migration) |
+| `npx tsx cloudflare/scripts/check-config.ts --env production` | Gate | **PASS (Blocked as Expected)** | Exited `1` (`2 FAIL, 3 WARN`) catching unconfigured production placeholders |
+| `npx tsx cloudflare/scripts/verify-d1-backup.ts` | Local SQLite | **PASS** | 19 tables exported (`mode 0600`), restored with 100% row parity, migrations re-applied idempotently |
+| `npx tsc -p cloudflare/tsconfig.json --noEmit` | Static | **PASS** | Exit `0`, `0` errors |
+| `npx tsx cloudflare/tests/run-all.ts` | Local / Mocked | **PASS (21/21)** | Cross-runtime `scrypt`, auth, session expiry/`logout-all`, RBAC, cross-user isolation, `.json` upload, corrupt DOCX, `regenerate` attachment reload, PDF logo, DOCX OOXML, account delete cascade (**NOT live Cloudflare**) |
+| `esbuild cloudflare/src/index.ts` (`--conditions=workerd,worker,browser --external:module`) | Bundle | **PASS** | `1.2M` JS + `434K` `harfbuzz.wasm`, `0` `node:*` imports |
+| Frontend `/api/*` → Worker route cross-check | Static | **PASS** | `45/45` refs matched (`44` exact + `/api/conversations?q=...`) |
+| Express fallback live check (`http://localhost:3000`) | Local Live | **PASS** | `GET /api/health` → `200` (`geminiConfigured:true, pdfBrowserAvailable:true`), unauth `/api/kb/stats` & `/api/conversations` → `401` |
+| Headless Chromium (`1280×800` & `390×844` on Express) | Local Browser | **PASS** | `101K` desktop & `34K` mobile PNGs, `0` JS console errors |
+| Offline mirror backup + dry-run history scrub | Local Git | **PASS** | `git fsck --full` passed (`9.8M`); dry-run clone `4.8M`, `0` secret/PII hits across all 5 commits (**NOT pushed**) |
+| `bun audit` | Dependency | **WARN** | 12 indirect advisories (4 high, 8 moderate) in legacy Node Express `cheerio` & `exceljs` (not bundled in Worker) |
+| Remote Cloudflare staging deploy (`wrangler deploy --env staging`) | Remote Cloud | **BLOCKED** | `wrangler` CLI and Cloudflare credentials absent |
+| Live D1 / R2 / Workers AI / Resend / `workerd` WASM | Remote Cloud | **BLOCKED** | No Cloudflare or Resend credentials in container |
+| Production deploy / DNS / SSL / cutover | Production | **NOT TESTED** | Held for staging PASS and explicit owner approval |
