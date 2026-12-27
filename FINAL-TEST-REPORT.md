@@ -21,6 +21,7 @@
 | `bunx tsx cloudflare/scripts/check-config.ts` | PASS; 0 FAIL / 0 WARN for local configuration |
 | Staging/production config preflight | Each: 2 FAIL / 3 WARN (placeholder IDs/names, missing origins/admin/email settings) |
 | Worker ESM esbuild bundle with externalized Cloudflare Node-compat imports | PASS; 1,194,725 bytes; no `node:` imports |
+| `gh pr checks 1 --repo fa7289480-ctrl/Paper-buddy-` | NOT RUN; GitHub reported no checks for the branch |
 | Wrangler staging `deploy --dry-run` | BLOCKED; invalid placeholder R2 bucket names rejected before deploy |
 | `bunx wrangler whoami` | BLOCKED; cached Cloudflare auth token expired |
 | Local UI smoke at 1280×800 and 390×844 | Login and account-creation views rendered; no horizontal overflow |
@@ -35,6 +36,6 @@ Live D1/R2/Workers AI/email, authenticated browser E2E, accessibility, deploymen
 
 ## Commands and status
 
-Commands run: `bun install --frozen-lockfile`; `bun run lint`; `bunx tsc -p cloudflare/tsconfig.json --noEmit`; `bunx tsx cloudflare/tests/run-all.ts`; `bun run test:server-auth`; `bunx tsx cloudflare/scripts/verify-d1-backup.ts`; `bun run build`; `bun audit`; `bunx tsx cloudflare/scripts/check-config.ts` (local/staging/production); Worker esbuild bundle; Wrangler staging dry-run and `whoami`; local browser smoke checks.
+Commands run: `bun install --frozen-lockfile`; `bun run lint`; `bunx tsc -p cloudflare/tsconfig.json --noEmit`; `bunx tsx cloudflare/tests/run-all.ts`; `bun run test:server-auth`; `bunx tsx cloudflare/scripts/verify-d1-backup.ts`; `bun run build`; `bun audit`; `bunx tsx cloudflare/scripts/check-config.ts` (local/staging/production); Worker esbuild bundle; `gh pr checks 1 --repo fa7289480-ctrl/Paper-buddy-`; Wrangler staging dry-run and `whoami`; local browser smoke checks.
 
-Passed: 22/22 Worker cases, 1/1 Express auth case, backup drill, type checks, frontend build, audit, local config, Worker bundle, and login/signup desktop/mobile smoke. Failed assertions: 0. Blocked: staging/production config and Wrangler dry-run due to missing real resource names/IDs/config; account inspection blocked by expired auth. Bun install blocked three lifecycle scripts; no script approval was granted, and build/tests passed. External setup and live credentials are required. Outstanding security risk: exposed historical Git objects remain reachable. No deployment.
+Passed: 22/22 Worker cases, 1/1 Express auth case, backup drill, type checks, frontend build, audit, local config, Worker bundle, and login/signup desktop/mobile smoke. Failed assertions: 0. GitHub PR checks were NOT RUN; GitHub reported no checks for the branch. Blocked: staging/production config and Wrangler dry-run due to missing real resource names/IDs/config; account inspection blocked by expired auth. Bun install blocked three lifecycle scripts; no script approval was granted, and build/tests passed. External setup and live credentials are required. Outstanding security risk: exposed historical Git objects remain reachable. No deployment.
