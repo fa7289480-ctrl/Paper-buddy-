@@ -2,7 +2,7 @@
 
 **Verification date:** 2026-12-27
 **Verified remote baseline:** `main` `53225eaf5482261a7444bd4b49a6de297d235618`
-**Git state:** recovered review branch `feat/paper-buddy-production-hardening`; commit/push pending.
+**Git state:** implementation commit `137e811c98b245e01744601d4a9ce6cb2ea1c8e7` pushed on `feat/paper-buddy-production-hardening`; [PR #1](https://github.com/fa7289480-ctrl/Paper-buddy-/pull/1) is OPEN, not merged.
 **Actual Cloudflare deployment:** NOT DEPLOYED.
 
 ## What was verified

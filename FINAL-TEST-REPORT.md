@@ -2,7 +2,7 @@
 
 **Verification date:** 2026-12-27
 **Verified remote baseline:** `main` `53225eaf5482261a7444bd4b49a6de297d235618`
-**Git state:** recovered review branch `feat/paper-buddy-production-hardening`; commit/push pending.
+**Git state:** implementation commit `137e811c98b245e01744601d4a9ce6cb2ea1c8e7` pushed on `feat/paper-buddy-production-hardening`; [PR #1](https://github.com/fa7289480-ctrl/Paper-buddy-/pull/1) is OPEN, not merged.
 **Files changed:** 29 on this review branch; exact inventory is in `FINAL-HANDOVER.md`.
 **Actual deployment:** NOT DEPLOYED.
 
@@ -25,7 +25,7 @@
 | `bunx wrangler whoami` | BLOCKED; cached Cloudflare auth token expired |
 | Local UI smoke at 1280×800 and 390×844 | Login and account-creation views rendered; no horizontal overflow |
 
-The Vite build still warns that the on-demand `docxExport` chunk is 676.77 kB (211.47 kB gzip). The initial frontend entry is much smaller after route splitting. A first generic esbuild invocation failed to resolve Node's built-in `module`; rerunning with Cloudflare Node-compat imports externalized passed. This is not a live Worker deployment test.
+The Vite build still warns that the on-demand `docxExport` chunk is 676.77 kB (211.46 kB gzip). The initial frontend entry is much smaller after route splitting. A first generic esbuild invocation failed to resolve Node's built-in `module`; rerunning with Cloudflare Node-compat imports externalized passed. This is not a live Worker deployment test.
 
 ## Local suite coverage and limitations
 

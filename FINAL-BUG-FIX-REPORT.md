@@ -2,7 +2,7 @@
 
 **Verification date:** 2026-12-27
 **Verified remote baseline:** `main` `53225eaf5482261a7444bd4b49a6de297d235618`
-**Git state:** recovered review branch `feat/paper-buddy-production-hardening`; commit/push pending.
+**Git state:** implementation commit `137e811c98b245e01744601d4a9ce6cb2ea1c8e7` pushed on `feat/paper-buddy-production-hardening`; [PR #1](https://github.com/fa7289480-ctrl/Paper-buddy-/pull/1) is OPEN, not merged.
 **Deployment:** NOT DEPLOYED.
 
 ## Implemented fixes
@@ -27,4 +27,4 @@ Results: 22/22 Worker tests and 1/1 Express auth test passed; backup/restore, ty
 
 ## Remaining issues and external setup
 
-P0: historical sensitive Git objects remain reachable; owner must decide on an approved remote rewrite and rotate affected/reused credentials. P1: real Cloudflare resources, origins, admin/email configuration, and secrets are missing, so staging is not deployed. P2: live services, distributed rate limiting, and the 676.77 kB DOCX chunk require follow-up. Actual deployment status is NOT DEPLOYED. No remote history or production data was changed; the review branch is not yet committed or pushed.
+P0: historical sensitive Git objects remain reachable; owner must decide on an approved remote rewrite and rotate affected/reused credentials. P1: real Cloudflare resources, origins, admin/email configuration, and secrets are missing, so staging is not deployed. P2: live services, distributed rate limiting, and the 676.77 kB DOCX chunk require follow-up. Actual deployment status is NOT DEPLOYED. No remote history or production data was changed; implementation commit `137e811c98b245e01744601d4a9ce6cb2ea1c8e7` is pushed and PR #1 is OPEN, not merged.

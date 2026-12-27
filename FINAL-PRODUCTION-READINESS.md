@@ -2,7 +2,7 @@
 
 **Verification date:** 2026-12-27
 **Verified remote baseline:** `main` `53225eaf5482261a7444bd4b49a6de297d235618`
-**Git state:** recovered review branch `feat/paper-buddy-production-hardening`; commit/push pending.
+**Git state:** implementation commit `137e811c98b245e01744601d4a9ce6cb2ea1c8e7` pushed on `feat/paper-buddy-production-hardening`; [PR #1](https://github.com/fa7289480-ctrl/Paper-buddy-/pull/1) is OPEN, not merged.
 **Files changed:** 29 on this review branch; exact inventory is in `FINAL-HANDOVER.md`.
 **Overall:** NOT READY; no staging or production deployment occurred.
 
@@ -14,7 +14,7 @@
 | P1 | Staging/production D1 IDs and R2 bucket names are placeholders; deployment vars and email settings are unset. Wrangler rejects the placeholder bucket names. | BLOCKED: provision real isolated resources and configure exact values; never substitute invented IDs. |
 | P1 | No live Cloudflare, email, Workers AI, or user-facing staging test evidence exists. | BLOCKED until owner provisions and authorizes staging. |
 | P2 | Rate limiting inside a Worker isolate is not a distributed abuse control. | Configure and test Cloudflare WAF/rate-limit rules before public traffic. |
-| P2 | The on-demand DOCX chunk is 676.77 kB (211.47 kB gzip); build warns above 500 kB. | Measure on supported devices before further optimization. |
+| P2 | The on-demand DOCX chunk is 676.77 kB (211.46 kB gzip); build warns above 500 kB. | Measure on supported devices before further optimization. |
 | P3 | Only unauthenticated login/account-creation viewport smoke was checked at desktop/mobile sizes; accessibility and authenticated workflows remain untested. | NOT RUN; complete on real staging after deployment. |
 
 ## Verified locally
@@ -29,6 +29,6 @@
 
 Commands executed: `bun install --frozen-lockfile`; `bun run lint`; `bunx tsc -p cloudflare/tsconfig.json --noEmit`; `bunx tsx cloudflare/tests/run-all.ts`; `bun run test:server-auth`; `bunx tsx cloudflare/scripts/verify-d1-backup.ts`; `bun run build`; `bun audit`; `bunx tsx cloudflare/scripts/check-config.ts` for local, staging, and production; esbuild Worker bundle; Wrangler staging dry-run and `whoami`; local UI viewport smoke.
 
-Results: 22/22 Worker tests and 1/1 Express auth test passed; backup drill, build, type checks, audit, and local UI smoke passed; local config 0 FAIL/0 WARN; staging and production each 2 FAIL/3 WARN. Wrangler dry-run exited 1 on placeholder bucket names and account inspection is blocked by expired authentication. Live integration/authenticated browser/accessibility tests are BLOCKED/NOT RUN. Bun blocked three dependency lifecycle scripts; they were not run and build/tests passed.
+Results: final re-run: 22/22 Worker tests and 1/1 Express auth test passed; backup drill, build, type checks, audit, and local UI smoke passed; local config 0 FAIL/0 WARN; staging and production each 2 FAIL/3 WARN. Wrangler dry-run exited 1 on placeholder bucket names and account inspection is blocked by expired authentication. Live integration/authenticated browser/accessibility tests are BLOCKED/NOT RUN. Bun blocked three dependency lifecycle scripts; they were not run and build/tests passed.
 
-External requirements: reauthenticate Wrangler; provision distinct real D1 databases and R2 buckets if absent; configure exact HTTPS origins, admin allowlist, email sender and Wrangler secret; supply staging test users; obtain explicit owner approval for production. Actual deployment: NOT DEPLOYED. Remote `main` remains at the verified baseline; recovered changes are on an unpushed feature branch.
+External requirements: reauthenticate Wrangler; provision distinct real D1 databases and R2 buckets if absent; configure exact HTTPS origins, admin allowlist, email sender and Wrangler secret; supply staging test users; obtain explicit owner approval for production. Actual deployment: NOT DEPLOYED. Remote `main` remains at the verified baseline; implementation commit is pushed on the feature branch and PR #1 is OPEN, not merged.
