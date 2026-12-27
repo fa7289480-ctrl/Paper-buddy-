@@ -1,26 +1,31 @@
-# Paper Buddy — Cloudflare Staging Deployment Report
+# Paper Buddy — Cloudflare Staging Report
 
-## 1. Staging Readiness & Pre-Flight Validation
-- **Pre-Flight Checker (`npx tsx cloudflare/scripts/check-config.ts --env staging`)**: **PASS** (`0 FAIL, 0 WARN`).
-- **Configuration Isolation**: `cloudflare/wrangler.toml` defines isolated `[env.staging]` and `[env.production]` blocks with separate D1 database IDs, separate R2 bucket names, and distinct `APP_ENV` labels.
-- **WASM & Assets**: `harfbuzz.wasm` (`444,394 bytes`), Urdu Nastaliq TTF fonts (`570,552` / `590,824 bytes`), and migration SQL files (`0001_initial.sql`, `0002_seed_public_kb.sql`) verified present and non-empty.
+**Verification date:** 2026-12-27
+**Verified remote baseline:** `main` `53225eaf5482261a7444bd4b49a6de297d235618`
+**Git state:** recovered review branch `feat/paper-buddy-production-hardening`; commit/push pending.
+**Files changed:** 29 on this review branch; exact inventory is in `FINAL-HANDOVER.md`.
+**Staging status:** BLOCKED — NOT DEPLOYED. **Production:** NOT DEPLOYED.
 
-## 2. Staging Execution Status
-- **Local Simulation**: Fully verified locally via 21/21 automated tests (`cloudflare/tests/run-all.ts`), Worker TypeScript strict checks (`tsc --noEmit`), esbuild Worker bundling (`1.2 MB` JS + `434 KB` WASM, `0` `node:*` imports, `0` duplicate routes across `69` routes), and local SQLite backup/restore drill (`verify-d1-backup.ts`).
-- **Remote Cloudflare Staging**: **BLOCKED / NOT RUN** — no Cloudflare account credentials, Wrangler CLI deployment tokens, or remote D1/R2 IDs are provisioned in this build container.
+## Local checks
 
-## 3. Required Next Actions for Staging Deployment
-To deploy to your real Cloudflare staging account:
-1. Authenticate Wrangler: `npx wrangler login`
-2. Create staging D1 & R2 resources:
-   ```bash
-   npx wrangler d1 create paperbuddy-db-staging
-   npx wrangler r2 bucket create paperbuddy-storage-staging
-   ```
-3. Update `[env.staging]` in `cloudflare/wrangler.toml` with the real `database_id` and `bucket_name`.
-4. Apply migrations, upload fonts, set `RESEND_API_KEY` secret, and run:
-   ```bash
-   npx tsx cloudflare/scripts/check-config.ts --env staging
-   npx wrangler deploy --env staging --config cloudflare/wrangler.toml
-   ```
-5. Execute live staging smoke tests (health check, auth, AI streaming, HarfBuzz WASM PDF generation, DOCX export, mobile/desktop browsers).
+`cloudflare/wrangler.toml` contains separated local, staging, and production bindings, but staging/production resource names are placeholders. Local preflight passed with 0 FAIL / 0 WARN and found both Urdu font assets, the Workers AI WASM asset, migration files, and a public KB seed with no targeted private-user values.
+
+Commands and results:
+
+- `bunx tsx cloudflare/scripts/check-config.ts`: PASS, 0 FAIL / 0 WARN.
+- `bunx tsx cloudflare/scripts/check-config.ts --env staging`: 2 FAIL / 3 WARN.
+- `bunx tsx cloudflare/scripts/check-config.ts --env production`: 2 FAIL / 3 WARN.
+- `bunx wrangler deploy --dry-run --outdir="$env:TEMP\paper-buddy-wrangler-dryrun-staging" --env staging --config cloudflare/wrangler.toml`: BLOCKED; Wrangler rejects the placeholder R2 bucket names. No deployment request was made.
+- `bunx wrangler whoami`: BLOCKED; cached Cloudflare authentication expired, so no account resources could be listed.
+- Local Worker test suite: 22/22 PASS with in-memory D1/R2 and mocked Workers AI; this is not live staging evidence.
+- Express session regression: 1/1 PASS; local desktop/mobile login/signup smoke has no horizontal overflow.
+
+## Required configuration and tests
+
+Owner must create distinct real staging D1/R2 resources, set their IDs and valid bucket names, configure an exact HTTPS `ALLOWED_ORIGINS`, trusted `ADMIN_EMAILS`, `EMAIL_FROM`, and Wrangler `RESEND_API_KEY` secret, then apply migrations, upload required fonts, and deploy staging. No values should be invented or committed as secrets.
+
+After deployment, verify auth/signup/login/logout/reset email, cross-account isolation, admin denials, D1 migrations, R2 upload/download/delete, Workers AI streaming/image generation, bilingual PDF/DOCX exports, CORS, rate limits, and desktop/mobile browser flows. Real Cloudflare credentials/resources and browser-based live checks were unavailable and are BLOCKED/NOT RUN.
+
+## Security and external status
+
+The reported exposed Git commit remains reachable in the private remote; owner approval is required before any real history rewrite. Rotate affected/reused passwords and invalidate sessions. Distributed rate limiting still requires Cloudflare WAF/rate-limit rules. Commands/test counts and build/audit results are recorded in `FINAL-TEST-REPORT.md`. No staging or production deployment, DNS change, or production data change occurred; feature-branch commit/push is pending.

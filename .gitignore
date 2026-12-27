@@ -1,7 +1,7 @@
 node_modules
 dist
 server.js
-data
+/data/
 .env
 .env.*
 !.env.example

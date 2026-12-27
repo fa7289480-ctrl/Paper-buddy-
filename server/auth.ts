@@ -56,7 +56,11 @@ interface TokenPayload {
   iat: number;
 }
 
-export function signSessionToken(user: { id: string; email: string }): string {
+function hashSessionToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export async function signSessionToken(user: { id: string; email: string }): Promise<string> {
   const now = Date.now();
   const payload: TokenPayload = {
     sub: user.id,
@@ -66,7 +70,13 @@ export function signSessionToken(user: { id: string; email: string }): string {
   };
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(body).digest('base64url');
-  return `${body}.${sig}`;
+  const token = `${body}.${sig}`;
+  await db.createSession({
+    userId: user.id,
+    tokenHash: hashSessionToken(token),
+    expiresAt: new Date(payload.exp).toISOString(),
+  });
+  return token;
 }
 
 export function verifySessionToken(token: string): TokenPayload | null {
@@ -84,10 +94,17 @@ export function verifySessionToken(token: string): TokenPayload | null {
     if (!payload.sub || typeof payload.exp !== 'number' || payload.exp <= Date.now()) {
       return null;
     }
+    if (!db.hasActiveSession(hashSessionToken(token), payload.sub, new Date(payload.exp).toISOString())) {
+      return null;
+    }
     return payload;
   } catch {
     return null;
   }
+}
+
+export async function revokeSessionToken(token: string): Promise<void> {
+  await db.revokeSessionByTokenHash(hashSessionToken(token));
 }
 
 export interface AuthRequest extends Request {

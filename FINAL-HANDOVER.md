@@ -1,24 +1,84 @@
-# Paper Buddy — Final Handover & Executive Summary
+# Paper Buddy — Final Handover
 
-**Date**: `2026-12-27`
-**Verified Remote GitHub Commit (`main`)**: `54efcc994d115bcb3412579db41738b5c9eb7a1a` (GitHub visibility: `public`, `0` forks, `0` stars, `0` releases, `0` tags)
-**Local Workspace Changes (Uncommitted — no Git push credentials in container)**: Added `cloudflare/scripts/cleanup-git-history.sh`, updated `FINAL-*.md` reports with live SHA `54efcc99`, rebuilt `PaperBuddy-Production-Release.zip`, and regenerated `SHA256SUMS.txt`.
+**Verification date:** 2026-12-27
+**Verified remote baseline:** `fa7289480-ctrl/Paper-buddy-` `main` at `53225eaf5482261a7444bd4b49a6de297d235618`
+**Recovery state:** Previous work was copied from the verified extraction into a fresh clone at `C:\Users\HP-Editors\Music\New folder\Paper-buddy-review`. The clone is on `feat/paper-buddy-production-hardening`, based on the verified `main` baseline. A further Express session/logout fix is included; commit and push are pending.
+**Release status:** NOT READY for production; Cloudflare staging was not deployed.
 
-## Honest Status Summary
-| Area | Status | Notes |
-|---|---|---|
-| Current remote `HEAD` (`54efcc99`) security | **PASS** | 108 tracked files; `0` secrets, hashes, real PII, `.zip`, `data/`, or `.aistudio/` |
-| Remote GitHub history (`e23ad854`) | **FAIL** | Publicly reachable until owner sets Private or runs approved history rewrite |
-| Offline mirror backup & `cleanup-git-history.sh` dry-run | **PASS** | Mirror verified (`git fsck --full`, `9.8M`); dry-run `043e0ce9` shrunk to `4.8M`, `0` bad paths / `0` bad tokens across 6 commits & 133 unique blobs (**NOT pushed**) |
-| Local build, TypeScript & Worker bundle | **PASS** | Root `tsc`, Worker `tsc`, Vite `npm run build` (`2.34s`), Worker `esbuild` (`1.2M`, `0` `node:*` imports) |
-| Local automated tests (`cloudflare/tests/run-all.ts`) | **PASS (21/21 Mocked)** | Includes `requires_password_reset` enforcement (`cloudflare/src/index.ts:485`), auth, RBAC, isolation, `.json` upload, PDF logo, DOCX OOXML, account delete cascade |
-| Pre-flight config & local backup drill | **PASS** | `check-config.ts` (`0 FAIL, 0 WARN`); `--env staging` & `--env production` gates exit `1` on placeholders; `verify-d1-backup.ts` passed (19 tables, mode `0600`) |
-| Express fallback live check & local browser | **PASS** | `GET /api/health` → `200`, unauth `/api/conversations`, `/api/files`, `/api/settings` → `401`; headless Chromium desktop (`1280×800`) & mobile (`390×844`) `0` console/page errors, `0` overflow |
-| Cloudflare staging deploy, live D1/R2/AI/Resend/`workerd` WASM | **BLOCKED** | `wrangler` CLI and Cloudflare/Resend credentials are not present in this environment |
-| Production deployment | **BLOCKED** | Requires history remediation, password rotation, live staging PASS, and explicit owner approval |
+## Result
 
-## Next Steps (Exact Order)
-1. Rotate password on the affected Paper Buddy account and any reused passwords.
-2. Make GitHub repo **Private** (or create a permanent offline mirror backup on your machine and run `cloudflare/scripts/cleanup-git-history.sh` before force-pushing with your explicit approval).
-3. On your local machine with Wrangler installed, follow `PRODUCTION-DEPLOYMENT-GUIDE.md` **staging first** (`--env staging`), verify live `harfbuzz.wasm`, Workers AI, R2, Resend email, and desktop/mobile browser flows.
-4. Only after staging passes, approve production provisioning & cutover (`--env production`).
+Implemented local fixes for fail-closed KB admin authorization, cross-user saved-record ID collisions, transactional password reset/session revocation, R2 deletion recovery, bounded archive extraction, vulnerable dependency removal, missing frontend data imports, and route-level frontend lazy loading. Updated deployment guidance and replaced stale final reports with this evidence-based status.
+
+The application still needs owner-supplied Cloudflare resource names/IDs, origins, administrator and email configuration, and live staging verification. Sensitive objects remain reachable in remote history. No remote rewrite, production change, commit, or push was performed.
+
+## Changed files (29; no deletions)
+
+- `.gitignore` — scope local runtime data exclusion to repository-root `/data/` so `src/data/educationData.ts` is trackable.
+- `server/types.ts`
+- `server/db.ts`
+- `server/auth.ts`
+- `server/auth.test.ts`
+- `src/data/educationData.ts`
+- `src/App.tsx`
+- `vite.config.ts`
+- `cloudflare/src/index.ts`
+- `cloudflare/src/auth.ts`
+- `cloudflare/src/files.ts`
+- `cloudflare/tests/run-all.ts`
+- `server.ts`
+- `server/files.ts`
+- `server/kbImporter.ts`
+- `package.json`
+- `bun.lock`
+- `README.md`
+- `PRODUCTION-DEPLOYMENT-GUIDE.md`
+- `LAUNCH-CHECKLIST.md`
+- `FINAL-HANDOVER.md`
+- `FINAL-PRODUCTION-READINESS.md`
+- `FINAL-SECURITY-REPORT.md`
+- `FINAL-TEST-REPORT.md`
+- `FINAL-CLOUDFLARE-STAGING-REPORT.md`
+- `FINAL-BUG-FIX-REPORT.md`
+- `FINAL-FEATURE-PARITY.md`
+- `FINAL-PROJECT-AUDIT.md`
+- `SHA256SUMS.txt`
+
+The 24 recovered changes were verified by path and content against the baseline. The additional `.gitignore` change is required because the previous broad `data` pattern hid the restored `src/data/educationData.ts` module from Git. Three existing Express auth/database files and one focused auth test were then updated/added to persist and revoke fallback sessions safely. No files were removed.
+
+## Verified Git recovery
+
+The private remote URL is `https://github.com/fa7289480-ctrl/Paper-buddy-.git`. The only remote branch is `main`, still at `53225eaf5482261a7444bd4b49a6de297d235618`. A clean clone was created, verified at that commit, and branched as `feat/paper-buddy-production-hardening`. The 24 recovered files were copied from the existing workspace and individually SHA-256 compared; all transfers matched exactly. The new education module is now visible to Git after the scoped ignore fix. The checkout has 29 changed paths, including the additional Express session work.
+
+The offline mirror was restored into a disposable clone at the expected baseline and passed `fsck`; that test clone was removed. The mirror has no remote, but physical disconnection/encryption remain unverified. No `.env`, runtime data, generated bundle, or mirror was copied into the review branch.
+
+## Validation summary
+
+- `bun install --frozen-lockfile`: PASS.
+- `bun run lint`; `bunx tsc -p cloudflare/tsconfig.json --noEmit`: PASS.
+- `bunx tsx cloudflare/tests/run-all.ts`: 22/22 PASS (local emulation/mocks, not live Cloudflare).
+- `bun run test:server-auth`: 1/1 PASS; verifies persisted Express logout and atomic single-use reset/session revocation, including legacy JSON without a `sessions` field.
+- `bunx tsx cloudflare/scripts/verify-d1-backup.ts`: PASS; 19 tables restored with row parity and migrations reapplied.
+- `bun run build`: PASS; initial entry 311.19 kB (95.89 kB gzip). `docxExport` remains 676.77 kB (211.47 kB gzip) and triggers the large-chunk warning.
+- `bun audit`: PASS, 0 known vulnerabilities in 460 packages.
+- Local config check: PASS, 0 FAIL/0 WARN. Staging and production preflight each: 2 FAIL, 3 WARN.
+- Wrangler dry-run: BLOCKED by placeholder R2 bucket names. No staging/production deployment.
+- Wrangler account inspection: BLOCKED; the saved auth token is expired. No Cloudflare resource list was available.
+- Local UI smoke: login and account-creation views rendered at 1280×800 and 390×844 with no horizontal overflow. Authenticated browser workflows and accessibility checks remain NOT RUN.
+- `bun install --frozen-lockfile` completed; Bun blocked three dependency lifecycle scripts (`@google/genai`, `protobufjs`, `core-js`). Tests/build passed without running them.
+- `SHA256SUMS.txt`: 110 source/evidence files listed and verified. Dependencies, build output, and the checksum file itself are excluded.
+
+Commands also attempted and status: `bunx esbuild cloudflare/src/index.ts --bundle --platform=browser --format=esm --target=es2022 --external:module --external:node:* --outfile="$env:TEMP\paper-buddy-worker-final.mjs"` passed (1,194,725 bytes; no `node:` imports); Wrangler `deploy --dry-run` exited 1 during placeholder validation; `bunx wrangler whoami` exited 1 because its saved auth token expired.
+
+## Required next actions
+
+1. Rotate affected/reused passwords and invalidate affected sessions; assess any other credentials associated with the exposed historical data.
+2. Owner reviews the offline mirror and scrub report, then explicitly decides whether to approve remote history rewriting. The scrub script was exercised only on a disposable mirror.
+3. Review the 29-path diff on the feature branch, create the requested commit, push it, and open a PR; do not merge until owner-required checks and security decisions are complete.
+4. Reauthenticate Wrangler locally, inspect available Cloudflare resources, then provision distinct real staging D1/R2 resources if required. Set exact allowed origins, admin emails, email sender, and Wrangler secrets.
+5. Deploy and exercise live staging only after configuration and migration review. Run authenticated desktop/mobile browser, accessibility, email-delivery, Workers AI, D1/R2, and PDF runtime tests before any production approval.
+
+## Commands and outstanding risks
+
+Commands: `gh api repos/fa7289480-ctrl/Paper-buddy- --jq '{visibility: .visibility, default_branch: .default_branch}'`; `gh api repos/fa7289480-ctrl/Paper-buddy-/commits/main --jq '.sha'`; `bun install --frozen-lockfile`; `bun run lint`; `bunx tsc -p cloudflare/tsconfig.json --noEmit`; `bunx tsx cloudflare/tests/run-all.ts`; `bunx tsx cloudflare/scripts/verify-d1-backup.ts`; `bun run build`; `bun audit`; `bunx tsx cloudflare/scripts/check-config.ts` and `--env staging` / `--env production`; Worker esbuild bundle; Wrangler staging dry-run.
+
+Tests passed/failed/blocked: 22/22 local Worker tests, the 1/1 Express auth regression, local restore drill, and login/signup responsive smoke passed; no assertion failures. Staging/production config gates failed as expected on placeholders; Wrangler dry-run and resource inspection were blocked. Live integrations, authenticated UI flows, and accessibility tests are BLOCKED/NOT RUN. Outstanding risks: reachable historical sensitive blobs, unavailable live service evidence, per-isolate rate limits requiring Cloudflare WAF/rate-limit rules, and the large DOCX export chunk. External setup: real Cloudflare resource IDs/names, domain/origins, admin email, Resend sender/secret, and owner approval. Actual deployment status: NOT DEPLOYED.

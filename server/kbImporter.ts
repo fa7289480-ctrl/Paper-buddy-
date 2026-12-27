@@ -3,7 +3,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import * as cheerio from 'cheerio';
+import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import type {
   KbBookRecord,
   KbChapterRecord,
@@ -21,6 +21,7 @@ import {
 } from './kbGemini.ts';
 
 const MAX_DOWNLOAD_BYTES = 120 * 1024 * 1024; // 120 MB safety ceiling for full textbooks
+const MAX_CATALOG_HTML_BYTES = 4 * 1024 * 1024;
 const ARCHIVE_PCTB_COLLECTIONS = [
   { id: 'thinkerzz-punjab-board-9th-class-books', defaultClass: 'Class 9', edition: 'PCTB Archive Mirror (Thinkerzz)' },
   { id: 'thinkerzz-punjab-board-10th-class-books', defaultClass: 'Class 10', edition: 'PCTB Archive Mirror (Thinkerzz)' },
@@ -150,74 +151,93 @@ function inferSubjectFromFilename(name: string): string {
 
 // --- Catalog Parsing (`literaria.edu.pk/pctb-e-books/` & generic HTML pages) ---
 export function parseCatalogHtml(html: string, baseUrl: string, provider: KbSourceProvider = 'literaria'): KbBookRecord[] {
-  const $ = cheerio.load(html);
+  if (Buffer.byteLength(html, 'utf8') > MAX_CATALOG_HTML_BYTES) {
+    throw new Error('Catalog HTML exceeds the 4 MB processing limit.');
+  }
+  const document = parse(html);
   const books: KbBookRecord[] = [];
   const seen = new Set<string>();
   const now = new Date().toISOString();
 
   let activeClass = 'General';
-  $('h1, h2, h3, h4, strong, b, a').each((_, el) => {
-    const tag = el.tagName?.toLowerCase();
-    const text = $(el).text().replace(/\s+/g, ' ').trim();
-    if (tag && ['h1', 'h2', 'h3', 'h4'].includes(tag) && text.length < 100) {
-      const detected = inferClassFromText(text, '');
-      if (detected) activeClass = detected;
+  const textContent = (node: DefaultTreeAdapterTypes.Node): string => {
+    if ('value' in node) return node.value;
+    if ('childNodes' in node) return node.childNodes.map(textContent).join('');
+    return '';
+  };
+  const visit = (node: DefaultTreeAdapterTypes.Node, ancestors: DefaultTreeAdapterTypes.Element[]): void => {
+    if ('tagName' in node) {
+      const tag = node.tagName.toLowerCase();
+      const text = textContent(node).replace(/\s+/g, ' ').trim();
+      if (['h1', 'h2', 'h3', 'h4'].includes(tag) && text.length < 100) {
+        const detected = inferClassFromText(text, '');
+        if (detected) activeClass = detected;
+      } else if (tag === 'a') {
+        const href = node.attrs.find((attr) => attr.name === 'href')?.value.trim();
+        if (href) {
+          let absUrl: string | undefined;
+          try {
+            absUrl = new URL(href, baseUrl).toString();
+            assertSafeRemoteUrl(absUrl);
+          } catch {
+            absUrl = undefined;
+          }
+          if (absUrl) {
+            const lowerUrl = absUrl.toLowerCase();
+            const isPdf = lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?');
+            const isDrive =
+              lowerUrl.includes('drive.google.com/') &&
+              (lowerUrl.includes('/file/d/') || lowerUrl.includes('id='));
+            if (isPdf || isDrive) {
+              const dlUrl = isDrive ? normalizeDownloadUrl(absUrl) : absUrl;
+              if (!seen.has(dlUrl)) {
+                seen.add(dlUrl);
+                const row = [...ancestors].reverse().find((parent) => ['tr', 'li', 'p', 'div'].includes(parent.tagName));
+                const rowText = (row ? textContent(row) : text).replace(/\s+/g, ' ').trim().slice(0, 220);
+                const title =
+                  text.length > 2 && !/^download|click here|pdf|view$/i.test(text)
+                    ? text
+                    : inferSubjectFromFilename(path.basename(new URL(absUrl).pathname)) || rowText.slice(0, 80);
+                books.push({
+                  id: slugBookId(provider, dlUrl),
+                  sourceProvider: provider,
+                  className: inferClassFromText(`${title} ${rowText}`, activeClass),
+                  board: 'Punjab',
+                  subject: inferSubjectFromFilename(title),
+                  title: title.slice(0, 160),
+                  edition: provider === 'literaria' ? 'PCTB Catalog (literaria.edu.pk)' : 'Imported Catalog',
+                  medium: inferMediumFromText(`${title} ${rowText}`),
+                  session: 'PCTB Catalog',
+                  sourceUrl: baseUrl,
+                  downloadUrl: dlUrl,
+                  status: 'discovered',
+                  totalPages: 0,
+                  processedPages: 0,
+                  ocrPages: 0,
+                  failedPages: 0,
+                  failedPageNumbers: [],
+                  chaptersCount: 0,
+                  originalQuestionsCount: 0,
+                  aiQuestionsCount: 0,
+                  answersCount: 0,
+                  readyForAi: false,
+                  createdAt: now,
+                  updatedAt: now,
+                });
+              }
+            }
+          }
+        }
+      }
+      const nextAncestors = [...ancestors, node];
+      for (const child of node.childNodes) visit(child, nextAncestors);
       return;
     }
-    if (tag !== 'a') return;
-    const href = $(el).attr('href')?.trim();
-    if (!href) return;
-    let absUrl: string;
-    try {
-      absUrl = new URL(href, baseUrl).toString();
-      assertSafeRemoteUrl(absUrl);
-    } catch {
-      return;
+    if ('childNodes' in node) {
+      for (const child of node.childNodes) visit(child, ancestors);
     }
-    const lowerUrl = absUrl.toLowerCase();
-    const isPdf = lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?');
-    const isDrive = lowerUrl.includes('drive.google.com/') && (lowerUrl.includes('/file/d/') || lowerUrl.includes('id='));
-    if (!isPdf && !isDrive) return;
-
-    const dlUrl = isDrive ? normalizeDownloadUrl(absUrl) : absUrl;
-    if (seen.has(dlUrl)) return;
-    seen.add(dlUrl);
-
-    const rowText = $(el).closest('tr, li, p, div').text().replace(/\s+/g, ' ').trim().slice(0, 220);
-    const title = text.length > 2 && !/^download|click here|pdf|view$/i.test(text)
-      ? text
-      : inferSubjectFromFilename(path.basename(new URL(absUrl).pathname)) || rowText.slice(0, 80);
-    const className = inferClassFromText(`${title} ${rowText}`, activeClass);
-    const medium = inferMediumFromText(`${title} ${rowText}`);
-    const subject = inferSubjectFromFilename(title);
-
-    books.push({
-      id: slugBookId(provider, dlUrl),
-      sourceProvider: provider,
-      className,
-      board: 'Punjab',
-      subject,
-      title: title.slice(0, 160),
-      edition: provider === 'literaria' ? 'PCTB Catalog (literaria.edu.pk)' : 'Imported Catalog',
-      medium,
-      session: 'PCTB Catalog',
-      sourceUrl: baseUrl,
-      downloadUrl: dlUrl,
-      status: 'discovered',
-      totalPages: 0,
-      processedPages: 0,
-      ocrPages: 0,
-      failedPages: 0,
-      failedPageNumbers: [],
-      chaptersCount: 0,
-      originalQuestionsCount: 0,
-      aiQuestionsCount: 0,
-      answersCount: 0,
-      readyForAi: false,
-      createdAt: now,
-      updatedAt: now,
-    });
-  });
+  };
+  for (const child of document.childNodes) visit(child, []);
 
   return books;
 }

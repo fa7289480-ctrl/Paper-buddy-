@@ -10,6 +10,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { zipSync, unzipSync, strToU8 } from 'fflate';
@@ -24,6 +25,8 @@ import type { D1Database, D1PreparedStatement, Env, R2Bucket, R2ObjectBody } fro
 import { assertR2KeyOwnership, extractDocumentText } from '../src/files.ts';
 import { assertSafeRemoteUrlWorker } from '../src/kb.ts';
 import { renderPaperPdfWorker } from '../src/pdf.ts';
+import { extractFileContent } from '../../server/files.ts';
+import { parseCatalogHtml } from '../../server/kbImporter.ts';
 
 interface TestResult {
   name: string;
@@ -347,6 +350,40 @@ async function main() {
     });
     assert.equal(pr.status, 201);
     assert.equal((await req(env, 'DELETE', '/api/papers/ppr_owner_test', { token: tokenB })).status, 404);
+    const paperCollision = await req(env, 'POST', '/api/papers', {
+      token: tokenB,
+      body: { id: 'ppr_owner_test', title: 'Overwritten paper' },
+    });
+    assert.equal(paperCollision.status, 409);
+    const ownedPapers = (await (await req(env, 'GET', '/api/papers', { token: tokenA })).json()) as {
+      papers: Array<{ id: string; title: string }>;
+    };
+    assert.equal(ownedPapers.papers.find((paper) => paper.id === 'ppr_owner_test')?.title, 'Class 9 Physics');
+    const paperUpdate = await req(env, 'POST', '/api/papers', {
+      token: tokenA,
+      body: { id: 'ppr_owner_test', title: 'Updated paper by owner' },
+    });
+    assert.equal(paperUpdate.status, 201);
+
+    const qb = await req(env, 'POST', '/api/question-bank', {
+      token: tokenA,
+      body: { id: 'qbi_owner_test', text: 'Original question' },
+    });
+    assert.equal(qb.status, 201);
+    const questionCollision = await req(env, 'POST', '/api/question-bank', {
+      token: tokenB,
+      body: { id: 'qbi_owner_test', text: 'Overwritten question' },
+    });
+    assert.equal(questionCollision.status, 409);
+    const ownedQuestions = (await (await req(env, 'GET', '/api/question-bank', { token: tokenA })).json()) as {
+      items: Array<{ id: string; text: string }>;
+    };
+    assert.equal(ownedQuestions.items.find((item) => item.id === 'qbi_owner_test')?.text, 'Original question');
+    const questionUpdate = await req(env, 'POST', '/api/question-bank', {
+      token: tokenA,
+      body: { id: 'qbi_owner_test', text: 'Updated question by owner' },
+    });
+    assert.equal(questionUpdate.status, 201);
 
     // R2 key traversal rejected
     assert.throws(() => assertR2KeyOwnership('uploads/usr_other/../../secret.pdf', userAId, 'uploads'));
@@ -389,6 +426,21 @@ async function main() {
     assert.equal(docxRes.status, 'ok');
     assert.ok(docxRes.extractedText.includes('Newton First Law'));
 
+    const oversizedZip = new Uint8Array(docxZip);
+    const zipView = new DataView(oversizedZip.buffer, oversizedZip.byteOffset, oversizedZip.byteLength);
+    let centralHeader = -1;
+    for (let i = 0; i <= oversizedZip.length - 4; i++) {
+      if (zipView.getUint32(i, true) === 0x02014b50) {
+        centralHeader = i;
+        break;
+      }
+    }
+    assert.ok(centralHeader >= 0);
+    zipView.setUint32(centralHeader + 24, 30 * 1024 * 1024 + 1, true);
+    const oversizedResult = extractDocumentText(oversizedZip, 'docx');
+    assert.equal(oversizedResult.status, 'error');
+    assert.ok(oversizedResult.error?.includes('30 MB expanded extraction limit'));
+
     const xlsxZip = zipSync({
       'xl/sharedStrings.xml': strToU8('<sst><si><t>Physics Marks</t></si><si><t>75</t></si></sst>'),
       'xl/worksheets/sheet1.xml': strToU8('<worksheet><sheetData><row><c t="s"><v>0</v></c><c t="s"><v>1</v></c></row></sheetData></worksheet>'),
@@ -396,6 +448,23 @@ async function main() {
     const xlsxRes = extractDocumentText(xlsxZip, 'xlsx');
     assert.equal(xlsxRes.status, 'ok');
     assert.ok(xlsxRes.extractedText.includes('Physics Marks | 75'));
+
+    const xlsxPath = path.join(os.tmpdir(), 'paper-buddy-test-upload.xlsx');
+    fs.writeFileSync(xlsxPath, xlsxZip);
+    try {
+      const localXlsx = await extractFileContent(xlsxPath, 'xlsx');
+      assert.ok(localXlsx.extractedText?.includes('Physics Marks | 75'));
+    } finally {
+      fs.rmSync(xlsxPath, { force: true });
+    }
+
+    const parsedCatalog = parseCatalogHtml(
+      '<h2>Class 9</h2><ul><li><a href="https://archive.org/download/pctb/math9.pdf">Class 9 Mathematics Sample</a></li></ul>',
+      'https://literaria.edu.pk/pctb-e-books/',
+    );
+    assert.equal(parsedCatalog.length, 1);
+    assert.equal(parsedCatalog[0].className, 'Class 9');
+    assert.throws(() => parseCatalogHtml('x'.repeat(4 * 1024 * 1024 + 1), 'https://example.org/catalog'));
 
     // Upload real TXT through Worker API -> R2 -> verify User B cannot download
     const fd = new FormData();
@@ -563,8 +632,9 @@ async function main() {
     const header = new TextDecoder('latin1').decode(pdfBytes.subarray(0, 5));
     assert.equal(header, '%PDF-');
     assert.ok(pdfBytes.byteLength > 20_000, `Unexpectedly small PDF: ${pdfBytes.byteLength} bytes`);
-    fs.writeFileSync('/tmp/test-urdu-exam.pdf', pdfBytes);
-    return `saved /tmp/test-urdu-exam.pdf (${pdfBytes.byteLength} bytes)`;
+    const pdfPath = path.join(os.tmpdir(), 'paper-buddy-test-urdu-exam.pdf');
+    fs.writeFileSync(pdfPath, pdfBytes);
+    return `saved ${pdfPath} (${pdfBytes.byteLength} bytes)`;
   });
 
   // 10. Expired Session & Logout-All
@@ -591,19 +661,26 @@ async function main() {
 
   // 11. KB Admin RBAC Enforcement
   await test('Security RBAC', 'ADMIN_EMAILS restricts KB mutations to listed admins (403 for non-admin)', async () => {
-    const rbacEnv: Env = { ...env, ADMIN_EMAILS: 'amina@school.pk' };
-    const nonAdmin = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
-      token: tokenB, // wait, bilal logged out -> login fresh
-      body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
-    });
-    assert.equal(nonAdmin.status, 401);
-
-    const bLogin = await req(rbacEnv, 'POST', '/api/auth/login', {
+    const bLogin = await req(env, 'POST', '/api/auth/login', {
       body: { email: 'bilal@school.pk', password: 'StrongPassword456!' },
     });
-    const freshTokenB = ((await bLogin.json()) as { token: string }).token;
+    tokenB = ((await bLogin.json()) as { token: string }).token;
+
+    const unconfigured = await req(env, 'POST', '/api/kb/catalog/import-html', {
+      token: tokenB,
+      body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
+    });
+    assert.equal(unconfigured.status, 403);
+
+    const rbacEnv: Env = { ...env, ADMIN_EMAILS: 'amina@school.pk' };
+    const nonAdmin = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
+      token: tokenB,
+      body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
+    });
+    assert.equal(nonAdmin.status, 403);
+
     const forbidden = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
-      token: freshTokenB,
+      token: tokenB,
       body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
     });
     assert.equal(forbidden.status, 403);
@@ -622,7 +699,6 @@ async function main() {
     assert.equal(impJson.updated, 0);
     // Cleanup synthetic test book
     sqlite.prepare(`DELETE FROM kb_books WHERE download_url LIKE '%test-math9.pdf%'`).run();
-    tokenB = freshTokenB;
   });
 
   // 12. .json upload parity & corrupted DOCX handling
@@ -774,11 +850,37 @@ async function main() {
     assert.equal((await req(env, 'GET', '/api/auth/me', { token: dJson.token })).status, 401);
   });
 
+  await test('Storage Recovery', 'R2 deletion failures preserve file metadata and account for retry', async () => {
+    const signup = await req(env, 'POST', '/api/auth/signup', {
+      body: { name: 'Retry Cleanup User', email: 'retry-cleanup@school.pk', password: 'CleanupPass123!' },
+    });
+    const auth = (await signup.json()) as { token: string };
+    const form = new FormData();
+    form.append('file', new File(['retry me'], 'retry.txt', { type: 'text/plain' }));
+    const upload = await req(env, 'POST', '/api/files/upload', { token: auth.token, formData: form });
+    assert.equal(upload.status, 201);
+    const fileId = ((await upload.json()) as { file: { id: string } }).file.id;
+
+    const failingEnv: Env = {
+      ...env,
+      STORAGE: { ...r2, async delete() { throw new Error('test storage failure'); } },
+    };
+    assert.equal((await req(failingEnv, 'DELETE', `/api/files/${fileId}`, { token: auth.token })).status, 502);
+    assert.equal((await req(failingEnv, 'DELETE', '/api/auth/account', { token: auth.token })).status, 502);
+    assert.equal((await req(env, 'GET', '/api/auth/me', { token: auth.token })).status, 200);
+
+    assert.equal((await req(env, 'DELETE', `/api/files/${fileId}`, { token: auth.token })).status, 200);
+    assert.equal((await req(env, 'DELETE', '/api/auth/account', { token: auth.token })).status, 200);
+  });
+
   // Summary
   const passed = results.filter((r) => r.status === 'PASS').length;
   const failed = results.filter((r) => r.status === 'FAIL').length;
   console.log(`\nSummary: ${passed}/${results.length} PASSED, ${failed} FAILED`);
-  fs.writeFileSync('/tmp/pb-test-results.json', JSON.stringify({ passed, failed, total: results.length, results }, null, 2));
+  fs.writeFileSync(
+    path.join(os.tmpdir(), 'paper-buddy-test-results.json'),
+    JSON.stringify({ passed, failed, total: results.length, results }, null, 2),
+  );
   if (failed > 0) process.exit(1);
 }
 

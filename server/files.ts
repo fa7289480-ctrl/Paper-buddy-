@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import mammoth from 'mammoth';
-import ExcelJS from 'exceljs';
+import { extractDocumentText } from '../cloudflare/src/files.ts';
 import type { UploadedFileRecord } from './types.ts';
 import { resolveSafeChildPath, UPLOADS_DIR } from './db.ts';
 
@@ -115,34 +115,10 @@ export async function extractFileContent(
     };
   }
   if (kind === 'xlsx') {
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile(filePath);
-    const chunks: string[] = [];
-    let totalLen = 0;
-    workbook.eachSheet((sheet) => {
-      if (totalLen >= MAX_EXTRACTED_CHARS) return;
-      const header = `--- Sheet: ${sheet.name} ---\n`;
-      chunks.push(header);
-      totalLen += header.length;
-      sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-        if (totalLen >= MAX_EXTRACTED_CHARS || rowNumber > 500) return;
-        const vals = Array.isArray(row.values)
-          ? row.values
-              .slice(1)
-              .map((cell) => {
-                if (cell === null || cell === undefined) return '';
-                if (typeof cell === 'object' && 'text' in cell) return String((cell as { text: unknown }).text ?? '');
-                if (typeof cell === 'object' && 'result' in cell) return String((cell as { result: unknown }).result ?? '');
-                return String(cell);
-              })
-              .join(' | ')
-          : '';
-        const line = `R${rowNumber}: ${vals}\n`;
-        chunks.push(line);
-        totalLen += line.length;
-      });
-    });
-    const combined = chunks.join('').slice(0, MAX_EXTRACTED_CHARS);
+    const bytes = new Uint8Array(await fs.promises.readFile(filePath));
+    const result = extractDocumentText(bytes, 'xlsx');
+    if (result.status === 'error') throw new Error(result.error || 'Could not extract XLSX contents.');
+    const combined = result.extractedText.slice(0, MAX_EXTRACTED_CHARS);
     return {
       extractedText: combined,
       summaryPreview: combined.replace(/\s+/g, ' ').trim().slice(0, 220),
