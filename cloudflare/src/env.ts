@@ -50,6 +50,8 @@ export interface Env {
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   SESSION_SECRET?: string;
+  MALWARE_SCANNER?: Fetcher;
+  MALWARE_SCANNER_TOKEN?: string;
 }
 
 export interface SafeUser {

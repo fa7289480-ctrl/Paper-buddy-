@@ -29,6 +29,7 @@ import {
   classifyUploadedFile,
   extractFileContent,
   MAX_UPLOAD_BYTES,
+  scanUploadedBytes,
   verifyFileMagicBytes,
 } from './server/files.ts';
 import {
@@ -62,6 +63,8 @@ import {
 import { generateKbGroundedPaper, retrieveKbContextForChat } from './server/kbPaperGenerator.ts';
 import type { KbBookStatus, KbQuestionOrigin, KbSourceProvider, KbVerificationStatus } from './server/kbTypes.ts';
 import type { AttachmentRef, UploadedFileRecord } from './server/types.ts';
+import { MalwareScanError } from './shared/malwareScan.ts';
+import { ifNoneMatchMatches } from './shared/etag.ts';
 
 const PORT = Number(process.env['PORT'] || 3000);
 const isProduction = process.env['NODE_ENV'] === 'production';
@@ -102,6 +105,25 @@ const authLimiter = createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'a
 const aiLimiter = createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'ai' });
 const uploadLimiter = createRateLimiter({ windowMs: 60_000, max: 20, keyPrefix: 'upload' });
 const pdfLimiter = createRateLimiter({ windowMs: 60_000, max: 15, keyPrefix: 'pdf' });
+
+function sendCacheableJson(req: Request, res: Response, body: unknown): void {
+  const serialized = JSON.stringify(body);
+  const etag = `"${crypto.createHash('sha256').update(serialized).digest('hex')}"`;
+  const currentVary = String(res.getHeader('Vary') || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  res.setHeader('ETag', etag);
+  res.setHeader('Cache-Control', 'private, no-cache');
+  res.setHeader('Vary', [...new Set([...currentVary, 'Authorization', 'Origin'])].join(', '));
+
+  const ifNoneMatch = req.headers['if-none-match'];
+  if (ifNoneMatchMatches(typeof ifNoneMatch === 'string' ? ifNoneMatch : undefined, etag)) {
+    res.status(304).end();
+    return;
+  }
+  res.type('application/json').send(serialized);
+}
 
 // Health endpoint (minimal metadata only)
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -513,7 +535,7 @@ app.get('/api/files', requireAuth, (req: AuthRequest, res: Response) => {
   res.json({ files });
 });
 
-app.post('/api/files/upload', requireAuth, uploadLimiter, (req: AuthRequest, res: Response) => {
+app.post('/api/files/upload', requireAuth, uploadLimiter, (req: AuthRequest, res: Response, next: NextFunction) => {
   upload.single('file')(req, res, async (err) => {
     if (err) {
       const message =
@@ -543,6 +565,25 @@ app.post('/api/files/upload', requireAuth, uploadLimiter, (req: AuthRequest, res
       res.status(400).json({
         error: 'The uploaded file content does not match its extension.',
       });
+      return;
+    }
+    let bytes: Buffer;
+    try {
+      bytes = await fs.promises.readFile(req.file.path);
+    } catch (readErr) {
+      fs.unlink(req.file.path, () => {});
+      next(readErr);
+      return;
+    }
+    try {
+      await scanUploadedBytes(bytes, classification.safeOriginalName, classification.mimeType);
+    } catch (scanErr) {
+      fs.unlink(req.file.path, () => {});
+      if (scanErr instanceof MalwareScanError) {
+        res.status(scanErr.status).json({ error: scanErr.message });
+        return;
+      }
+      next(scanErr);
       return;
     }
     try {
@@ -1173,7 +1214,7 @@ const kbPdfUpload = multer({
 });
 
 app.get('/api/kb/stats', requireAuth, (_req: AuthRequest, res: Response) => {
-  res.json(kbStore.getStats());
+  sendCacheableJson(_req, res, kbStore.getStats());
 });
 
 app.get('/api/kb/availability', requireAuth, (req: AuthRequest, res: Response) => {
@@ -1186,7 +1227,7 @@ app.get('/api/kb/availability', requireAuth, (req: AuthRequest, res: Response) =
   const aiCount = questions.filter((q) => q.origin === 'ai_generated').length;
   const books = kbStore.listBooks({ className, subject, board }).filter((b) => b.readyForAi || b.originalQuestionsCount > 0 || b.aiQuestionsCount > 0);
   const chapters = books.flatMap((b) => kbStore.listChapters(b.id)).map((c) => ({ id: c.id, number: c.number, title: c.title, bookId: c.bookId }));
-  res.json({
+  sendCacheableJson(req, res, {
     totalQuestions: total,
     originalCount,
     aiCount,
@@ -1205,7 +1246,7 @@ app.get('/api/kb/books', requireAuth, (req: AuthRequest, res: Response) => {
     provider: typeof req.query['provider'] === 'string' ? (req.query['provider'] as KbSourceProvider) : undefined,
     search: typeof req.query['q'] === 'string' ? req.query['q'] : undefined,
   });
-  res.json({ books });
+  sendCacheableJson(req, res, { books });
 });
 
 app.get('/api/kb/books/:id', requireAuth, (req: AuthRequest, res: Response) => {
@@ -1358,7 +1399,7 @@ app.post('/api/kb/books/add-url', requireAuth, requireKbAdmin, async (req: AuthR
   }
 });
 
-app.post('/api/kb/books/upload-pdf', requireAuth, requireKbAdmin, uploadLimiter, kbPdfUpload.single('file'), async (req: AuthRequest, res: Response) => {
+app.post('/api/kb/books/upload-pdf', requireAuth, requireKbAdmin, uploadLimiter, kbPdfUpload.single('file'), async (req: AuthRequest, res: Response, next: NextFunction) => {
   const file = req.file;
   if (!file) {
     res.status(400).json({ error: 'No PDF file provided.' });
@@ -1380,6 +1421,16 @@ app.post('/api/kb/books/upload-pdf', requireAuth, requireKbAdmin, uploadLimiter,
   }
   if (file.buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
     res.status(400).json({ error: 'Uploaded file is not a valid PDF document.' });
+    return;
+  }
+  try {
+    await scanUploadedBytes(file.buffer, path.basename(file.originalname), 'application/pdf');
+  } catch (scanErr) {
+    if (scanErr instanceof MalwareScanError) {
+      res.status(scanErr.status).json({ error: scanErr.message });
+      return;
+    }
+    next(scanErr);
     return;
   }
   const bookId = slugBookId('upload', `${file.originalname}:${Date.now()}`);

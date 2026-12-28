@@ -4,9 +4,48 @@ import mammoth from 'mammoth';
 import ExcelJS from 'exceljs';
 import type { UploadedFileRecord } from './types.ts';
 import { resolveSafeChildPath, UPLOADS_DIR } from './db.ts';
+import { MalwareScanError, requireCleanUpload } from '../shared/malwareScan.ts';
+import { validateZipArchive } from '../shared/zipSafety.ts';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_EXTRACTED_CHARS = 60_000;
+
+export async function scanUploadedBytes(
+  bytes: Uint8Array,
+  filename: string,
+  mimeType: string,
+): Promise<void> {
+  const rawUrl = process.env['MALWARE_SCANNER_URL']?.trim();
+  const token = process.env['MALWARE_SCANNER_TOKEN']?.trim();
+  if (!rawUrl || !token) {
+    await requireCleanUpload(undefined, token, { bytes, filename, mimeType });
+    return;
+  }
+
+  let endpoint: URL;
+  try {
+    endpoint = new URL(rawUrl);
+  } catch {
+    throw new MalwareScanError('File scanning is not configured correctly. Uploads are disabled.', 503);
+  }
+  const localHttpAllowed =
+    process.env['NODE_ENV'] !== 'production' &&
+    endpoint.protocol === 'http:' &&
+    ['localhost', '127.0.0.1', '::1'].includes(endpoint.hostname);
+  if (endpoint.protocol !== 'https:' && !localHttpAllowed) {
+    throw new MalwareScanError('File scanning is not configured securely. Uploads are disabled.', 503);
+  }
+
+  await requireCleanUpload(
+    ({ bytes: scanBytes, headers, signal }) => {
+      const body = new ArrayBuffer(scanBytes.byteLength);
+      new Uint8Array(body).set(scanBytes);
+      return fetch(endpoint, { method: 'POST', headers, body, signal });
+    },
+    token,
+    { bytes, filename, mimeType },
+  );
+}
 
 export const ALLOWED_EXTENSIONS: Record<string, UploadedFileRecord['kind']> = {
   '.pdf': 'pdf',
@@ -107,7 +146,8 @@ export async function extractFileContent(
   }
   if (kind === 'docx') {
     const buffer = await fs.promises.readFile(filePath);
-    const result = await mammoth.extractRawText({ buffer });
+    validateZipArchive(new Uint8Array(buffer));
+    const result = await mammoth.extractRawText({ buffer: Buffer.from(buffer) });
     const trimmed = (result.value || '').slice(0, MAX_EXTRACTED_CHARS);
     return {
       extractedText: trimmed,
@@ -116,7 +156,10 @@ export async function extractFileContent(
   }
   if (kind === 'xlsx') {
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile(filePath);
+    const buffer = await fs.promises.readFile(filePath);
+    validateZipArchive(new Uint8Array(buffer));
+    // ExcelJS's Buffer declaration is incompatible with Node's generic Buffer type.
+    await workbook.xlsx.load(Buffer.from(buffer) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
     const chunks: string[] = [];
     let totalLen = 0;
     workbook.eachSheet((sheet) => {

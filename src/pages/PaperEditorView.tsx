@@ -34,11 +34,16 @@ import type { ExamPaper, PaperQuestion, PaperSection, QuestionType } from '../ty
 interface PaperEditorViewProps {
   paper: ExamPaper;
   onChangePaper: (paper: ExamPaper) => void;
-  onSavePaper: (paper: ExamPaper) => void;
+  onSavePaper: (paper: ExamPaper) => boolean;
   onBackToMyPapers: () => void;
   onOpenAnswerKey: () => void;
   onOpenQualityChecker: () => void;
   onNotify: (msg: string, tone: 'success' | 'error' | 'info') => void;
+  onDirtyChange: (
+    dirty: boolean,
+    savedPaper?: ExamPaper,
+    autosaveControls?: { pause: () => void; resume: () => void },
+  ) => void;
 }
 
 export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
@@ -49,6 +54,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
   onOpenAnswerKey,
   onOpenQualityChecker,
   onNotify,
+  onDirtyChange,
 }) => {
   const [previewMode, setPreviewMode] = useState(false);
   const [zoom, setZoom] = useState(100);
@@ -62,6 +68,8 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
   const [past, setPast] = useState<ExamPaper[]>([]);
   const [future, setFuture] = useState<ExamPaper[]>([]);
   const paperIdRef = useRef(paper.id);
+  const dirtyRef = useRef(false);
+  const pendingPaperRef = useRef<ExamPaper | null>(null);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Drag-and-drop state
@@ -76,22 +84,61 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
     }
   }, [paper.id]);
 
+  useEffect(() => {
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, []);
+
   const totalMarks = calculatePaperTotalMarks(paper);
   const isRtl =
     paper.medium === 'Urdu' ||
     paper.sections.some((s) => s.questions.some((q) => containsUrdu(q.text)));
 
+  const pauseAutosave = useCallback(() => {
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = null;
+    setSaveState('idle');
+  }, []);
+
   const scheduleAutosave = useCallback(
     (nextPaper: ExamPaper) => {
+      pendingPaperRef.current = nextPaper;
+      dirtyRef.current = true;
+      onDirtyChange(true);
       setSaveState('saving');
       if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
       autosaveTimerRef.current = setTimeout(() => {
-        onSavePaper(nextPaper);
+        if (!onSavePaper(nextPaper)) {
+          setSaveState('idle');
+          return;
+        }
+        dirtyRef.current = false;
+        pendingPaperRef.current = null;
+        onDirtyChange(false, nextPaper);
         setSaveState('saved');
       }, 900);
     },
-    [onSavePaper],
+    [onDirtyChange, onSavePaper],
   );
+
+  const resumeAutosave = useCallback(() => {
+    if (dirtyRef.current && pendingPaperRef.current) {
+      scheduleAutosave(pendingPaperRef.current);
+    }
+  }, [scheduleAutosave]);
+
+  useEffect(() => {
+    pendingPaperRef.current = null;
+    dirtyRef.current = false;
+    onDirtyChange(false, paper, { pause: pauseAutosave, resume: resumeAutosave });
+    // The latest editor paper is the baseline whenever a different paper is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paper.id, pauseAutosave, resumeAutosave]);
 
   useEffect(() => {
     return () => {
@@ -320,7 +367,13 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
 
   const handleSave = () => {
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
-    onSavePaper(paper);
+    if (!onSavePaper(paper)) {
+      setSaveState('idle');
+      return;
+    }
+    dirtyRef.current = false;
+    pendingPaperRef.current = null;
+    onDirtyChange(false, paper);
     setSaveState('saved');
     onNotify('Paper saved.', 'success');
   };

@@ -50,6 +50,8 @@ import {
   slugBookIdWorker,
 } from './kb.ts';
 import { renderPaperPdfWorker, type UrduFontAssets, type WorkerPdfPayload } from './pdf.ts';
+import { MalwareScanError, requireCleanUpload } from '../../shared/malwareScan.ts';
+import { createEntityTag, ifNoneMatchMatches } from '../../shared/etag.ts';
 
 type Variables = {
   user: SafeUser;
@@ -126,8 +128,40 @@ app.use('*', async (c, next) => {
   c.header('X-Frame-Options', 'DENY');
   if (isAllowedOrigin && origin) {
     c.header('Access-Control-Allow-Origin', origin);
-    c.header('Vary', 'Origin');
+    const vary = (c.res.headers.get('Vary') || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!vary.some((value) => value.toLowerCase() === 'origin')) vary.push('Origin');
+    c.header('Vary', vary.join(', '));
   }
+});
+
+app.use('*', async (c, next) => {
+  if (c.req.method !== 'GET' || !new URL(c.req.url).pathname.startsWith('/api/kb/')) return next();
+  await next();
+
+  const response = c.res;
+  if (response.status !== 200 || !response.headers.get('content-type')?.includes('application/json')) {
+    return response;
+  }
+
+  const etag = await createEntityTag(await response.clone().text());
+  const headers = new Headers(response.headers);
+  headers.set('ETag', etag);
+  headers.set('Cache-Control', 'private, no-cache');
+  headers.set('Vary', 'Authorization, Origin');
+
+  if (ifNoneMatchMatches(c.req.header('if-none-match'), etag)) {
+    c.res = new Response(null, { status: 304, headers });
+    return c.res;
+  }
+  c.res = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+  return c.res;
 });
 
 // Helper mappers
@@ -968,6 +1002,29 @@ app.post('/api/files/upload', async (c) => {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!verifyMagicBytes(bytes, cls.kind, cls.normalizedMime)) {
     return c.json({ error: 'Uploaded file content does not match its extension/signature.' }, 400);
+  }
+  try {
+    await requireCleanUpload(
+      c.env.MALWARE_SCANNER
+        ? ({ bytes: scanBytes, headers, signal }) => {
+            const body = new Uint8Array(scanBytes.byteLength);
+            body.set(scanBytes);
+            return c.env.MALWARE_SCANNER!.fetch(
+              new Request('https://malware-scanner.internal/v1/scan', {
+                method: 'POST',
+                headers,
+                body: body.buffer,
+                signal,
+              }),
+            );
+          }
+        : undefined,
+      c.env.MALWARE_SCANNER_TOKEN,
+      { bytes, filename: safeName, mimeType: cls.normalizedMime },
+    );
+  } catch (scanErr) {
+    if (scanErr instanceof MalwareScanError) return c.json({ error: scanErr.message }, scanErr.status);
+    throw scanErr;
   }
 
   const extraction = extractDocumentText(bytes, cls.kind);
@@ -2084,6 +2141,29 @@ app.post('/api/kb/books/upload-pdf', async (c) => {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!verifyMagicBytes(bytes, 'pdf', 'application/pdf')) {
     return c.json({ error: 'Uploaded file is not a valid PDF document.' }, 400);
+  }
+  try {
+    await requireCleanUpload(
+      c.env.MALWARE_SCANNER
+        ? ({ bytes: scanBytes, headers, signal }) => {
+            const body = new Uint8Array(scanBytes.byteLength);
+            body.set(scanBytes);
+            return c.env.MALWARE_SCANNER!.fetch(
+              new Request('https://malware-scanner.internal/v1/scan', {
+                method: 'POST',
+                headers,
+                body: body.buffer,
+                signal,
+              }),
+            );
+          }
+        : undefined,
+      c.env.MALWARE_SCANNER_TOKEN,
+      { bytes, filename: sanitizeFilename(file.name), mimeType: 'application/pdf' },
+    );
+  } catch (scanErr) {
+    if (scanErr instanceof MalwareScanError) return c.json({ error: scanErr.message }, scanErr.status);
+    throw scanErr;
   }
 
   const title = String(form?.get('title') || file.name).trim();

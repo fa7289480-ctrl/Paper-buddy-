@@ -110,6 +110,10 @@ function parseRouteFromLocation(): { view: AppView; convId: string | null } {
   return { view, convId: view === 'chat' ? params.get('c') : null };
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
+}
+
 export default function App() {
   const isOnline = useOnlineStatus();
   const [sharedToken, setSharedToken] = useState<string | null>(() => {
@@ -129,7 +133,11 @@ export default function App() {
     return 'light';
   });
 
-  const [activeView, setActiveView] = useState<AppView>(() => parseRouteFromLocation().view);
+  const [activeView, setActiveViewState] = useState<AppView>(() => parseRouteFromLocation().view);
+  const [pendingEditorNavigation, setPendingEditorNavigation] = useState<AppView | null>(null);
+  const [pendingEditorLogout, setPendingEditorLogout] = useState(false);
+  const activeViewRef = useRef(activeView);
+  activeViewRef.current = activeView;
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
@@ -162,10 +170,43 @@ export default function App() {
   const [generatorKey, setGeneratorKey] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
+  const conversationLoadRef = useRef<AbortController | null>(null);
+  const editorDirtyRef = useRef(false);
+  const lastSavedEditorPaperRef = useRef<ExamPaper | null>(null);
+  const pauseEditorAutosaveRef = useRef<() => void>(() => {});
+  const resumeEditorAutosaveRef = useRef<() => void>(() => {});
+
+  const setActiveView = (nextView: AppView) => {
+    if (activeViewRef.current === 'paper_editor' && nextView !== 'paper_editor' && editorDirtyRef.current) {
+      pauseEditorAutosaveRef.current();
+      setPendingEditorNavigation(nextView);
+      setPendingEditorLogout(false);
+      return;
+    }
+    setPendingEditorNavigation(null);
+    setPendingEditorLogout(false);
+    setActiveViewState(nextView);
+  };
 
   const refreshPaperActivity = useCallback(() => {
     setActivityLog(loadActivityLog());
   }, []);
+
+  const handleEditorDirtyChange = useCallback(
+    (
+      dirty: boolean,
+      savedPaper?: ExamPaper,
+      autosaveControls?: { pause: () => void; resume: () => void },
+    ) => {
+      editorDirtyRef.current = dirty;
+      if (savedPaper) lastSavedEditorPaperRef.current = savedPaper;
+      if (autosaveControls) {
+        pauseEditorAutosaveRef.current = autosaveControls.pause;
+        resumeEditorAutosaveRef.current = autosaveControls.resume;
+      }
+    },
+    [],
+  );
 
   const notify = useCallback((message: string, tone: 'success' | 'error' | 'info' = 'info') => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -177,13 +218,17 @@ export default function App() {
 
   // Load model catalog
   useEffect(() => {
-    fetch('/api/models')
+    const controller = new AbortController();
+    fetch('/api/models', { signal: controller.signal })
       .then((res) => res.json())
       .then((data: { models?: ModelDescriptor[]; defaultTextModel?: string }) => {
         if (Array.isArray(data.models)) setModels(data.models);
         if (data.defaultTextModel) setSelectedModel(data.defaultTextModel);
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) console.error('Could not load available models.', error);
+      });
+    return () => controller.abort();
   }, []);
 
   // Sync Tailwind v4 .dark class on <html>
@@ -209,14 +254,16 @@ export default function App() {
   }, [themePreference]);
 
   const loadConversations = useCallback(
-    async (query?: string) => {
+    async (query?: string, signal?: AbortSignal) => {
       if (!user) return;
       try {
         const qs = query ? `?q=${encodeURIComponent(query)}` : '';
-        const res = await apiFetch<{ conversations: Conversation[] }>(`/api/conversations${qs}`);
+        const res = await apiFetch<{ conversations: Conversation[] }>(`/api/conversations${qs}`, { signal });
         setConversations(res.conversations);
-      } catch {
-        // silent
+      } catch (error) {
+        if (!signal?.aborted && !isAbortError(error)) {
+          console.error('Could not load conversations.', error);
+        }
       }
     },
     [user],
@@ -225,10 +272,14 @@ export default function App() {
   // Refresh conversation list on user sign-in or search change
   useEffect(() => {
     if (!user) return;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      void loadConversations(searchQuery);
+      void loadConversations(searchQuery, controller.signal);
     }, 150);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [user, searchQuery, loadConversations]);
 
   // Keep browser URL and Back/Forward history in sync with active view
@@ -247,26 +298,25 @@ export default function App() {
   useEffect(() => {
     if (!user || activeView !== 'chat' || !activeConversationId || loadingMessages || isStreaming) return;
     if (messages.some((m) => m.conversationId === activeConversationId)) return;
-    let cancelled = false;
+    const controller = new AbortController();
     setLoadingMessages(true);
     apiFetch<{ conversation: Conversation; messages: ChatMessage[] }>(
       `/api/conversations/${activeConversationId}`,
+      { signal: controller.signal },
     )
       .then((res) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setMessages(res.messages);
         setSelectedModel(res.conversation.model || settings?.defaultModel || 'gemini-helium');
         setActiveToolId(res.conversation.toolId || 'chat');
       })
-      .catch(() => {
-        if (!cancelled) setActiveConversationId(null);
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted && !isAbortError(error)) setActiveConversationId(null);
       })
       .finally(() => {
-        if (!cancelled) setLoadingMessages(false);
+        if (!controller.signal.aborted) setLoadingMessages(false);
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [user, activeView, activeConversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -295,7 +345,16 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    if (activeViewRef.current === 'paper_editor' && editorDirtyRef.current) {
+      pauseEditorAutosaveRef.current();
+      setPendingEditorNavigation('dashboard');
+      setPendingEditorLogout(true);
+      return;
+    }
     abortRef.current?.abort();
+    abortRef.current = null;
+    conversationLoadRef.current?.abort();
+    conversationLoadRef.current = null;
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
@@ -316,6 +375,10 @@ export default function App() {
 
   const handleSelectConversation = async (id: string) => {
     abortRef.current?.abort();
+    abortRef.current = null;
+    conversationLoadRef.current?.abort();
+    const controller = new AbortController();
+    conversationLoadRef.current = controller;
     setIsStreaming(false);
     setActiveView('chat');
     setActiveConversationId(id);
@@ -323,19 +386,29 @@ export default function App() {
     try {
       const res = await apiFetch<{ conversation: Conversation; messages: ChatMessage[] }>(
         `/api/conversations/${id}`,
+        { signal: controller.signal },
       );
+      if (controller.signal.aborted) return;
       setMessages(res.messages);
       setSelectedModel(res.conversation.model || settings?.defaultModel || 'gemini-helium');
       setActiveToolId(res.conversation.toolId || 'chat');
-    } catch {
-      notify('Failed to load conversation.', 'error');
+    } catch (error) {
+      if (!controller.signal.aborted && !isAbortError(error)) {
+        notify('Failed to load conversation.', 'error');
+      }
     } finally {
-      setLoadingMessages(false);
+      if (conversationLoadRef.current === controller) {
+        conversationLoadRef.current = null;
+        setLoadingMessages(false);
+      }
     }
   };
 
   const handleNewChat = () => {
     abortRef.current?.abort();
+    abortRef.current = null;
+    conversationLoadRef.current?.abort();
+    conversationLoadRef.current = null;
     setIsStreaming(false);
     setActiveView('chat');
     setActiveConversationId(null);
@@ -463,8 +536,10 @@ export default function App() {
         notify(msg, 'error');
       }
     } finally {
-      setIsStreaming(false);
-      abortRef.current = null;
+      if (abortRef.current === controller) {
+        setIsStreaming(false);
+        abortRef.current = null;
+      }
     }
   };
 
@@ -651,11 +726,38 @@ export default function App() {
     setActiveView('paper_generator');
   };
 
-  const handleSavePaperRecord = (paper: ExamPaper) => {
-    const next = savePaper(paper);
-    setSavedPapers(next);
-    setActivePaper(paper);
-    refreshPaperActivity();
+  const handleSavePaperRecord = useCallback(
+    (paper: ExamPaper): boolean => {
+      try {
+        const next = savePaper(paper);
+        setSavedPapers(next);
+        setActivePaper(paper);
+        refreshPaperActivity();
+        return true;
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Could not save paper changes.', 'error');
+        return false;
+      }
+    },
+    [notify, refreshPaperActivity],
+  );
+
+  const resolveEditorNavigation = (action: 'save' | 'discard') => {
+    if (!pendingEditorNavigation) return;
+    if (action === 'save' && activePaper && !handleSavePaperRecord(activePaper)) return;
+    if (action === 'discard' && lastSavedEditorPaperRef.current) {
+      setActivePaper(lastSavedEditorPaperRef.current);
+    }
+    editorDirtyRef.current = false;
+    const destination = pendingEditorNavigation;
+    const shouldLogout = pendingEditorLogout;
+    setPendingEditorNavigation(null);
+    setPendingEditorLogout(false);
+    if (shouldLogout) {
+      void handleLogout();
+      return;
+    }
+    setActiveViewState(destination);
   };
 
   const handleDuplicatePaperRecord = (id: string) => {
@@ -744,7 +846,7 @@ export default function App() {
     });
 
     const updated: ExamPaper = { ...basePaper, sections: updatedSections };
-    handleSavePaperRecord(updated);
+    if (!handleSavePaperRecord(updated)) return;
     setActiveView('paper_editor');
     notify(`Added ${items.length} question(s) to "${updated.title}".`, 'success');
   };
@@ -1063,15 +1165,15 @@ export default function App() {
               schoolSettings={schoolSettings}
               initialConfig={generatorPrefill}
               onPaperGenerated={(paper, openEditor = true) => {
-                handleSavePaperRecord(paper);
+                if (!handleSavePaperRecord(paper)) return;
                 if (openEditor) setActiveView('paper_editor');
               }}
               onOpenAnswerKey={(paper) => {
-                handleSavePaperRecord(paper);
+                if (!handleSavePaperRecord(paper)) return;
                 setActiveView('answer_key');
               }}
               onOpenQualityChecker={(paper) => {
-                handleSavePaperRecord(paper);
+                if (!handleSavePaperRecord(paper)) return;
                 setActiveView('quality_checker');
               }}
               onNotify={notify}
@@ -1087,6 +1189,7 @@ export default function App() {
               onOpenAnswerKey={() => setActiveView('answer_key')}
               onOpenQualityChecker={() => setActiveView('quality_checker')}
               onNotify={notify}
+              onDirtyChange={handleEditorDirtyChange}
             />
           )}
 
@@ -1313,6 +1416,52 @@ export default function App() {
       </div>
 
       {/* Share modal */}
+      {pendingEditorNavigation && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#080925]/60 p-4"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-editor-title"
+          aria-describedby="unsaved-editor-description"
+        >
+          <div className="w-full max-w-md rounded-xl border border-[#080925]/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-[#10132C]">
+            <h2 id="unsaved-editor-title" className="font-display text-lg font-semibold text-[#080925] dark:text-white">
+              Unsaved paper changes
+            </h2>
+            <p id="unsaved-editor-description" className="mt-2 text-sm text-[#282828]/75 dark:text-white/65">
+              Save your latest edits before leaving, discard them, or continue editing.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => resolveEditorNavigation('discard')}
+                className="min-h-[40px] rounded-lg border border-[#080925]/15 px-4 py-2 text-sm font-medium text-[#080925] hover:bg-[#080925]/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              >
+                Discard changes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingEditorNavigation(null);
+                  setPendingEditorLogout(false);
+                  resumeEditorAutosaveRef.current();
+                }}
+                className="min-h-[40px] rounded-lg border border-[#080925]/15 px-4 py-2 text-sm font-medium text-[#080925] hover:bg-[#080925]/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              >
+                Continue editing
+              </button>
+              <button
+                type="button"
+                onClick={() => resolveEditorNavigation('save')}
+                className="min-h-[40px] rounded-lg bg-[#080925] px-4 py-2 text-sm font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+              >
+                Save and leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {shareModal && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-[#080925]/60 p-4"

@@ -24,6 +24,7 @@ import type { D1Database, D1PreparedStatement, Env, R2Bucket, R2ObjectBody } fro
 import { assertR2KeyOwnership, extractDocumentText } from '../src/files.ts';
 import { assertSafeRemoteUrlWorker } from '../src/kb.ts';
 import { renderPaperPdfWorker } from '../src/pdf.ts';
+import { validateZipArchive } from '../../shared/zipSafety.ts';
 
 interface TestResult {
   name: string;
@@ -143,6 +144,9 @@ const TINY_PNG = new Uint8Array([
   0x44, 0xae, 0x42, 0x60, 0x82,
 ]);
 
+let malwareResult: 'clean' | 'infected' = 'clean';
+let malwareScanCalls = 0;
+
 function createMockAi() {
   return {
     async run(model: string, input: Record<string, unknown>) {
@@ -196,6 +200,17 @@ async function main() {
     DB: d1,
     STORAGE: r2,
     AI: createMockAi(),
+    MALWARE_SCANNER: {
+      async fetch(request) {
+        assert.equal(new Request(request).headers.get('authorization'), 'Bearer local-test-token');
+        malwareScanCalls++;
+        return new Response(JSON.stringify({ status: malwareResult }), {
+          status: malwareResult === 'infected' ? 422 : 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    },
+    MALWARE_SCANNER_TOKEN: 'local-test-token',
     ALLOWED_ORIGINS: 'https://staging.paperbuddy.pk',
     APP_ENV: 'test',
   };
@@ -328,6 +343,31 @@ async function main() {
     tokenA = ((await relogin.json()) as { token: string }).token;
   });
 
+  await test('API caching', 'Read-only knowledge-base GETs revalidate with ETags after authorization', async () => {
+    const first = await req(env, 'GET', '/api/kb/stats', {
+      token: tokenA,
+      headers: { Origin: 'https://paperbuddy.local' },
+    });
+    assert.equal(first.status, 200);
+    const etag = first.headers.get('etag');
+    assert.ok(etag);
+    assert.equal(first.headers.get('cache-control'), 'private, no-cache');
+    assert.ok(first.headers.get('vary')?.includes('Authorization'));
+    assert.ok(first.headers.get('vary')?.includes('Origin'));
+
+    const unchanged = await req(env, 'GET', '/api/kb/stats', {
+      token: tokenA,
+      headers: { 'If-None-Match': etag },
+    });
+    assert.equal(unchanged.status, 304);
+    assert.equal(await unchanged.text(), '');
+
+    const unauthorized = await req(env, 'GET', '/api/kb/stats', {
+      headers: { 'If-None-Match': etag },
+    });
+    assert.equal(unauthorized.status, 401);
+  });
+
   // 4. Ownership, Security, CORS, SSRF
   await test('Security', 'Cross-user ownership isolation on conversations, files, images & papers', async () => {
     // User A creates conversation
@@ -385,6 +425,7 @@ async function main() {
     const docxZip = zipSync({
       'word/document.xml': strToU8('<w:document><w:body><w:p><w:r><w:t>Newton First Law of Motion</w:t></w:r></w:p></w:body></w:document>'),
     });
+    validateZipArchive(docxZip);
     const docxRes = extractDocumentText(docxZip, 'docx');
     assert.equal(docxRes.status, 'ok');
     assert.ok(docxRes.extractedText.includes('Newton First Law'));
@@ -417,6 +458,50 @@ async function main() {
     const emptyRes = extractDocumentText(emptyPdf, 'pdf');
     assert.equal(emptyRes.status, 'empty');
     assert.ok(emptyRes.error?.includes('scanned'));
+  });
+
+  await test('Upload validation', 'ZIP traversal paths, oversized expansion, and inconsistent directory sizes are rejected', () => {
+    const traversal = zipSync({ '../outside.txt': strToU8('not allowed') });
+    assert.throws(() => validateZipArchive(traversal), /Unsafe or duplicate ZIP entry path/);
+
+    const expanded = zipSync({ 'word/document.xml': strToU8('A'.repeat(2 * 1024 * 1024)) });
+    assert.throws(() => validateZipArchive(expanded), /unsafe compression ratio/);
+
+    const malformed = zipSync({ 'word/document.xml': strToU8('<document />') });
+    const view = new DataView(malformed.buffer, malformed.byteOffset, malformed.byteLength);
+    let centralOffset = -1;
+    for (let offset = 0; offset <= malformed.length - 4; offset++) {
+      if (view.getUint32(offset, true) === 0x02014b50) {
+        centralOffset = offset;
+        break;
+      }
+    }
+    assert.notEqual(centralOffset, -1);
+    view.setUint32(centralOffset + 24, 0xffffffff, true);
+    assert.throws(() => validateZipArchive(malformed), /Unsupported or unsafe ZIP entry/);
+  });
+
+  await test('Malware scanning', 'Uploads fail closed without scanner and infected files never reach R2', async () => {
+    const fd = new FormData();
+    fd.append('file', new File(['untrusted contents'], 'scan-check.txt', { type: 'text/plain' }));
+    const before = r2.store.size;
+    const unavailable = await req(
+      { ...env, MALWARE_SCANNER: undefined, MALWARE_SCANNER_TOKEN: undefined },
+      'POST',
+      '/api/files/upload',
+      { token: tokenA, formData: fd },
+    );
+    assert.equal(unavailable.status, 503);
+    assert.equal(r2.store.size, before);
+
+    malwareResult = 'infected';
+    const infectedFd = new FormData();
+    infectedFd.append('file', new File(['untrusted contents'], 'infected.txt', { type: 'text/plain' }));
+    const infected = await req(env, 'POST', '/api/files/upload', { token: tokenA, formData: infectedFd });
+    malwareResult = 'clean';
+    assert.equal(infected.status, 422);
+    assert.equal(r2.store.size, before);
+    assert.ok(malwareScanCalls > 0);
   });
 
   // 6. AI SSE Streaming & Image Studio (Mock Binding — Local Test)

@@ -97,11 +97,12 @@ export function loadSavedPapers(): ExamPaper[] {
   }
 }
 
-export function persistPapers(papers: ExamPaper[]): void {
+export function persistPapers(papers: ExamPaper[]): boolean {
   try {
     window.localStorage.setItem(PAPERS_KEY, JSON.stringify(papers));
+    return true;
   } catch {
-    // storage quota fallback
+    return false;
   }
 }
 
@@ -110,7 +111,9 @@ export function savePaper(paper: ExamPaper): ExamPaper[] {
   const updated: ExamPaper = { ...paper, updatedAt: new Date().toISOString() };
   const idx = existing.findIndex((p) => p.id === paper.id);
   const next = idx >= 0 ? existing.map((p) => (p.id === paper.id ? updated : p)) : [updated, ...existing];
-  persistPapers(next);
+  if (!persistPapers(next)) {
+    throw new Error('Could not save paper. Browser storage may be full or unavailable.');
+  }
   logActivity(
     idx >= 0 ? 'paper_updated' : 'paper_created',
     updated.title,

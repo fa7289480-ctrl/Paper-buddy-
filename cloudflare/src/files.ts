@@ -1,4 +1,5 @@
 import { unzipSync, unzlibSync } from 'fflate';
+import { validateZipArchive } from '../../shared/zipSafety.ts';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 
@@ -124,6 +125,7 @@ function decodeXmlEntities(str: string): string {
 }
 
 function extractDocxText(bytes: Uint8Array): string {
+  validateZipArchive(bytes);
   const files = unzipSync(bytes);
   const docXml = files['word/document.xml'];
   if (!docXml) {
@@ -142,6 +144,7 @@ function extractDocxText(bytes: Uint8Array): string {
 }
 
 function extractXlsxText(bytes: Uint8Array): string {
+  validateZipArchive(bytes);
   const files = unzipSync(bytes);
   const dec = new TextDecoder('utf-8');
   const sharedStrings: string[] = [];
