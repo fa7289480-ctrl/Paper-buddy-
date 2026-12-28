@@ -18,7 +18,7 @@
 
 1. **Install dependencies**
    ```bash
-   npm install
+   bun install --frozen-lockfile
    ```
 
 2. **Configure environment variables**
@@ -30,21 +30,22 @@
 
 3. **Run in development**
    ```bash
-   npm run dev
+   bun run dev
    ```
    Open `http://localhost:3000`.
 
-4. **Build and run for production**
+4. **Build the frontend**
    ```bash
-   npm run build
-   npm start
+   bun run build
    ```
 
-## Storage & Optional PostgreSQL Setup
+## Runtime & Deployment
 
-Out of the box, Paper Buddy runs with zero external database setup using an atomic, disk-persisted repository at `data/paperbuddy-db.json` with strict per-user isolation and safe file confinement under `data/uploads/` and `data/images/`.
+The intended hosted runtime is Cloudflare Workers + D1 + R2 + Workers AI, configured in `cloudflare/wrangler.toml`. Staging and production resource IDs and bucket names are intentionally left as placeholders; provision real resources and configure exact allowed origins, administrator emails, and email sender values before deployment. Store `RESEND_API_KEY` with Wrangler secrets, not in source files.
 
-A complete PostgreSQL Prisma schema and initial SQL migration are also included in `prisma/schema.prisma` and `prisma/migrations/0001_init/migration.sql` if you want to connect your own PostgreSQL database locally.
+Use [PRODUCTION-DEPLOYMENT-GUIDE.md](./PRODUCTION-DEPLOYMENT-GUIDE.md) for staging-first setup. No Cloudflare staging or production deployment is currently verified.
+
+`bun run dev` starts the legacy Express local-development fallback. It stores local test data under `data/` and is not the intended production deployment. Do not copy production data into this directory or commit it.
 
 ## API Documentation
 

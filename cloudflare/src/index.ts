@@ -319,7 +319,7 @@ function isKbAdmin(c: Context<{ Bindings: Env; Variables: Variables }>): boolean
   if (!user) return false;
   if (user.role === 'admin') return true;
   const allowRaw = c.env.ADMIN_EMAILS?.trim();
-  if (!allowRaw) return true; // matches server.ts behavior when ADMIN_EMAILS is unset
+  if (!allowRaw) return false;
   const allowed = new Set(allowRaw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
   return allowed.has(user.email.toLowerCase());
 }
@@ -541,7 +541,12 @@ app.post('/api/auth/forgot-password', async (c) => {
   if (row) {
     const reset = await createPasswordReset(c.env.DB, row.id);
     if (emailConfigured) {
-      await sendResetEmailViaResend(c.env, row.email, reset.rawToken, reset.expiresAt).catch(() => {});
+      try {
+        const sent = await sendResetEmailViaResend(c.env, row.email, reset.rawToken, reset.expiresAt);
+        if (!sent) console.error('[Paper Buddy Auth] Password reset email provider returned a failure response.');
+      } catch {
+        console.error('[Paper Buddy Auth] Password reset email delivery failed.');
+      }
     }
   }
 
@@ -620,8 +625,24 @@ app.delete('/api/auth/account', async (c) => {
     c.env.DB.prepare(`SELECT r2_key FROM uploaded_files WHERE user_id = ?`).bind(userId).all<{ r2_key: string }>(),
     c.env.DB.prepare(`SELECT r2_key FROM generated_images WHERE user_id = ?`).bind(userId).all<{ r2_key: string }>(),
   ]);
-  const keys = [...filesRes.results, ...imgsRes.results].map((r) => r.r2_key).filter(Boolean);
-  if (keys.length > 0) await c.env.STORAGE.delete(keys).catch(() => {});
+  const keys = [
+    ...filesRes.results.map((r) => ({ key: r.r2_key, prefix: 'uploads' as const })),
+    ...imgsRes.results.map((r) => ({ key: r.r2_key, prefix: 'images' as const })),
+  ];
+  try {
+    for (const { key, prefix } of keys) assertR2KeyOwnership(key, userId, prefix);
+  } catch {
+    return c.json({ error: 'Account storage references are invalid. Contact support before retrying deletion.' }, 500);
+  }
+  if (keys.length > 0) {
+    try {
+      await c.env.STORAGE.delete(keys.map(({ key }) => key));
+    } catch (deleteError) {
+      const errorType = deleteError instanceof Error ? deleteError.name : 'unknown';
+      console.error(`[Paper Buddy Auth] R2 cleanup failed before account deletion (${errorType}).`);
+      return c.json({ error: 'Could not remove all account files. Your account is unchanged; please retry later.' }, 502);
+    }
+  }
   await c.env.DB.prepare(`DELETE FROM users WHERE id = ?`).bind(userId).run();
   return c.json({ ok: true });
 });
@@ -1063,9 +1084,15 @@ app.delete('/api/files/:id', async (c) => {
   if (!row) return c.json({ error: 'File not found.' }, 404);
   try {
     assertR2KeyOwnership(row.r2_key, userId, 'uploads');
-    await c.env.STORAGE.delete(row.r2_key);
   } catch {
-    // ignore storage miss if already deleted
+    return c.json({ error: 'Forbidden storage object.' }, 403);
+  }
+  try {
+    await c.env.STORAGE.delete(row.r2_key);
+  } catch (deleteError) {
+    const errorType = deleteError instanceof Error ? deleteError.name : 'unknown';
+    console.error(`[Paper Buddy Files] R2 deletion failed (${errorType}).`);
+    return c.json({ error: 'Could not delete the file from storage. Please retry later.' }, 502);
   }
   await c.env.DB.prepare(`DELETE FROM uploaded_files WHERE id = ? AND user_id = ?`).bind(id, userId).run();
   return c.json({ ok: true });
@@ -1506,9 +1533,15 @@ app.delete('/api/images/:id', async (c) => {
   if (!row) return c.json({ error: 'Image not found.' }, 404);
   try {
     assertR2KeyOwnership(row.r2_key, userId, 'images');
-    await c.env.STORAGE.delete(row.r2_key);
   } catch {
-    // ignore missing R2 object
+    return c.json({ error: 'Forbidden storage object.' }, 403);
+  }
+  try {
+    await c.env.STORAGE.delete(row.r2_key);
+  } catch (deleteError) {
+    const errorType = deleteError instanceof Error ? deleteError.name : 'unknown';
+    console.error(`[Paper Buddy Images] R2 deletion failed (${errorType}).`);
+    return c.json({ error: 'Could not delete the image from storage. Please retry later.' }, 502);
   }
   await c.env.DB.prepare(`DELETE FROM generated_images WHERE id = ? AND user_id = ?`).bind(id, userId).run();
   return c.json({ ok: true });
@@ -1746,9 +1779,18 @@ app.post('/api/papers', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : newId('ppr');
   const now = new Date().toISOString();
-  await c.env.DB.prepare(
-    `INSERT OR REPLACE INTO saved_papers (id, user_id, title, class_name, subject, board, medium, payload_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM saved_papers WHERE id = ? AND user_id = ?), ?), ?)`,
+  const saved = await c.env.DB.prepare(
+    `INSERT INTO saved_papers (id, user_id, title, class_name, subject, board, medium, payload_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM saved_papers WHERE id = ? AND user_id = ?), ?), ?)
+     ON CONFLICT(id) DO UPDATE SET
+       title = excluded.title,
+       class_name = excluded.class_name,
+       subject = excluded.subject,
+       board = excluded.board,
+       medium = excluded.medium,
+       payload_json = excluded.payload_json,
+       updated_at = excluded.updated_at
+     WHERE saved_papers.user_id = excluded.user_id`,
   )
     .bind(
       id,
@@ -1765,6 +1807,7 @@ app.post('/api/papers', async (c) => {
       now,
     )
     .run();
+  if ((saved.meta?.changes ?? 0) === 0) return c.json({ error: 'Paper ID is already in use.' }, 409);
   return c.json({ id, ok: true, updatedAt: now }, 201);
 });
 
@@ -1794,9 +1837,18 @@ app.post('/api/question-bank', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : newId('qbi');
   const now = new Date().toISOString();
-  await c.env.DB.prepare(
-    `INSERT OR REPLACE INTO question_bank_items (id, user_id, class_name, subject, board, type, difficulty, payload_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM question_bank_items WHERE id = ? AND user_id = ?), ?), ?)`,
+  const saved = await c.env.DB.prepare(
+    `INSERT INTO question_bank_items (id, user_id, class_name, subject, board, type, difficulty, payload_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM question_bank_items WHERE id = ? AND user_id = ?), ?), ?)
+     ON CONFLICT(id) DO UPDATE SET
+       class_name = excluded.class_name,
+       subject = excluded.subject,
+       board = excluded.board,
+       type = excluded.type,
+       difficulty = excluded.difficulty,
+       payload_json = excluded.payload_json,
+       updated_at = excluded.updated_at
+     WHERE question_bank_items.user_id = excluded.user_id`,
   )
     .bind(
       id,
@@ -1813,6 +1865,7 @@ app.post('/api/question-bank', async (c) => {
       now,
     )
     .run();
+  if ((saved.meta?.changes ?? 0) === 0) return c.json({ error: 'Question bank item ID is already in use.' }, 409);
   return c.json({ id, ok: true }, 201);
 });
 

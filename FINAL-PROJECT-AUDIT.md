@@ -1,23 +1,28 @@
-# Paper Buddy — Comprehensive Final Project Audit
+# Paper Buddy — Repository Audit
 
-## 1. Executive Summary
-Paper Buddy is an advanced AI examination paper creation platform tailored for Pakistani school teachers (Punjab Curriculum and Textbook Board / PCTB curriculum). This audit covers the complete repository structure, frontend React SPA, legacy Node Express backend (`server.ts`), and the robust Cloudflare Workers + D1 + R2 + Workers AI architecture candidate (`cloudflare/`).
+**Verification date:** 2026-12-27
+**Verified remote baseline:** private repository `fa7289480-ctrl/Paper-buddy-`, `main` at `53225eaf5482261a7444bd4b49a6de297d235618`.
+**Git state:** verified implementation commit `137e811c98b245e01744601d4a9ce6cb2ea1c8e7` is pushed on `feat/paper-buddy-production-hardening`; [PR #1](https://github.com/fa7289480-ctrl/Paper-buddy-/pull/1) is OPEN, not merged.
+**Deployment:** NOT DEPLOYED.
 
-## 2. Inventory & Repository Discovery
-- **Repository**: `https://github.com/fa7289480-ctrl/Paper-buddy-.git`
-- **Default Branch**: `main` (Latest Commit: `67bbcab1c2413a4d0c443aa416e74b5919e507a5`)
-- **Frontend Framework**: React 19, TypeScript, Vite, Tailwind CSS v4 (`src/`, `index.html`, `vite.config.ts`)
-- **Backend Runtimes**:
-  - Primary Legacy Fallback: Node.js Express (`server.ts`, `server/*`) with atomic disk persistence (`data/paperbuddy-db.json`, `data/kb/*.json`)
-  - Target Cloudflare Architecture: Cloudflare Workers + Hono (`cloudflare/src/*`) with D1 SQLite and R2 object storage
-- **Database Schema**: 19 normalized tables (`cloudflare/migrations/0001_initial.sql`), public Knowledge Base seed (`cloudflare/migrations/0002_seed_public_kb.sql` with 146 PCTB books, 4 chapters, 79 questions, 45 answers)
-- **Document Rendering**:
-  - PDF: Pure-Worker vector engine using `pdf-lib` (`1.17.1`), `harfbuzzjs` (`1.6.4` WASM OpenType Nastaliq shaping), `bidi-js` (`1.1.0`), embedded TTF fonts, and school logo validation.
-  - DOCX: Client-side OOXML generation (`docx` `9.20.0`), verified via `fflate` archive inspection.
-- **AI Integration**: Google Gemini (`@google/genai`) for Express server; Cloudflare Workers AI (`@cf/zai-org/glm-4.7-flash` for text/paper generation, `@cf/black-forest-labs/flux-1-schnell` for Image Studio) for Cloudflare Workers.
+## Scope inspected
 
-## 3. Architecture & Separation of Concerns
-- **Zero Supabase / Zero Unapproved Paid Services**: Uses strictly approved Cloudflare native services and standard open-source libraries.
-- **Environment Isolation**: `cloudflare/wrangler.toml` defines isolated `[env.staging]` and `[env.production]` blocks with separate D1 database IDs and R2 bucket names, enforced by `cloudflare/scripts/check-config.ts`.
-- **Data Safety**: Public KB seed contains zero personal accounts or password hashes. Private account migrations require explicit external export (`--include-private-accounts --out <path>`) with file mode `0600` and support forced password resets (`requires_password_reset = 1`).
-- **Backup & Rollback**: Verified via automated backup/restore drill (`cloudflare/scripts/verify-d1-backup.ts`) exporting 19 tables, restoring with 100% row parity, and re-applying migrations idempotently.
+React/TypeScript/Vite frontend and localization/data imports; Express fallback and Cloudflare Worker routes; auth, sessions, RBAC and ownership; D1 migrations and seed; R2 file flows; Workers AI; PDF/DOCX generation; upload parsing; error handling; dependency tree; Wrangler config and scripts; tests, launch/deployment docs, and reachable Git history via read-only remote metadata plus a disposable mirror.
+
+## Ranked issue list
+
+- **P0 — Reachable historical data exposure:** reported commit contains a scrypt password hash, personal identifiers, a database seed migration, and a database ZIP. A disposable mirror scrub was verified; actual remote history still requires owner decision/approval. Rotate affected or reused passwords and invalidate sessions.
+- **P1 — Cloudflare deploy configuration incomplete:** staging/production D1 IDs and R2 bucket names remain placeholders; allowed origins, admin email, and sender config are unset. Preflight each reports 2 FAIL / 3 WARN, and Wrangler rejects placeholder bucket names. No live stage is available.
+- **P1 — Live environment assurance absent:** auth/email, Workers AI, D1/R2, runtime PDF rendering, and full browser workflows have not been verified against Cloudflare.
+- **P2 — Abuse protection:** isolate-level rate limiting is not distributed; configure WAF/rate-limit rules.
+- **P2 — Bundle:** lazy loading reduced the initial entry to 311.19 kB (95.89 kB gzip), but DOCX export remains 676.77 kB (211.46 kB gzip).
+- **P3 — UI/accessibility evidence:** unauthenticated login/account-creation views were smoke-tested at desktop/mobile sizes; authenticated flows, screen-reader, and broader browser checks remain untested.
+- **P2 — Remaining external checks:** no Cloudflare auth token is available; live staging, distributed rate limits, email, and authenticated browser/accessibility checks remain unverified.
+
+## Fixes and test evidence
+
+Local fixes addressed missing education data imports, route lazy loading, fail-closed admin checks, cross-user ID collisions, atomic password resets/session invalidation in both backends, retryable R2 cleanup, bounded ZIP parsing, vulnerable dependency removal, and deployment docs. `bun install --frozen-lockfile`, strict TypeScript checks, 22/22 Worker tests, 1/1 Express auth test, the 19-table backup/restore drill, Vite build, dependency audit, local config check, and Cloudflare-compatible esbuild bundle passed. Desktop/mobile login/signup smoke found no horizontal overflow. Staging and production remain blocked; the Wrangler dry-run did not deploy.
+
+Commands include `bun install --frozen-lockfile`, `bun run lint`, `bunx tsc -p cloudflare/tsconfig.json --noEmit`, `bunx tsx cloudflare/tests/run-all.ts`, `bun run test:server-auth`, `bunx tsx cloudflare/scripts/verify-d1-backup.ts`, `bun run build`, `bun audit`, config checks for local/staging/production, Worker esbuild, Wrangler dry-run/`whoami`, local UI viewport checks, and read-only GitHub queries. See `FINAL-TEST-REPORT.md` and `FINAL-SECURITY-REPORT.md` for exact results and limits.
+
+External setup: reauthenticate Wrangler; provision Cloudflare resources and set origins/admin/email/secrets; run live staging and browser tests; owner approves any history rewrite. No history rewrite, production data change, or deployment was performed. Implementation commit is pushed; PR #1 is OPEN, not merged.

@@ -8,9 +8,11 @@ import { z } from 'zod';
 import {
   createRateLimiter,
   createResetToken,
+  extractBearerToken,
   hashPassword,
   hashResetToken,
   requireAuth,
+  revokeSessionToken,
   signSessionToken,
   verifyPassword,
   type AuthRequest,
@@ -171,12 +173,12 @@ app.post('/api/auth/signup', authLimiter, async (req: Request, res: Response) =>
     email: parsed.data.email,
     passwordHash,
   });
-  const token = signSessionToken({ id: user.id, email: user.email });
+  const token = await signSessionToken({ id: user.id, email: user.email });
   const settings = db.getSettings(user.id);
   res.status(201).json({ token, user: toSafeUser(user), settings });
 });
 
-app.post('/api/auth/login', authLimiter, (req: Request, res: Response) => {
+app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid login data.' });
@@ -187,12 +189,14 @@ app.post('/api/auth/login', authLimiter, (req: Request, res: Response) => {
     res.status(401).json({ error: 'Invalid email or password.' });
     return;
   }
-  const token = signSessionToken({ id: user.id, email: user.email });
+  const token = await signSessionToken({ id: user.id, email: user.email });
   const settings = db.getSettings(user.id);
   res.json({ token, user: toSafeUser(user), settings });
 });
 
-app.post('/api/auth/logout', (_req: Request, res: Response) => {
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
+  const token = extractBearerToken(req);
+  if (token) await revokeSessionToken(token);
   res.json({ ok: true });
 });
 
@@ -239,13 +243,11 @@ app.post('/api/auth/reset-password', authLimiter, async (req: Request, res: Resp
     return;
   }
   const tokenHash = hashResetToken(parsed.data.token);
-  const reset = db.findValidPasswordReset(tokenHash);
-  if (!reset) {
+  const consumed = await db.consumePasswordResetToken(tokenHash, hashPassword(parsed.data.newPassword));
+  if (!consumed) {
     res.status(400).json({ error: 'Reset token is invalid or expired.' });
     return;
   }
-  await db.updateUser(reset.userId, { passwordHash: hashPassword(parsed.data.newPassword) });
-  await db.markPasswordResetUsed(reset.id);
   res.json({ ok: true, message: 'Password updated. You can now sign in with your new password.' });
 });
 
@@ -1130,7 +1132,7 @@ function requireKbAdmin(req: AuthRequest, res: Response, next: NextFunction): vo
   }
   const allowRaw = process.env['ADMIN_EMAILS']?.trim();
   if (!allowRaw) {
-    next();
+    res.status(403).json({ error: 'Administrator permission is required to modify the shared knowledge base.' });
     return;
   }
   const allowed = new Set(allowRaw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
