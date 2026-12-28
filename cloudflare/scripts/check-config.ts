@@ -108,7 +108,6 @@ if (targetEnv === 'staging' || targetEnv === 'production') {
   const dbId = getField(section, 'database_id');
   const bucket = getField(section, 'bucket_name');
   const origins = getField(section, 'ALLOWED_ORIGINS');
-  const admins = getField(section, 'ADMIN_EMAILS');
   const emailFrom = getField(section, 'EMAIL_FROM');
 
   if (dbId && !dbId.startsWith('<YOUR_')) pass(`[env.${targetEnv}] database_id configured`);
@@ -119,9 +118,6 @@ if (targetEnv === 'staging' || targetEnv === 'production') {
 
   if (origins && origins.startsWith('https://')) pass(`[env.${targetEnv}] ALLOWED_ORIGINS configured`);
   else warn(`[env.${targetEnv}] ALLOWED_ORIGINS is empty or non-HTTPS — set before public traffic`);
-
-  if (admins) pass(`[env.${targetEnv}] ADMIN_EMAILS configured`);
-  else warn(`[env.${targetEnv}] ADMIN_EMAILS is empty — restrict KB admin writes before launch`);
 
   if (emailFrom) pass(`[env.${targetEnv}] EMAIL_FROM configured`);
   else warn(`[env.${targetEnv}] EMAIL_FROM is empty — Resend password reset emails disabled`);

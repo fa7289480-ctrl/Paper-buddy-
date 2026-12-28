@@ -110,6 +110,10 @@ function parseRouteFromLocation(): { view: AppView; convId: string | null } {
   return { view, convId: view === 'chat' ? params.get('c') : null };
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
+}
+
 export default function App() {
   const isOnline = useOnlineStatus();
   const [sharedToken, setSharedToken] = useState<string | null>(() => {
@@ -129,7 +133,11 @@ export default function App() {
     return 'light';
   });
 
-  const [activeView, setActiveView] = useState<AppView>(() => parseRouteFromLocation().view);
+  const [activeView, setActiveViewState] = useState<AppView>(() => parseRouteFromLocation().view);
+  const [pendingEditorNavigation, setPendingEditorNavigation] = useState<AppView | null>(null);
+  const [pendingEditorLogout, setPendingEditorLogout] = useState(false);
+  const activeViewRef = useRef(activeView);
+  activeViewRef.current = activeView;
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   );
@@ -154,18 +162,68 @@ export default function App() {
 
   // Educational Paper Buddy workspace state (localStorage persisted)
   const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>(() => loadSchoolSettings());
-  const [savedPapers, setSavedPapers] = useState<ExamPaper[]>(() => loadSavedPapers());
-  const [questionBank, setQuestionBank] = useState<QuestionBankItem[]>(() => loadQuestionBank());
-  const [activityLog, setActivityLog] = useState<ActivityItem[]>(() => loadActivityLog());
-  const [activePaper, setActivePaper] = useState<ExamPaper | null>(() => loadSavedPapers()[0] ?? null);
+  const [savedPapers, setSavedPapers] = useState<ExamPaper[]>([]);
+  const [questionBank, setQuestionBank] = useState<QuestionBankItem[]>([]);
+  const [activityLog, setActivityLog] = useState<ActivityItem[]>([]);
+  const [activePaper, setActivePaper] = useState<ExamPaper | null>(null);
   const [generatorPrefill, setGeneratorPrefill] = useState<Partial<PaperGeneratorConfig> | null>(null);
   const [generatorKey, setGeneratorKey] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
+  const conversationLoadRef = useRef<AbortController | null>(null);
+  const editorDirtyRef = useRef(false);
+  const lastSavedEditorPaperRef = useRef<ExamPaper | null>(null);
+  const pauseEditorAutosaveRef = useRef<() => void>(() => {});
+  const resumeEditorAutosaveRef = useRef<() => void>(() => {});
+
+  const setActiveView = (nextView: AppView) => {
+    if (activeViewRef.current === 'paper_editor' && nextView !== 'paper_editor' && editorDirtyRef.current) {
+      pauseEditorAutosaveRef.current();
+      setPendingEditorNavigation(nextView);
+      setPendingEditorLogout(false);
+      return;
+    }
+    setPendingEditorNavigation(null);
+    setPendingEditorLogout(false);
+    setActiveViewState(nextView);
+  };
 
   const refreshPaperActivity = useCallback(() => {
-    setActivityLog(loadActivityLog());
-  }, []);
+    setActivityLog(loadActivityLog(user?.id));
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) {
+      setSchoolSettings(loadSchoolSettings());
+      setSavedPapers([]);
+      setQuestionBank([]);
+      setActivityLog([]);
+      setActivePaper(null);
+      return;
+    }
+    const papers = loadSavedPapers(user.id);
+    setSchoolSettings(loadSchoolSettings(user.id));
+    setSavedPapers(papers);
+    setQuestionBank(loadQuestionBank(user.id));
+    setActivityLog(loadActivityLog(user.id));
+    setActivePaper(papers[0] ?? null);
+  }, [user?.id]);
+
+  const handleEditorDirtyChange = useCallback(
+    (
+      dirty: boolean,
+      savedPaper?: ExamPaper,
+      autosaveControls?: { pause: () => void; resume: () => void },
+    ) => {
+      editorDirtyRef.current = dirty;
+      if (savedPaper) lastSavedEditorPaperRef.current = savedPaper;
+      if (autosaveControls) {
+        pauseEditorAutosaveRef.current = autosaveControls.pause;
+        resumeEditorAutosaveRef.current = autosaveControls.resume;
+      }
+    },
+    [],
+  );
 
   const notify = useCallback((message: string, tone: 'success' | 'error' | 'info' = 'info') => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -177,13 +235,17 @@ export default function App() {
 
   // Load model catalog
   useEffect(() => {
-    fetch('/api/models')
+    const controller = new AbortController();
+    fetch('/api/models', { signal: controller.signal })
       .then((res) => res.json())
       .then((data: { models?: ModelDescriptor[]; defaultTextModel?: string }) => {
         if (Array.isArray(data.models)) setModels(data.models);
         if (data.defaultTextModel) setSelectedModel(data.defaultTextModel);
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) console.error('Could not load available models.', error);
+      });
+    return () => controller.abort();
   }, []);
 
   // Sync Tailwind v4 .dark class on <html>
@@ -209,14 +271,16 @@ export default function App() {
   }, [themePreference]);
 
   const loadConversations = useCallback(
-    async (query?: string) => {
+    async (query?: string, signal?: AbortSignal) => {
       if (!user) return;
       try {
         const qs = query ? `?q=${encodeURIComponent(query)}` : '';
-        const res = await apiFetch<{ conversations: Conversation[] }>(`/api/conversations${qs}`);
+        const res = await apiFetch<{ conversations: Conversation[] }>(`/api/conversations${qs}`, { signal });
         setConversations(res.conversations);
-      } catch {
-        // silent
+      } catch (error) {
+        if (!signal?.aborted && !isAbortError(error)) {
+          console.error('Could not load conversations.', error);
+        }
       }
     },
     [user],
@@ -225,10 +289,14 @@ export default function App() {
   // Refresh conversation list on user sign-in or search change
   useEffect(() => {
     if (!user) return;
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      void loadConversations(searchQuery);
+      void loadConversations(searchQuery, controller.signal);
     }, 150);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [user, searchQuery, loadConversations]);
 
   // Keep browser URL and Back/Forward history in sync with active view
@@ -247,26 +315,25 @@ export default function App() {
   useEffect(() => {
     if (!user || activeView !== 'chat' || !activeConversationId || loadingMessages || isStreaming) return;
     if (messages.some((m) => m.conversationId === activeConversationId)) return;
-    let cancelled = false;
+    const controller = new AbortController();
     setLoadingMessages(true);
     apiFetch<{ conversation: Conversation; messages: ChatMessage[] }>(
       `/api/conversations/${activeConversationId}`,
+      { signal: controller.signal },
     )
       .then((res) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setMessages(res.messages);
         setSelectedModel(res.conversation.model || settings?.defaultModel || 'gemini-helium');
         setActiveToolId(res.conversation.toolId || 'chat');
       })
-      .catch(() => {
-        if (!cancelled) setActiveConversationId(null);
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted && !isAbortError(error)) setActiveConversationId(null);
       })
       .finally(() => {
-        if (!cancelled) setLoadingMessages(false);
+        if (!controller.signal.aborted) setLoadingMessages(false);
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [user, activeView, activeConversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -295,7 +362,16 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    if (activeViewRef.current === 'paper_editor' && editorDirtyRef.current) {
+      pauseEditorAutosaveRef.current();
+      setPendingEditorNavigation('dashboard');
+      setPendingEditorLogout(true);
+      return;
+    }
     abortRef.current?.abort();
+    abortRef.current = null;
+    conversationLoadRef.current?.abort();
+    conversationLoadRef.current = null;
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
@@ -306,6 +382,12 @@ export default function App() {
     setSettings(null);
     setConversations([]);
     setMessages([]);
+    setSavedPapers([]);
+    setQuestionBank([]);
+    setActivityLog([]);
+    setActivePaper(null);
+    setSchoolSettings(loadSchoolSettings());
+    setActiveViewState('dashboard');
     setActiveConversationId(null);
     setPendingAttachments([]);
     setDraftPrompt('');
@@ -316,6 +398,10 @@ export default function App() {
 
   const handleSelectConversation = async (id: string) => {
     abortRef.current?.abort();
+    abortRef.current = null;
+    conversationLoadRef.current?.abort();
+    const controller = new AbortController();
+    conversationLoadRef.current = controller;
     setIsStreaming(false);
     setActiveView('chat');
     setActiveConversationId(id);
@@ -323,19 +409,29 @@ export default function App() {
     try {
       const res = await apiFetch<{ conversation: Conversation; messages: ChatMessage[] }>(
         `/api/conversations/${id}`,
+        { signal: controller.signal },
       );
+      if (controller.signal.aborted) return;
       setMessages(res.messages);
       setSelectedModel(res.conversation.model || settings?.defaultModel || 'gemini-helium');
       setActiveToolId(res.conversation.toolId || 'chat');
-    } catch {
-      notify('Failed to load conversation.', 'error');
+    } catch (error) {
+      if (!controller.signal.aborted && !isAbortError(error)) {
+        notify('Failed to load conversation.', 'error');
+      }
     } finally {
-      setLoadingMessages(false);
+      if (conversationLoadRef.current === controller) {
+        conversationLoadRef.current = null;
+        setLoadingMessages(false);
+      }
     }
   };
 
   const handleNewChat = () => {
     abortRef.current?.abort();
+    abortRef.current = null;
+    conversationLoadRef.current?.abort();
+    conversationLoadRef.current = null;
     setIsStreaming(false);
     setActiveView('chat');
     setActiveConversationId(null);
@@ -463,8 +559,10 @@ export default function App() {
         notify(msg, 'error');
       }
     } finally {
-      setIsStreaming(false);
-      abortRef.current = null;
+      if (abortRef.current === controller) {
+        setIsStreaming(false);
+        abortRef.current = null;
+      }
     }
   };
 
@@ -651,15 +749,42 @@ export default function App() {
     setActiveView('paper_generator');
   };
 
-  const handleSavePaperRecord = (paper: ExamPaper) => {
-    const next = savePaper(paper);
-    setSavedPapers(next);
-    setActivePaper(paper);
-    refreshPaperActivity();
+  const handleSavePaperRecord = useCallback(
+    (paper: ExamPaper): boolean => {
+      try {
+        const next = savePaper(paper, user?.id);
+        setSavedPapers(next);
+        setActivePaper(paper);
+        refreshPaperActivity();
+        return true;
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Could not save paper changes.', 'error');
+        return false;
+      }
+    },
+    [notify, refreshPaperActivity],
+  );
+
+  const resolveEditorNavigation = (action: 'save' | 'discard') => {
+    if (!pendingEditorNavigation) return;
+    if (action === 'save' && activePaper && !handleSavePaperRecord(activePaper)) return;
+    if (action === 'discard' && lastSavedEditorPaperRef.current) {
+      setActivePaper(lastSavedEditorPaperRef.current);
+    }
+    editorDirtyRef.current = false;
+    const destination = pendingEditorNavigation;
+    const shouldLogout = pendingEditorLogout;
+    setPendingEditorNavigation(null);
+    setPendingEditorLogout(false);
+    if (shouldLogout) {
+      void handleLogout();
+      return;
+    }
+    setActiveViewState(destination);
   };
 
   const handleDuplicatePaperRecord = (id: string) => {
-    const { papers, copy } = duplicatePaperById(id);
+    const { papers, copy } = duplicatePaperById(id, user?.id);
     setSavedPapers(papers);
     if (copy) {
       setActivePaper(copy);
@@ -669,7 +794,7 @@ export default function App() {
   };
 
   const handleDeletePaperRecord = (id: string) => {
-    const next = deletePaperById(id);
+    const next = deletePaperById(id, user?.id);
     setSavedPapers(next);
     if (activePaper?.id === id) {
       setActivePaper(next[0] ?? null);
@@ -679,12 +804,12 @@ export default function App() {
   };
 
   const handleSaveQuestionItem = (item: QuestionBankItem) => {
-    setQuestionBank(saveQuestionBankItem(item));
+    setQuestionBank(saveQuestionBankItem(item, user?.id));
     refreshPaperActivity();
   };
 
   const handleDeleteQuestionItem = (id: string) => {
-    setQuestionBank(deleteQuestionBankItem(id));
+    setQuestionBank(deleteQuestionBankItem(id, user?.id));
   };
 
   const handleAddQuestionsToPaper = (items: QuestionBankItem[]) => {
@@ -744,14 +869,14 @@ export default function App() {
     });
 
     const updated: ExamPaper = { ...basePaper, sections: updatedSections };
-    handleSavePaperRecord(updated);
+    if (!handleSavePaperRecord(updated)) return;
     setActiveView('paper_editor');
     notify(`Added ${items.length} question(s) to "${updated.title}".`, 'success');
   };
 
   const handleSchoolSettingsUpdate = (next: SchoolSettings) => {
     setSchoolSettings(next);
-    saveSchoolSettings(next);
+    saveSchoolSettings(next, user?.id);
   };
 
   const handleLaunchTool = (tool: AIToolItem) => {
@@ -874,7 +999,7 @@ export default function App() {
   const headerTitle = headerTitles[activeView] || 'Paper Buddy';
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#F8F8FA] text-[#080925] dark:bg-[#080925] dark:text-[#F8F8FA]">
+    <div className="flex h-screen w-full overflow-hidden bg-white text-black dark:bg-black dark:text-white">
       <Sidebar
         user={user}
         activeView={activeView}
@@ -889,12 +1014,12 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col h-full">
         {/* Top Navigation Bar */}
-        <header className="no-print shrink-0 h-14 border-b border-[#080925]/10 bg-white dark:border-white/10 dark:bg-[#0C0F2A] px-3 sm:px-5 flex items-center justify-between gap-3">
+        <header className="no-print shrink-0 h-14 border-b border-black/10 bg-white dark:border-white/10 dark:bg-black px-3 sm:px-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#282828] hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
               aria-label="Open navigation menu"
             >
               <PanelLeftOpen className="h-4.5 w-4.5" />
@@ -907,7 +1032,7 @@ export default function App() {
             >
               <BrandLogo variant="mark" size={28} />
             </button>
-            <span className="truncate font-display text-sm sm:text-[15px] font-semibold text-[#080925] dark:text-white">
+            <span className="truncate font-display text-sm sm:text-[15px] font-semibold text-black dark:text-white">
               {headerTitle}
             </span>
           </div>
@@ -919,7 +1044,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setHeaderModelOpen((o) => !o)}
-                  className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-1.5 text-xs font-medium text-[#080925] hover:border-[#080925]/40 dark:border-white/15 dark:bg-[#10132C] dark:text-white transition-colors whitespace-nowrap shrink-0"
+                  className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs font-medium text-black hover:border-black/40 dark:border-white/15 dark:bg-black dark:text-white transition-colors whitespace-nowrap shrink-0"
                 >
                   {currentModelObj?.shortLabel || 'Helium'}
                   <ChevronDown className="h-3.5 w-3.5 opacity-60" />
@@ -927,7 +1052,7 @@ export default function App() {
                 {headerModelOpen && (
                   <>
                     <div className="fixed inset-0 z-20" onClick={() => setHeaderModelOpen(false)} />
-                    <div className="absolute right-0 top-full z-30 mt-1.5 w-72 rounded-xl border border-[#080925]/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-[#10132C]">
+                    <div className="absolute right-0 top-full z-30 mt-1.5 w-72 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
                       {textModels.map((m) => (
                         <button
                           key={m.id}
@@ -938,8 +1063,8 @@ export default function App() {
                           }}
                           className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
                             m.id === selectedModel
-                              ? 'bg-[#080925] text-white dark:bg-white dark:text-[#080925]'
-                              : 'hover:bg-[#080925]/6 text-[#282828] dark:text-white/85 dark:hover:bg-white/10'
+                              ? 'bg-black text-white dark:bg-white dark:text-black'
+                              : 'hover:bg-black/5 text-black dark:text-white/85 dark:hover:bg-white/10'
                           }`}
                         >
                           <div className="flex items-center justify-between">
@@ -948,7 +1073,7 @@ export default function App() {
                           </div>
                           <p
                             className={`mt-0.5 text-[11px] ${
-                              m.id === selectedModel ? 'text-white/80 dark:text-[#080925]/75' : 'text-[#282828]/65 dark:text-white/60'
+                              m.id === selectedModel ? 'text-white/80 dark:text-black/75' : 'text-black/65 dark:text-white/60'
                             }`}
                           >
                             {m.description}
@@ -965,7 +1090,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void handleShareCurrent()}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white dark:hover:bg-white/10 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10 whitespace-nowrap shrink-0"
                 title="Share conversation"
               >
                 <Share2 className="h-3.5 w-3.5" />
@@ -977,7 +1102,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => openGeneratorWith(null)}
-              className="sm:hidden flex h-9 w-9 items-center justify-center rounded-lg bg-[#080925] text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+              className="sm:hidden flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 dark:bg-white dark:text-black"
               aria-label="Create new paper"
               title="Create new paper"
             >
@@ -987,7 +1112,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleQuickToggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#282828] hover:bg-[#080925]/6 dark:text-white/80 dark:hover:bg-white/10 transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/10 transition-colors"
               aria-label="Toggle color theme"
               title="Toggle light/dark mode"
             >
@@ -1000,7 +1125,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setProfileMenuOpen((o) => !o)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#080925] text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] transition-colors"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black transition-colors"
                 aria-label="Account menu"
               >
                 {user.name.slice(0, 1).toUpperCase()}
@@ -1008,10 +1133,10 @@ export default function App() {
               {profileMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-20" onClick={() => setProfileMenuOpen(false)} />
-                  <div className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl border border-[#080925]/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-[#10132C]">
-                    <div className="border-b border-[#080925]/10 px-3 py-2 dark:border-white/10">
-                      <p className="truncate text-xs font-semibold text-[#080925] dark:text-white">{user.name}</p>
-                      <p className="truncate text-[11px] text-[#282828]/65 dark:text-white/55">{user.email}</p>
+                  <div className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
+                    <div className="border-b border-black/10 px-3 py-2 dark:border-white/10">
+                      <p className="truncate text-xs font-semibold text-black dark:text-white">{user.name}</p>
+                      <p className="truncate text-[11px] text-black/65 dark:text-white/55">{user.email}</p>
                     </div>
                     <button
                       type="button"
@@ -1019,14 +1144,14 @@ export default function App() {
                         setProfileMenuOpen(false);
                         setActiveView('settings');
                       }}
-                      className="mt-1 flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[#080925] hover:bg-[#080925]/6 dark:text-white dark:hover:bg-white/10"
+                      className="mt-1 flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                     >
                       <Settings className="h-3.5 w-3.5" /> Settings
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[#991B1B] hover:bg-[#FEF2F2] dark:text-[#FCA5A5] dark:hover:bg-[#991B1B]/20"
+                      className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                     >
                       <LogOut className="h-3.5 w-3.5" /> Sign Out
                     </button>
@@ -1072,15 +1197,15 @@ export default function App() {
               schoolSettings={schoolSettings}
               initialConfig={generatorPrefill}
               onPaperGenerated={(paper, openEditor = true) => {
-                handleSavePaperRecord(paper);
+                if (!handleSavePaperRecord(paper)) return;
                 if (openEditor) setActiveView('paper_editor');
               }}
               onOpenAnswerKey={(paper) => {
-                handleSavePaperRecord(paper);
+                if (!handleSavePaperRecord(paper)) return;
                 setActiveView('answer_key');
               }}
               onOpenQualityChecker={(paper) => {
-                handleSavePaperRecord(paper);
+                if (!handleSavePaperRecord(paper)) return;
                 setActiveView('quality_checker');
               }}
               onNotify={notify}
@@ -1096,6 +1221,7 @@ export default function App() {
               onOpenAnswerKey={() => setActiveView('answer_key')}
               onOpenQualityChecker={() => setActiveView('quality_checker')}
               onNotify={notify}
+              onDirtyChange={handleEditorDirtyChange}
             />
           )}
 
@@ -1323,28 +1449,74 @@ export default function App() {
       </div>
 
       {/* Share modal */}
+      {pendingEditorNavigation && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="unsaved-editor-title"
+          aria-describedby="unsaved-editor-description"
+        >
+          <div className="w-full max-w-md rounded-xl border border-black/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-black">
+            <h2 id="unsaved-editor-title" className="font-display text-lg font-semibold text-black dark:text-white">
+              Unsaved paper changes
+            </h2>
+            <p id="unsaved-editor-description" className="mt-2 text-sm text-black/75 dark:text-white/65">
+              Save your latest edits before leaving, discard them, or continue editing.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => resolveEditorNavigation('discard')}
+                className="min-h-[40px] rounded-lg border border-black/15 px-4 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              >
+                Discard changes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingEditorNavigation(null);
+                  setPendingEditorLogout(false);
+                  resumeEditorAutosaveRef.current();
+                }}
+                className="min-h-[40px] rounded-lg border border-black/15 px-4 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              >
+                Continue editing
+              </button>
+              <button
+                type="button"
+                onClick={() => resolveEditorNavigation('save')}
+                className="min-h-[40px] rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
+              >
+                Save and leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {shareModal && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#080925]/60 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-modal-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#080925]/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-[#10132C]">
+          <div className="w-full max-w-md rounded-xl border border-black/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-black">
             <div className="flex items-center justify-between">
-              <h2 id="share-modal-title" className="font-display text-lg font-semibold text-[#080925] dark:text-white">
+              <h2 id="share-modal-title" className="font-display text-lg font-semibold text-black dark:text-white">
                 Share conversation
               </h2>
               <button
                 type="button"
                 onClick={() => setShareModal(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#282828]/70 hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/65 dark:hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-black/70 hover:bg-black/5 hover:text-black dark:text-white/65 dark:hover:text-white"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-2 text-xs text-[#282828]/75 dark:text-white/65">
+            <p className="mt-2 text-xs text-black/75 dark:text-white/65">
               Anyone with this link can view a read-only snapshot of this conversation.
             </p>
             <div className="mt-4 flex items-center gap-2">
@@ -1353,7 +1525,7 @@ export default function App() {
                 readOnly
                 aria-label="Share link URL"
                 value={shareModal.url}
-                className="flex-1 min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-2 text-xs font-mono text-[#080925] dark:border-white/15 dark:bg-[#080925] dark:text-white"
+                className="flex-1 min-h-[38px] rounded-lg border border-black/15 bg-white px-3 py-2 text-xs font-mono text-black dark:border-white/15 dark:bg-black dark:text-white"
               />
               <button
                 type="button"
@@ -1366,7 +1538,7 @@ export default function App() {
                     notify('Could not copy link.', 'error');
                   }
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black whitespace-nowrap"
               >
                 {copiedShare ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedShare ? 'Copied' : 'Copy'}
@@ -1384,14 +1556,14 @@ export default function App() {
                     notify('Failed to revoke link.', 'error');
                   }
                 }}
-                className="text-xs font-medium text-[#991B1B] hover:underline dark:text-[#FCA5A5]"
+                className="text-xs font-medium text-black hover:underline dark:text-white"
               >
                 Revoke link
               </button>
               <button
                 type="button"
                 onClick={() => setShareModal(null)}
-                className="text-xs font-medium text-[#282828]/80 hover:text-[#080925] dark:text-white/75 dark:hover:text-white"
+                className="text-xs font-medium text-black/80 hover:text-black dark:text-white/75 dark:hover:text-white"
               >
                 Done
               </button>
@@ -1402,7 +1574,7 @@ export default function App() {
 
       {/* Offline indicator */}
       {!isOnline && (
-        <div className="fixed bottom-4 left-4 z-[80] flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-medium text-white shadow-lg">
+        <div className="fixed bottom-4 left-4 z-[80] flex items-center gap-2 rounded-xl bg-black px-3.5 py-2 text-xs font-medium text-white shadow-lg">
           <WifiOff className="h-3.5 w-3.5" />
           You are offline. Cached views are still available.
         </div>

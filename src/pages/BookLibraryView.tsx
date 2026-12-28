@@ -82,10 +82,10 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
       <div className="mx-auto max-w-6xl space-y-6 pb-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-[#080925] dark:text-white">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-black dark:text-white">
               Book Library
             </h1>
-            <p className="mt-1 text-sm text-[#282828]/75 dark:text-white/65">
+            <p className="mt-1 text-sm text-black/75 dark:text-white/65">
               Sample chapter outlines for paper planning. No copyrighted textbook PDFs are bundled — upload your own authorized PDFs below.
             </p>
           </div>
@@ -107,7 +107,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
               type="button"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] disabled:opacity-50 dark:bg-white dark:text-[#080925] whitespace-nowrap"
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 disabled:opacity-50 dark:bg-white dark:text-black whitespace-nowrap"
             >
               {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               Upload Syllabus PDF
@@ -116,15 +116,15 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
         </div>
 
         {uploadedBooks.length > 0 && (
-          <section className="rounded-xl border border-[#080925]/12 bg-white p-4 dark:border-white/12 dark:bg-[#10132C] space-y-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-[#282828]/70 dark:text-white/60">
+          <section className="rounded-xl border border-black/12 bg-white p-4 dark:border-white/12 dark:bg-black space-y-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-black/70 dark:text-white/60">
               Uploaded This Session
             </h2>
-            <ul className="divide-y divide-[#080925]/10 dark:divide-white/10 text-xs">
+            <ul className="divide-y divide-black/10 dark:divide-white/10 text-xs">
               {uploadedBooks.map((f) => (
                 <li key={f.id} className="py-2 flex items-center justify-between gap-2">
-                  <span className="truncate font-medium text-[#080925] dark:text-white">{f.originalName}</span>
-                  <span className="font-mono text-[11px] text-[#282828]/60 dark:text-white/55">
+                  <span className="truncate font-medium text-black dark:text-white">{f.originalName}</span>
+                  <span className="font-mono text-[11px] text-black/60 dark:text-white/55">
                     {f.kind.toUpperCase()}
                   </span>
                 </li>
@@ -134,36 +134,36 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
         )}
 
         {/* Search & Filters */}
-        <div className="rounded-xl border border-[#080925]/10 bg-white p-4 dark:border-white/10 dark:bg-[#10132C] grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-black grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-4 relative">
             <label htmlFor="lib-search" className="sr-only">Search books</label>
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#282828]/55 dark:text-white/50" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-black/55 dark:text-white/50" />
             <input
               id="lib-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search books by title or subject..."
-              className="w-full min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] py-2 pl-9 pr-3 text-sm text-[#080925] focus:border-[#080925] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#080925] dark:text-white"
+              className="w-full min-h-[38px] rounded-lg border border-black/15 bg-white py-2 pl-9 pr-3 text-sm text-black focus:border-black/15 focus:bg-white focus:outline-none dark:border-white/15 dark:bg-black dark:text-white"
             />
           </div>
           <div className="md:col-span-3 relative">
             <label htmlFor="lib-ch-search" className="sr-only">Search chapters</label>
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#282828]/55 dark:text-white/50" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-black/55 dark:text-white/50" />
             <input
               id="lib-ch-search"
               type="search"
               value={chapterSearch}
               onChange={(e) => setChapterSearch(e.target.value)}
               placeholder="Search chapter or page..."
-              className="w-full min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] py-2 pl-8 pr-3 text-xs text-[#080925] focus:border-[#080925] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#080925] dark:text-white"
+              className="w-full min-h-[38px] rounded-lg border border-black/15 bg-white py-2 pl-8 pr-3 text-xs text-black focus:border-black/15 focus:bg-white focus:outline-none dark:border-white/15 dark:bg-black dark:text-white"
             />
           </div>
           <select
             aria-label="Filter by class"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="md:col-span-2 min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-2 text-xs text-[#080925] dark:border-white/15 dark:bg-[#080925] dark:text-white"
+            className="md:col-span-2 min-h-[38px] rounded-lg border border-black/15 bg-white px-3 py-2 text-xs text-black dark:border-white/15 dark:bg-black dark:text-white"
           >
             <option value="All">All Classes</option>
             {CLASSES.map((c) => (
@@ -174,7 +174,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
             aria-label="Filter by subject"
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="md:col-span-2 min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-2 text-xs text-[#080925] dark:border-white/15 dark:bg-[#080925] dark:text-white"
+            className="md:col-span-2 min-h-[38px] rounded-lg border border-black/15 bg-white px-3 py-2 text-xs text-black dark:border-white/15 dark:bg-black dark:text-white"
           >
             <option value="All">All Subjects</option>
             {SUBJECTS.map((s) => (
@@ -185,7 +185,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
             aria-label="Filter by board"
             value={boardFilter}
             onChange={(e) => setBoardFilter(e.target.value)}
-            className="md:col-span-1 min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2 py-2 text-xs text-[#080925] dark:border-white/15 dark:bg-[#080925] dark:text-white"
+            className="md:col-span-1 min-h-[38px] rounded-lg border border-black/15 bg-white px-2 py-2 text-xs text-black dark:border-white/15 dark:bg-black dark:text-white"
           >
             <option value="All">Board</option>
             {BOARDS.map((b) => (
@@ -196,8 +196,8 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
 
         {/* Book Grid */}
         {filteredBooks.length === 0 ? (
-          <div className="rounded-xl border border-[#080925]/10 bg-white p-10 text-center dark:border-white/10 dark:bg-[#10132C]">
-            <p className="text-sm text-[#282828]/70 dark:text-white/60">
+          <div className="rounded-xl border border-black/10 bg-white p-10 text-center dark:border-white/10 dark:bg-black">
+            <p className="text-sm text-black/70 dark:text-white/60">
               No book outlines match your filters.
             </p>
           </div>
@@ -214,9 +214,9 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
               return (
                 <article
                   key={book.id}
-                  className="rounded-xl border border-[#080925]/10 bg-white overflow-hidden dark:border-white/10 dark:bg-[#10132C] flex flex-col"
+                  className="rounded-xl border border-black/10 bg-white overflow-hidden dark:border-white/10 dark:bg-black flex flex-col"
                 >
-                  <div className={`bg-gradient-to-br ${book.coverGradient} p-5 text-white`}>
+                  <div className={`${book.coverClassName} p-5 text-white`}>
                     <div className="flex items-start justify-between gap-2">
                       <BookOpen className="h-5 w-5 opacity-90" />
                       <span className="text-[11px] font-mono tabular-nums opacity-85">
@@ -232,35 +232,35 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
                   </div>
 
                   <div className="p-4 space-y-3 flex-1 flex flex-col">
-                    <p className="text-[11px] text-[#282828]/65 dark:text-white/55">
+                    <p className="text-[11px] text-black/65 dark:text-white/55">
                       {book.publisherNote}
                     </p>
 
                     <button
                       type="button"
                       onClick={() => setExpandedId(expanded ? null : book.id)}
-                      className="flex min-h-[36px] w-full items-center justify-between rounded-lg border border-[#080925]/12 bg-[#F8F8FA] px-3 py-2 text-xs font-medium text-[#080925] hover:border-[#080925]/35 dark:border-white/12 dark:bg-[#080925] dark:text-white"
+                      className="flex min-h-[36px] w-full items-center justify-between rounded-lg border border-black/12 bg-white px-3 py-2 text-xs font-medium text-black hover:border-black/35 dark:border-white/12 dark:bg-black dark:text-white"
                     >
                       <span>{book.chapters.length} Chapters</span>
                       {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     </button>
 
                     {expanded && (
-                      <ul className="divide-y divide-[#080925]/10 dark:divide-white/10 text-xs">
+                      <ul className="divide-y divide-black/10 dark:divide-white/10 text-xs">
                         {visibleChapters.map((ch) => (
                           <li key={ch.number} className="py-2 flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="truncate font-medium text-[#080925] dark:text-white">
+                              <p className="truncate font-medium text-black dark:text-white">
                                 Ch {ch.number}. {ch.title}
                               </p>
-                              <p className="font-mono text-[10px] tabular-nums text-[#282828]/60 dark:text-white/50">
+                              <p className="font-mono text-[10px] tabular-nums text-black/60 dark:text-white/50">
                                 Est. pages {ch.pages}
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => launchFromBook(book, ch)}
-                              className="shrink-0 min-h-[30px] rounded-md border border-[#080925]/15 px-2.5 py-1 text-[11px] font-semibold text-[#080925] hover:bg-[#080925] hover:text-white dark:border-white/15 dark:text-white dark:hover:bg-white dark:hover:text-[#080925]"
+                              className="shrink-0 min-h-[30px] rounded-md border border-black/15 px-2.5 py-1 text-[11px] font-semibold text-black hover:bg-black/5 hover:text-white dark:border-white/15 dark:text-white dark:hover:bg-white dark:hover:text-black"
                             >
                               Test
                             </button>
@@ -273,7 +273,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({ onGenerateFrom
                       <button
                         type="button"
                         onClick={() => launchFromBook(book)}
-                        className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] transition-colors"
+                        className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black transition-colors"
                       >
                         <FilePlus2 className="h-3.5 w-3.5" />
                         Generate Paper from Book

@@ -76,28 +76,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       label: 'Saved Papers',
       value: savedPapers.length,
       hint: stats.urduPapers > 0 ? `${stats.urduPapers} Urdu · ${savedPapers.length - stats.urduPapers} English` : 'Ready to edit or print',
-      icon: <Files className="h-4 w-4 text-[#080925] dark:text-white" />,
+      icon: <Files className="h-4 w-4 text-black dark:text-white" />,
       onClick: () => onNavigate('my_papers'),
     },
     {
       label: 'Paper Questions',
       value: stats.totalQuestions,
       hint: 'Across all saved papers',
-      icon: <FilePlus2 className="h-4 w-4 text-[#080925] dark:text-white" />,
+      icon: <FilePlus2 className="h-4 w-4 text-black dark:text-white" />,
       onClick: () => onNavigate('my_papers'),
     },
     {
       label: 'Question Bank',
       value: questionBank.length,
       hint: 'Reusable saved items',
-      icon: <Database className="h-4 w-4 text-[#080925] dark:text-white" />,
+      icon: <Database className="h-4 w-4 text-black dark:text-white" />,
       onClick: () => onNavigate('question_bank'),
     },
     {
       label: 'Book Outlines',
       value: BOOK_CATALOG.length,
       hint: 'Editable chapter structures',
-      icon: <BookOpen className="h-4 w-4 text-[#080925] dark:text-white" />,
+      icon: <BookOpen className="h-4 w-4 text-black dark:text-white" />,
       onClick: () => onNavigate('library'),
     },
   ];
@@ -140,13 +140,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Welcome Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#282828]/70 dark:text-white/60">
+            <p className="text-xs font-semibold uppercase tracking-wide text-black/70 dark:text-white/60">
               {schoolSettings.schoolName}
             </p>
-            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#080925] dark:text-white">
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-black dark:text-white">
               Teacher Dashboard
             </h1>
-            <p className="mt-1 text-sm text-[#282828]/75 dark:text-white/65">
+            <p className="mt-1 text-sm text-black/75 dark:text-white/65">
               Welcome back, {schoolSettings.teacherName || 'Teacher'}. Create, review, and export English and Urdu examination papers.
             </p>
           </div>
@@ -154,7 +154,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <button
             type="button"
             onClick={onCreatePaper}
-            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[#080925] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] dark:hover:bg-white/90 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-black px-5 py-2.5 text-sm font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black dark:hover:bg-white/90 transition-colors whitespace-nowrap shrink-0"
           >
             <FilePlus2 className="h-4 w-4" />
             Create New Paper
@@ -168,18 +168,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className="group rounded-xl border border-[#080925]/10 bg-white p-5 text-left hover:border-[#080925]/35 dark:border-white/10 dark:bg-[#10132C] dark:hover:border-white/30 transition-all"
+              className="group rounded-xl border border-black/10 bg-white p-5 text-left hover:border-black/35 dark:border-white/10 dark:bg-black dark:hover:border-white/30 transition-all"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#282828]/75 dark:text-white/65">
+                <span className="text-xs font-medium text-black/75 dark:text-white/65">
                   {item.label}
                 </span>
                 {item.icon}
               </div>
-              <p className="mt-3 font-mono text-2xl sm:text-3xl font-bold tabular-nums text-[#080925] dark:text-white">
+              <p className="mt-3 font-mono text-2xl sm:text-3xl font-bold tabular-nums text-black dark:text-white">
                 {item.value}
               </p>
-              <p className="mt-1 text-[11px] text-[#282828]/60 dark:text-white/55">{item.hint}</p>
+              <p className="mt-1 text-[11px] text-black/60 dark:text-white/55">{item.hint}</p>
             </button>
           ))}
         </div>
@@ -191,31 +191,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={sc.label}
               type="button"
               onClick={sc.onClick}
-              className="group flex items-center gap-3 rounded-xl border border-[#080925]/10 bg-white px-4 py-3 text-left hover:border-[#080925]/35 hover:bg-[#F8F8FA] dark:border-white/10 dark:bg-[#10132C] dark:hover:border-white/30 dark:hover:bg-[#161A3D] transition-all"
+              className="group flex items-center gap-3 rounded-xl border border-black/10 bg-white px-4 py-3 text-left hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#080925]/8 text-[#080925] dark:bg-white/10 dark:text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-black/8 text-black dark:bg-white/10 dark:text-white">
                 {sc.icon}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[#080925] dark:text-white">{sc.label}</p>
-                <p className="truncate text-[11px] text-[#282828]/65 dark:text-white/55">{sc.detail}</p>
+                <p className="truncate text-sm font-semibold text-black dark:text-white">{sc.label}</p>
+                <p className="truncate text-[11px] text-black/65 dark:text-white/55">{sc.detail}</p>
               </div>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#282828]/40 group-hover:text-[#080925] dark:text-white/40 dark:group-hover:text-white transition-colors" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-black/40 group-hover:text-black dark:text-white/40 dark:group-hover:text-white transition-colors" />
             </button>
           ))}
         </div>
 
         {/* Two-column main content */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <section className="lg:col-span-7 rounded-xl border border-[#080925]/10 bg-white dark:border-white/10 dark:bg-[#10132C] overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#080925]/10 px-5 py-4 dark:border-white/10">
-              <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+          <section className="lg:col-span-7 rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-black overflow-hidden">
+            <div className="flex items-center justify-between border-b border-black/10 px-5 py-4 dark:border-white/10">
+              <h2 className="font-display text-base font-semibold text-black dark:text-white">
                 Recent Papers
               </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('my_papers')}
-                className="text-xs font-semibold text-[#080925] underline underline-offset-2 hover:text-[#282828] dark:text-white"
+                className="text-xs font-semibold text-black underline underline-offset-2 hover:text-black dark:text-white"
               >
                 View all
               </button>
@@ -223,37 +223,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {recentPapers.length === 0 ? (
               <div className="p-8 text-center">
-                <p className="text-sm text-[#282828]/70 dark:text-white/60">
+                <p className="text-sm text-black/70 dark:text-white/60">
                   No papers saved yet. Create your first examination paper to get started.
                 </p>
                 <button
                   type="button"
                   onClick={onCreatePaper}
-                  className="mt-4 inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                  className="mt-4 inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" /> Create Paper
                 </button>
               </div>
             ) : (
-              <div className="divide-y divide-[#080925]/10 dark:divide-white/10">
+              <div className="divide-y divide-black/10 dark:divide-white/10">
                 {recentPapers.map((p) => {
                   const marks = calculatePaperTotalMarks(p);
                   const isUrduTitle = containsUrdu(p.title);
                   return (
                     <div
                       key={p.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 hover:bg-[#F8F8FA] dark:hover:bg-white/5 transition-colors"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       <div className="min-w-0">
                         <p
                           dir={isUrduTitle ? 'rtl' : 'ltr'}
-                          className={`truncate text-sm font-semibold text-[#080925] dark:text-white ${
+                          className={`truncate text-sm font-semibold text-black dark:text-white ${
                             isUrduTitle ? 'font-urdu text-right' : ''
                           }`}
                         >
                           {p.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#282828]/70 dark:text-white/60 tabular-nums">
+                        <p className="mt-0.5 text-xs text-black/70 dark:text-white/60 tabular-nums">
                           {p.className} · {p.subject} · {p.medium} · {marks} marks · {p.date}
                         </p>
                       </div>
@@ -261,14 +261,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenPaper(p)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-3 py-1.5 text-xs font-medium text-[#080925] hover:border-[#080925] hover:bg-[#080925]/5 dark:border-white/15 dark:text-white dark:hover:border-white"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-black/15 px-3 py-1.5 text-xs font-medium text-black hover:border-black/15 hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:border-white"
                         >
                           <Pencil className="h-3.5 w-3.5" /> Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => onOpenAnswerKey(p)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-3 py-1.5 text-xs font-medium text-[#080925] hover:border-[#080925] hover:bg-[#080925]/5 dark:border-white/15 dark:text-white dark:hover:border-white"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-black/15 px-3 py-1.5 text-xs font-medium text-black hover:border-black/15 hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:border-white"
                           title="Open Answer Key"
                         >
                           <KeyRound className="h-3.5 w-3.5" /> Key
@@ -281,23 +281,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </section>
 
-          <section className="lg:col-span-5 rounded-xl border border-[#080925]/10 bg-white dark:border-white/10 dark:bg-[#10132C] overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between border-b border-[#080925]/10 px-5 py-4 dark:border-white/10">
-              <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+          <section className="lg:col-span-5 rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-black overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between border-b border-black/10 px-5 py-4 dark:border-white/10">
+              <h2 className="font-display text-base font-semibold text-black dark:text-white">
                 Recent Activity
               </h2>
-              <Clock className="h-4 w-4 text-[#282828]/50 dark:text-white/45" />
+              <Clock className="h-4 w-4 text-black/50 dark:text-white/45" />
             </div>
 
             {activityLog.length === 0 ? (
-              <p className="p-6 text-xs text-[#282828]/65 dark:text-white/55">
+              <p className="p-6 text-xs text-black/65 dark:text-white/55">
                 Paper creation, editing, and export history will appear here.
               </p>
             ) : (
-              <div className="divide-y divide-[#080925]/10 dark:divide-white/10 max-h-[300px] overflow-y-auto">
+              <div className="divide-y divide-black/10 dark:divide-white/10 max-h-[300px] overflow-y-auto">
                 {activityLog.slice(0, 8).map((item) => (
                   <div key={item.id} className="px-5 py-3 flex items-start gap-3">
-                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#080925]/8 text-[#080925] dark:bg-white/10 dark:text-white">
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/8 text-black dark:bg-white/10 dark:text-white">
                       {item.action === 'paper_exported' ? (
                         <FileDown className="h-3.5 w-3.5" />
                       ) : item.action === 'question_added' ? (
@@ -307,10 +307,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-[#080925] dark:text-white">
+                      <p className="truncate text-xs font-semibold text-black dark:text-white">
                         {ACTION_LABELS[item.action]}: {item.title}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#282828]/65 dark:text-white/55">
+                      <p className="mt-0.5 text-[11px] text-black/65 dark:text-white/55">
                         {item.detail} · <span className="tabular-nums">{formatRelativeDate(item.timestamp)}</span>
                       </p>
                     </div>
@@ -324,30 +324,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Subject & Class Summary */}
         {(stats.topSubjects.length > 0 || stats.topClasses.length > 0) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <section className="rounded-xl border border-[#080925]/10 bg-white p-5 dark:border-white/10 dark:bg-[#10132C]">
-              <h2 className="font-display text-sm font-semibold text-[#080925] dark:text-white mb-3">
+            <section className="rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-black">
+              <h2 className="font-display text-sm font-semibold text-black dark:text-white mb-3">
                 Papers by Subject
               </h2>
               <div className="space-y-2">
                 {stats.topSubjects.map(([subj, count]) => (
                   <div key={subj} className="flex items-center justify-between text-xs">
-                    <span className="text-[#282828] dark:text-white/85">{subj}</span>
-                    <span className="font-mono font-semibold tabular-nums text-[#080925] dark:text-white">
+                    <span className="text-black dark:text-white/85">{subj}</span>
+                    <span className="font-mono font-semibold tabular-nums text-black dark:text-white">
                       {count} {count === 1 ? 'paper' : 'papers'}
                     </span>
                   </div>
                 ))}
               </div>
             </section>
-            <section className="rounded-xl border border-[#080925]/10 bg-white p-5 dark:border-white/10 dark:bg-[#10132C]">
-              <h2 className="font-display text-sm font-semibold text-[#080925] dark:text-white mb-3">
+            <section className="rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-black">
+              <h2 className="font-display text-sm font-semibold text-black dark:text-white mb-3">
                 Papers by Class
               </h2>
               <div className="space-y-2">
                 {stats.topClasses.map(([cls, count]) => (
                   <div key={cls} className="flex items-center justify-between text-xs">
-                    <span className="text-[#282828] dark:text-white/85">{cls}</span>
-                    <span className="font-mono font-semibold tabular-nums text-[#080925] dark:text-white">
+                    <span className="text-black dark:text-white/85">{cls}</span>
+                    <span className="font-mono font-semibold tabular-nums text-black dark:text-white">
                       {count} {count === 1 ? 'paper' : 'papers'}
                     </span>
                   </div>

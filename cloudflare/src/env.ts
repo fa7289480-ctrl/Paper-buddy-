@@ -46,11 +46,12 @@ export interface Env {
   DEFAULT_TEXT_MODEL?: string;
   DEFAULT_IMAGE_MODEL?: string;
   ALLOWED_ORIGINS?: string;
-  ADMIN_EMAILS?: string;
   APP_ENV?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
   SESSION_SECRET?: string;
+  MALWARE_SCANNER?: Fetcher;
+  MALWARE_SCANNER_TOKEN?: string;
 }
 
 export interface SafeUser {

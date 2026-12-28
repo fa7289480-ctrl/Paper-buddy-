@@ -9,6 +9,7 @@
     "test:server-auth": "tsx --test server/auth.test.ts",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "tsx --test server/session.test.ts server/files.test.ts src/services/paperStorage.test.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },

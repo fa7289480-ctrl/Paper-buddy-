@@ -209,10 +209,10 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
       <div className="mx-auto max-w-5xl space-y-6 pb-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-[#080925] dark:text-white">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-black dark:text-white">
               Paper Quality Checker
             </h1>
-            <p className="mt-1 text-sm text-[#282828]/75 dark:text-white/65">
+            <p className="mt-1 text-sm text-black/75 dark:text-white/65">
               Unicode-aware checks for English and Urdu papers: duplicates, marks balance, MCQ completeness, difficulty mix, and answer keys.
             </p>
           </div>
@@ -227,7 +227,7 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
                 const found = papers.find((p) => p.id === e.target.value);
                 if (found) onSelectPaper(found);
               }}
-              className="max-w-xs min-h-[38px] rounded-lg border border-[#080925]/15 bg-white px-3 py-2 text-xs font-medium text-[#080925] dark:border-white/15 dark:bg-[#10132C] dark:text-white"
+              className="max-w-xs min-h-[38px] rounded-lg border border-black/15 bg-white px-3 py-2 text-xs font-medium text-black dark:border-white/15 dark:bg-black dark:text-white"
             >
               {papers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -239,17 +239,17 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
         </div>
 
         {/* Summary Banner */}
-        <div className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#080925] text-white dark:bg-white dark:text-[#080925]">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-black text-white dark:bg-white dark:text-black">
               <ShieldCheck className="h-7 w-7" />
             </div>
             <div>
-              <p className="text-xs font-medium text-[#282828]/65 dark:text-white/55">Readiness Score</p>
-              <p className="font-mono text-3xl font-bold tabular-nums text-[#080925] dark:text-white">
+              <p className="text-xs font-medium text-black/65 dark:text-white/55">Readiness Score</p>
+              <p className="font-mono text-3xl font-bold tabular-nums text-black dark:text-white">
                 {analysis.score}%
               </p>
-              <p className="text-xs text-[#282828]/70 dark:text-white/60 tabular-nums">
+              <p className="text-xs text-black/70 dark:text-white/60 tabular-nums">
                 {analysis.allQuestions.length} questions · {analysis.totalMarks} total marks · {activePaper.medium} · {activePaper.duration}
               </p>
             </div>
@@ -259,14 +259,14 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
             <button
               type="button"
               onClick={onOpenEditor}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
             >
               <Pencil className="h-3.5 w-3.5" /> Fix in Editor
             </button>
             <button
               type="button"
               onClick={onOpenAnswerKey}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-4 py-2 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-black/15 px-4 py-2 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
             >
               <KeyRound className="h-3.5 w-3.5" /> Open Answer Key
             </button>
@@ -275,8 +275,8 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
 
         {/* Marks & Difficulty Breakdown */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <section className="rounded-xl border border-[#080925]/10 bg-white p-5 dark:border-white/10 dark:bg-[#10132C] space-y-3">
-            <h2 className="font-display text-sm font-semibold text-[#080925] dark:text-white">
+          <section className="rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-black space-y-3">
+            <h2 className="font-display text-sm font-semibold text-black dark:text-white">
               Marks by Question Type
             </h2>
             <div className="space-y-2.5">
@@ -286,13 +286,13 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
                 return (
                   <div key={type} className="space-y-1">
                     <div className="flex items-center justify-between text-xs tabular-nums">
-                      <span className="font-medium text-[#080925] dark:text-white">{QUESTION_TYPE_LABELS[type]}</span>
-                      <span className="font-mono text-[#282828]/70 dark:text-white/60">
+                      <span className="font-medium text-black dark:text-white">{QUESTION_TYPE_LABELS[type]}</span>
+                      <span className="font-mono text-black/70 dark:text-white/60">
                         {marks} marks ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#080925]/10 dark:bg-white/12 overflow-hidden">
-                      <div className="h-full rounded-full bg-[#080925] dark:bg-white" style={{ width: `${pct}%` }} />
+                    <div className="h-2 rounded-full bg-black/10 dark:bg-white/12 overflow-hidden">
+                      <div className="h-full rounded-full bg-black dark:bg-white" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -300,8 +300,8 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
             </div>
           </section>
 
-          <section className="rounded-xl border border-[#080925]/10 bg-white p-5 dark:border-white/10 dark:bg-[#10132C] space-y-3">
-            <h2 className="font-display text-sm font-semibold text-[#080925] dark:text-white">
+          <section className="rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-black space-y-3">
+            <h2 className="font-display text-sm font-semibold text-black dark:text-white">
               Difficulty Balance
             </h2>
             <div className="space-y-2.5">
@@ -315,13 +315,13 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
                 return (
                   <div key={d.label} className="space-y-1">
                     <div className="flex items-center justify-between text-xs tabular-nums">
-                      <span className="font-medium text-[#080925] dark:text-white">{d.label}</span>
-                      <span className="font-mono text-[#282828]/70 dark:text-white/60">
+                      <span className="font-medium text-black dark:text-white">{d.label}</span>
+                      <span className="font-mono text-black/70 dark:text-white/60">
                         {d.count} Qs ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#080925]/10 dark:bg-white/12 overflow-hidden">
-                      <div className="h-full rounded-full bg-[#282828] dark:bg-white/80" style={{ width: `${pct}%` }} />
+                    <div className="h-2 rounded-full bg-black/10 dark:bg-white/12 overflow-hidden">
+                      <div className="h-full rounded-full bg-white dark:bg-white/80" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -331,32 +331,32 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
         </div>
 
         {/* Checklist */}
-        <section className="rounded-xl border border-[#080925]/10 bg-white dark:border-white/10 dark:bg-[#10132C] divide-y divide-[#080925]/10 dark:divide-white/10">
+        <section className="rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-black divide-y divide-black/10 dark:divide-white/10">
           {analysis.checks.map((check) => (
             <div key={check.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 {check.status === 'pass' ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#080925] dark:text-white mt-0.5" />
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-black dark:text-white mt-0.5" />
                 ) : check.status === 'warn' ? (
-                  <AlertTriangle className="h-5 w-5 shrink-0 text-[#92400E] dark:text-[#FCD34D] mt-0.5" />
+                  <AlertTriangle className="h-5 w-5 shrink-0 text-black dark:text-white mt-0.5" />
                 ) : (
-                  <XCircle className="h-5 w-5 shrink-0 text-[#991B1B] dark:text-[#FCA5A5] mt-0.5" />
+                  <XCircle className="h-5 w-5 shrink-0 text-black dark:text-white mt-0.5" />
                 )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-[#080925] dark:text-white">{check.label}</h3>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wide text-[#282828]/70 dark:text-white/60">
+                    <h3 className="text-sm font-semibold text-black dark:text-white">{check.label}</h3>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wide text-black/70 dark:text-white/60">
                       {check.status === 'pass' ? 'PASS' : check.status === 'warn' ? 'WARNING' : 'ISSUE'}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-[#282828]/75 dark:text-white/65">{check.detail}</p>
+                  <p className="mt-0.5 text-xs text-black/75 dark:text-white/65">{check.detail}</p>
                 </div>
               </div>
               {check.action && (
                 <button
                   type="button"
                   onClick={check.action === 'key' ? onOpenAnswerKey : onOpenEditor}
-                  className="shrink-0 self-start sm:self-center min-h-[34px] rounded-lg border border-[#080925]/15 px-3 py-1 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white whitespace-nowrap"
+                  className="shrink-0 self-start sm:self-center min-h-[34px] rounded-lg border border-black/15 px-3 py-1 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white whitespace-nowrap"
                 >
                   {check.action === 'key' ? 'Edit Answer Key' : 'Fix in Editor'}
                 </button>
@@ -366,11 +366,11 @@ export const QualityCheckerView: React.FC<QualityCheckerViewProps> = ({
         </section>
 
         {analysis.duplicates.length > 0 && (
-          <section className="rounded-xl border border-[#92400E]/30 bg-[#FFFBEB] p-4 dark:border-[#FCD34D]/30 dark:bg-[#92400E]/15 space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-[#92400E] dark:text-[#FCD34D]">
+          <section className="rounded-xl border border-black/30 bg-white p-4 dark:border-white/30 dark:bg-white/10 space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-black dark:text-white">
               Exact &amp; Near-Duplicate Statements Found
             </h3>
-            <ul className="space-y-1.5 text-xs text-[#78350F] dark:text-[#FDE68A]">
+            <ul className="space-y-1.5 text-xs text-black dark:text-white">
               {analysis.duplicates.map((d, i) => {
                 const isUrdu = containsUrdu(d.text);
                 return (

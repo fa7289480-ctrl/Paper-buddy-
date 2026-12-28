@@ -139,7 +139,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* Toolbar */}
-      <div className="no-print shrink-0 border-b border-[#080925]/10 bg-white px-3 sm:px-5 py-2.5 dark:border-white/10 dark:bg-[#0C0F2A] flex flex-wrap items-center justify-between gap-2">
+      <div className="no-print shrink-0 border-b border-black/10 bg-white px-3 sm:px-5 py-2.5 dark:border-white/10 dark:bg-black flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <label htmlFor="ak-paper-select" className="sr-only">
             Select paper
@@ -151,7 +151,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
               const found = papers.find((p) => p.id === e.target.value);
               if (found) onSelectPaper(found);
             }}
-            className="max-w-[200px] sm:max-w-[260px] min-h-[36px] truncate rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2.5 py-1.5 text-xs font-medium text-[#080925] dark:border-white/15 dark:bg-[#080925] dark:text-white"
+            className="max-w-[200px] sm:max-w-[260px] min-h-[36px] truncate rounded-lg border border-black/15 bg-white px-2.5 py-1.5 text-xs font-medium text-black dark:border-white/15 dark:bg-black dark:text-white"
           >
             {papers.map((p) => (
               <option key={p.id} value={p.id}>
@@ -159,7 +159,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
               </option>
             ))}
           </select>
-          <span className="hidden md:inline font-mono text-xs font-semibold tabular-nums text-[#080925] dark:text-white">
+          <span className="hidden md:inline font-mono text-xs font-semibold tabular-nums text-black dark:text-white">
             {totalMarks} marks
           </span>
         </div>
@@ -168,21 +168,21 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
           <button
             type="button"
             onClick={onOpenEditor}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
           >
             <Pencil className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Editor</span>
           </button>
           <button
             type="button"
             onClick={onOpenQualityChecker}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
           >
             <ShieldCheck className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Check</span>
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
           >
             {savedFlash ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{savedFlash ? 'Saved' : 'Save'}</span>
@@ -191,7 +191,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
             type="button"
             onClick={() => window.print()}
             aria-label="Print answer key"
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
           >
             <Printer className="h-3.5 w-3.5" />
           </button>
@@ -199,7 +199,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
             type="button"
             disabled={exporting !== null}
             onClick={() => void handleExportDocx()}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 disabled:opacity-50 dark:border-white/15 dark:text-white"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 disabled:opacity-50 dark:border-white/15 dark:text-white"
           >
             <FileText className="h-3.5 w-3.5" /> DOCX
           </button>
@@ -207,7 +207,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
             type="button"
             disabled={exporting !== null}
             onClick={() => void handleExportPdf()}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#080925] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#171B45] disabled:opacity-50 dark:bg-white dark:text-[#080925]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-black px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/5 disabled:opacity-50 dark:bg-white dark:text-black"
           >
             {exporting === 'pdf' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             Key PDF
@@ -216,23 +216,23 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
       </div>
 
       {/* Printable Teacher Answer Key Canvas */}
-      <div className="print-reset flex-1 overflow-auto bg-[#E9EBF0] p-4 sm:p-8 dark:bg-[#060718]">
+      <div className="print-reset flex-1 overflow-auto bg-white p-4 sm:p-8 dark:bg-black">
         <article
           id="printable-answer-key"
           dir={isRtl ? 'rtl' : 'ltr'}
           lang={isRtl ? 'ur' : 'en'}
-          className={`a4-sheet-canvas mx-auto max-w-[210mm] rounded-lg border border-[#080925]/15 bg-white px-6 py-8 sm:px-10 sm:py-9 text-[#080925] shadow-md space-y-6 ${
+          className={`a4-sheet-canvas mx-auto max-w-[210mm] rounded-lg border border-black/15 bg-white px-6 py-8 sm:px-10 sm:py-9 text-black shadow-md space-y-6 ${
             isRtl ? 'font-urdu text-right' : 'text-left'
           }`}
         >
-          <header className="text-center border-b-2 border-[#080925] pb-4">
-            <h1 className="font-display text-2xl font-bold text-[#080925]">
+          <header className="text-center border-b-2 border-black/15 pb-4">
+            <h1 className="font-display text-2xl font-bold text-black">
               {activePaper.schoolName}
             </h1>
-            <p className="mt-1 text-xs font-bold tracking-wider uppercase text-[#282828]">
+            <p className="mt-1 text-xs font-bold tracking-wider uppercase text-black">
               {isRtl ? 'جوابی کلید اور مارکنگ اسکیم — صرف اساتذہ کے لیے' : 'ANSWER KEY & MARKING SCHEME — TEACHER COPY'}
             </p>
-            <p className="mt-1 text-xs text-[#282828]/80 tabular-nums">
+            <p className="mt-1 text-xs text-black/80 tabular-nums">
               <bdi>{activePaper.examTitle}</bdi> · <bdi>{activePaper.className}</bdi> <bdi>{activePaper.subject}</bdi> · <bdi>{activePaper.board}</bdi> ·{' '}
               {isRtl ? `کل نمبر: ${totalMarks}` : `Total Marks: ${totalMarks}`}
             </p>
@@ -240,40 +240,40 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
 
           {/* Marks Allocation Summary Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-xs border border-[#080925]/20">
-              <thead className="bg-[#F8F8FA]">
+            <table className="w-full text-xs border border-black/20">
+              <thead className="bg-white">
                 <tr>
-                  <th className="px-3 py-2 text-start font-semibold text-[#080925]">
+                  <th className="px-3 py-2 text-start font-semibold text-black">
                     {isRtl ? 'حصہ' : 'Section'}
                   </th>
-                  <th className="px-3 py-2 text-start font-semibold text-[#080925]">
+                  <th className="px-3 py-2 text-start font-semibold text-black">
                     {isRtl ? 'قسم' : 'Type'}
                   </th>
-                  <th className="px-3 py-2 text-end font-semibold text-[#080925]">
+                  <th className="px-3 py-2 text-end font-semibold text-black">
                     {isRtl ? 'سوالات' : 'Questions'}
                   </th>
-                  <th className="px-3 py-2 text-end font-semibold text-[#080925]">
+                  <th className="px-3 py-2 text-end font-semibold text-black">
                     {isRtl ? 'نمبر' : 'Marks'}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#080925]/15 tabular-nums">
+              <tbody className="divide-y divide-black/15 tabular-nums">
                 {activePaper.sections.map((sec) => {
                   const secMarks = sec.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
                   return (
                     <tr key={sec.id}>
                       <td className="px-3 py-1.5 font-medium">{sec.title}</td>
-                      <td className="px-3 py-1.5 text-[#282828]/80">{QUESTION_TYPE_LABELS[sec.type]}</td>
+                      <td className="px-3 py-1.5 text-black/80">{QUESTION_TYPE_LABELS[sec.type]}</td>
                       <td className="px-3 py-1.5 text-end font-mono">{sec.questions.length}</td>
                       <td className="px-3 py-1.5 text-end font-mono font-semibold">{secMarks}</td>
                     </tr>
                   );
                 })}
-                <tr className="bg-[#F8F8FA] font-bold">
+                <tr className="bg-white font-bold">
                   <td className="px-3 py-1.5" colSpan={3}>
                     {isRtl ? 'کل نمبر' : 'Total Marks'}
                   </td>
-                  <td className="px-3 py-1.5 text-end font-mono text-[#080925]">{totalMarks}</td>
+                  <td className="px-3 py-1.5 text-end font-mono text-black">{totalMarks}</td>
                 </tr>
               </tbody>
             </table>
@@ -283,9 +283,9 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
           <div className="space-y-6">
             {activePaper.sections.map((sec) => (
               <section key={sec.id} className="space-y-3">
-                <div className="border-y border-[#080925]/25 bg-[#F8F8FA] px-3.5 py-2 flex items-center justify-between">
-                  <h2 className="text-sm font-bold text-[#080925]">{sec.title}</h2>
-                  <span className="font-mono text-xs font-semibold tabular-nums text-[#080925]">
+                <div className="border-y border-black/25 bg-white px-3.5 py-2 flex items-center justify-between">
+                  <h2 className="text-sm font-bold text-black">{sec.title}</h2>
+                  <span className="font-mono text-xs font-semibold tabular-nums text-black">
                     {sec.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0)} {isRtl ? 'نمبر' : 'Marks'}
                   </span>
                 </div>
@@ -297,12 +297,12 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
                       <div
                         key={q.id}
                         dir={qUrdu ? 'rtl' : 'ltr'}
-                        className={`print-avoid-break rounded-lg border border-[#080925]/15 p-3 space-y-2 ${
+                        className={`print-avoid-break rounded-lg border border-black/15 p-3 space-y-2 ${
                           qUrdu ? 'font-urdu text-right' : 'text-left'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-semibold text-[#080925] leading-relaxed">
+                          <p className="text-sm font-semibold text-black leading-relaxed">
                             {qUrdu ? `سوال ${idx + 1}:` : `Q${idx + 1}.`} {q.text}
                           </p>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -310,7 +310,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
                               type="button"
                               disabled={generatingKeyId === q.id}
                               onClick={() => void handleGenerateAiKey(sec.id, q)}
-                              className="no-print inline-flex min-h-[30px] items-center gap-1 rounded border border-[#080925]/20 px-2 py-0.5 text-[11px] font-medium text-[#080925] hover:bg-[#080925] hover:text-white disabled:opacity-50"
+                              className="no-print inline-flex min-h-[30px] items-center gap-1 rounded border border-black/20 px-2 py-0.5 text-[11px] font-medium text-black hover:bg-black/5 hover:text-white disabled:opacity-50"
                               title="Draft answer key with AI"
                             >
                               {generatingKeyId === q.id ? (
@@ -320,7 +320,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
                               )}
                               <span>AI Key</span>
                             </button>
-                            <span className="font-mono text-xs font-bold tabular-nums text-[#080925]">
+                            <span className="font-mono text-xs font-bold tabular-nums text-black">
                               [{q.marks}m]
                             </span>
                           </div>
@@ -328,7 +328,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
 
                         {(q.type === 'mcq' || q.type === 'fill_blank' || q.type === 'true_false') && (
                           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 text-xs">
-                            <span className="font-semibold text-[#080925] shrink-0">
+                            <span className="font-semibold text-black shrink-0">
                               {qUrdu ? 'درست جواب:' : 'Correct Answer:'}
                             </span>
                             {q.options && q.options.length > 0 ? (
@@ -336,7 +336,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
                                 aria-label={`Correct answer for question ${idx + 1}`}
                                 value={q.correctAnswer || ''}
                                 onChange={(e) => updateQuestionField(sec.id, q.id, { correctAnswer: e.target.value })}
-                                className="rounded-lg border border-[#080925]/20 bg-[#F8F8FA] px-2.5 py-1.5 text-xs font-medium text-[#080925]"
+                                className="rounded-lg border border-black/20 bg-white px-2.5 py-1.5 text-xs font-medium text-black"
                               >
                                 <option value="">{qUrdu ? 'درست آپشن منتخب کریں' : 'Select correct option'}</option>
                                 {q.options.map((opt, oi) => (
@@ -352,14 +352,14 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
                                 value={q.correctAnswer || ''}
                                 onChange={(e) => updateQuestionField(sec.id, q.id, { correctAnswer: e.target.value })}
                                 placeholder={qUrdu ? 'درست جواب لکھیں...' : 'Enter correct answer...'}
-                                className="flex-1 rounded-lg border border-[#080925]/20 bg-[#F8F8FA] px-2.5 py-1.5 text-xs text-[#080925]"
+                                className="flex-1 rounded-lg border border-black/20 bg-white px-2.5 py-1.5 text-xs text-black"
                               />
                             )}
                           </div>
                         )}
 
                         <div className="space-y-1">
-                          <label className="block text-[11px] font-medium text-[#282828]/80">
+                          <label className="block text-[11px] font-medium text-black/80">
                             {qUrdu
                               ? 'مجوزہ جواب / وضاحت'
                               : q.type === 'numerical'
@@ -375,13 +375,13 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
                             value={q.answerNotes || ''}
                             onChange={(e) => updateQuestionField(sec.id, q.id, { answerNotes: e.target.value })}
                             placeholder={qUrdu ? 'مارکنگ نوٹس یا حل لکھیں...' : 'Add marking notes or solution steps...'}
-                            className="w-full rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2.5 py-1.5 text-xs text-[#080925] focus:border-[#080925] focus:bg-white focus:outline-none"
+                            className="w-full rounded-lg border border-black/15 bg-white px-2.5 py-1.5 text-xs text-black focus:border-black/15 focus:bg-white focus:outline-none"
                           />
                         </div>
 
                         {(q.type === 'short' || q.type === 'long' || q.type === 'numerical') && (
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-medium text-[#282828]/80">
+                            <label className="block text-[11px] font-medium text-black/80">
                               {qUrdu ? 'نمبروں کی تقسیم (ہر نکتہ نئی سطر پر)' : 'Marking scheme breakdown (one point per line)'}
                             </label>
                             <textarea
@@ -400,7 +400,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
                                   ? 'تعریف / فارمولا (1 نمبر)\nدرست طریقہ حل (1 نمبر)'
                                   : 'Definition / Formula (1 mark)\nCorrect step-by-step working (1 mark)'
                               }
-                              className="w-full rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2.5 py-1.5 text-xs text-[#080925] focus:border-[#080925] focus:bg-white focus:outline-none"
+                              className="w-full rounded-lg border border-black/15 bg-white px-2.5 py-1.5 text-xs text-black focus:border-black/15 focus:bg-white focus:outline-none"
                             />
                           </div>
                         )}
@@ -412,7 +412,7 @@ export const AnswerKeyView: React.FC<AnswerKeyViewProps> = ({
             ))}
           </div>
 
-          <footer className="border-t border-[#080925]/15 pt-3 flex items-center justify-between text-[10px] text-[#282828]/70">
+          <footer className="border-t border-black/15 pt-3 flex items-center justify-between text-[10px] text-black/70">
             <span>{isRtl ? 'صرف اساتذہ کے لیے — طلبہ کو تقسیم نہ کریں' : 'Teacher Copy — Do not distribute with student paper'}</span>
             <span className="font-semibold">Paper Buddy</span>
           </footer>

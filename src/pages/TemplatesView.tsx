@@ -24,10 +24,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
     <div className="h-full overflow-y-auto px-4 py-6 sm:px-8">
       <div className="mx-auto max-w-6xl space-y-6 pb-8">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#080925] dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-black dark:text-white">
             Paper Templates
           </h1>
-          <p className="mt-1 text-sm text-[#282828]/75 dark:text-white/65">
+          <p className="mt-1 text-sm text-black/75 dark:text-white/65">
             Starting blueprints from weekly quizzes to 100-mark annual exams. Verify exact marks against your current school or board scheme before printing.
           </p>
         </div>
@@ -36,26 +36,26 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
           {PAPER_TEMPLATES.map((tpl) => (
             <article
               key={tpl.id}
-              className="flex flex-col justify-between rounded-xl border border-[#080925]/10 bg-white p-5 dark:border-white/10 dark:bg-[#10132C]"
+              className="flex flex-col justify-between rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-black"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#080925]/8 text-[#080925] dark:bg-white/10 dark:text-white">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black/8 text-black dark:bg-white/10 dark:text-white">
                     <LayoutTemplate className="h-5 w-5" />
                   </div>
-                  <span className="font-mono text-xs font-bold tabular-nums text-[#080925] dark:text-white">
+                  <span className="font-mono text-xs font-bold tabular-nums text-black dark:text-white">
                     {tpl.defaultMarks} Marks
                   </span>
                 </div>
 
-                <h2 className="mt-4 font-display text-lg font-bold text-[#080925] dark:text-white">
+                <h2 className="mt-4 font-display text-lg font-bold text-black dark:text-white">
                   {tpl.name}
                 </h2>
-                <p className="mt-1.5 text-sm text-[#282828]/75 dark:text-white/65 leading-relaxed">
+                <p className="mt-1.5 text-sm text-black/75 dark:text-white/65 leading-relaxed">
                   {tpl.description}
                 </p>
 
-                <div className="mt-3 flex items-center gap-3 text-xs text-[#282828]/65 dark:text-white/55">
+                <div className="mt-3 flex items-center gap-3 text-xs text-black/65 dark:text-white/55">
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" /> {tpl.duration}
                   </span>
@@ -63,7 +63,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
                   <span>{tpl.difficulty} difficulty</span>
                 </div>
 
-                <ul className="mt-4 space-y-1 border-t border-[#080925]/10 pt-3 text-xs text-[#282828]/80 dark:border-white/10 dark:text-white/75">
+                <ul className="mt-4 space-y-1 border-t border-black/10 pt-3 text-xs text-black/80 dark:border-white/10 dark:text-white/75">
                   {tpl.summaryLines.map((line) => (
                     <li key={line}>• {line}</li>
                   ))}
@@ -74,14 +74,14 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
                 <button
                   type="button"
                   onClick={() => setPreview(tpl)}
-                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#080925]/15 px-3 py-2 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-black/15 px-3 py-2 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 >
                   <Eye className="h-3.5 w-3.5" /> Preview
                 </button>
                 <button
                   type="button"
                   onClick={() => applyTemplate(tpl)}
-                  className="flex-1 min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] transition-colors"
+                  className="flex-1 min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black transition-colors"
                 >
                   Use Template <ArrowRight className="h-3.5 w-3.5" />
                 </button>
@@ -94,18 +94,18 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
       {/* Template Preview Modal */}
       {preview && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#080925]/60 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="tpl-preview-title"
         >
-          <div className="w-full max-w-lg rounded-xl border border-[#080925]/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-[#10132C] space-y-4">
+          <div className="w-full max-w-lg rounded-xl border border-black/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-black space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 id="tpl-preview-title" className="font-display text-xl font-bold text-[#080925] dark:text-white">
+                <h2 id="tpl-preview-title" className="font-display text-xl font-bold text-black dark:text-white">
                   {preview.name}
                 </h2>
-                <p className="mt-1 text-xs text-[#282828]/70 dark:text-white/60">
+                <p className="mt-1 text-xs text-black/70 dark:text-white/60">
                   {preview.defaultMarks} Marks · {preview.duration} · {preview.difficulty} difficulty
                 </p>
               </div>
@@ -113,36 +113,36 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
                 type="button"
                 onClick={() => setPreview(null)}
                 aria-label="Close preview"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#282828]/70 hover:bg-[#080925]/6 dark:text-white/65"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-black/70 hover:bg-black/5 dark:text-white/65"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-sm text-[#282828]/80 dark:text-white/75">{preview.description}</p>
+            <p className="text-sm text-black/80 dark:text-white/75">{preview.description}</p>
 
-            <div className="rounded-lg border border-[#080925]/12 overflow-hidden dark:border-white/12">
+            <div className="rounded-lg border border-black/12 overflow-hidden dark:border-white/12">
               <table className="w-full text-xs">
-                <thead className="bg-[#F8F8FA] dark:bg-[#080925] text-left">
+                <thead className="bg-white dark:bg-black text-left">
                   <tr>
-                    <th className="px-3 py-2 font-semibold text-[#080925] dark:text-white">Section Type</th>
-                    <th className="px-3 py-2 font-semibold text-[#080925] dark:text-white text-right">Questions</th>
-                    <th className="px-3 py-2 font-semibold text-[#080925] dark:text-white text-right">Each</th>
-                    <th className="px-3 py-2 font-semibold text-[#080925] dark:text-white text-right">Total</th>
+                    <th className="px-3 py-2 font-semibold text-black dark:text-white">Section Type</th>
+                    <th className="px-3 py-2 font-semibold text-black dark:text-white text-right">Questions</th>
+                    <th className="px-3 py-2 font-semibold text-black dark:text-white text-right">Each</th>
+                    <th className="px-3 py-2 font-semibold text-black dark:text-white text-right">Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#080925]/10 dark:divide-white/10 tabular-nums">
+                <tbody className="divide-y divide-black/10 dark:divide-white/10 tabular-nums">
                   {(Object.keys(preview.questionTypes) as QuestionType[]).map((type) => {
                     const cfg = preview.questionTypes[type];
                     if (!cfg.enabled) return null;
                     return (
                       <tr key={type}>
-                        <td className="px-3 py-2 font-medium text-[#080925] dark:text-white">
+                        <td className="px-3 py-2 font-medium text-black dark:text-white">
                           {QUESTION_TYPE_LABELS[type]}
                         </td>
                         <td className="px-3 py-2 text-right font-mono">{cfg.count}</td>
                         <td className="px-3 py-2 text-right font-mono">{cfg.marksEach}</td>
-                        <td className="px-3 py-2 text-right font-mono font-semibold text-[#080925] dark:text-white">
+                        <td className="px-3 py-2 text-right font-mono font-semibold text-black dark:text-white">
                           {cfg.count * cfg.marksEach}
                         </td>
                       </tr>
@@ -152,7 +152,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
               </table>
             </div>
 
-            <p className="text-[11px] text-[#282828]/65 dark:text-white/55">
+            <p className="text-[11px] text-black/65 dark:text-white/55">
               Configurable starter pattern — verify marks and choices against your school or board notification.
             </p>
 
@@ -160,7 +160,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
               <button
                 type="button"
                 onClick={() => setPreview(null)}
-                className="min-h-[38px] rounded-lg border border-[#080925]/15 px-4 py-2 text-xs font-medium text-[#080925] dark:border-white/15 dark:text-white"
+                className="min-h-[38px] rounded-lg border border-black/15 px-4 py-2 text-xs font-medium text-black dark:border-white/15 dark:text-white"
               >
                 Close
               </button>
@@ -171,7 +171,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({ onUseTemplate }) =
                   setPreview(null);
                   applyTemplate(chosen);
                 }}
-                className="min-h-[38px] rounded-lg bg-[#080925] px-5 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                className="min-h-[38px] rounded-lg bg-black px-5 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
               >
                 Use This Template
               </button>

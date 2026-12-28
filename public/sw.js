@@ -1,13 +1,13 @@
-const CACHE_NAME = 'paper-buddy-shell-v1';
+const CACHE_NAME = 'paper-buddy-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
   '/favicon.png',
   '/apple-touch-icon.png',
   '/pwa-192x192.png',
-  '/assets/paper-buddy/logo-purple-mark.png',
   '/assets/paper-buddy/logo-light-mark.png',
-  '/assets/paper-buddy/mascot-avatar.png'
+  '/pwa-512x512.png',
+  '/pwa-maskable-512x512.png'
 ];
 
 self.addEventListener('install', (event) => {

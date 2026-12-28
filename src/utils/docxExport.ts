@@ -66,7 +66,7 @@ function makeRun(
     bold: opts.bold,
     italics: opts.italics,
     size: opts.size ?? 20,
-    color: opts.color ?? '080925',
+    color: opts.color ?? '000000',
     rightToLeft: runRtl,
     font: FONT_CONFIG,
   });
@@ -90,7 +90,7 @@ function makeMetadataCell(label: string, value: string, isRtl: boolean): TableCe
   return new TableCell({
     borders: {
       top: NO_BORDER,
-      bottom: { style: BorderStyle.SINGLE, size: 4, color: 'D1D5DB' },
+      bottom: { style: BorderStyle.SINGLE, size: 4, color: '000000' },
       left: NO_BORDER,
       right: NO_BORDER,
     },
@@ -100,8 +100,8 @@ function makeMetadataCell(label: string, value: string, isRtl: boolean): TableCe
         bidirectional: isRtl,
         alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
         children: [
-          makeRun(`${label}: `, { bold: true, size: 19, color: '080925', rtl: isRtl }),
-          makeRun(value, { size: 19, color: '282828', rtl: containsUrdu(value) || isRtl }),
+          makeRun(`${label}: `, { bold: true, size: 19, color: '000000', rtl: isRtl }),
+          makeRun(value, { size: 19, color: '000000', rtl: containsUrdu(value) || isRtl }),
         ],
       }),
     ],
@@ -144,7 +144,7 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
       bidirectional: isRtl,
       alignment: AlignmentType.CENTER,
       spacing: { after: 60 },
-      children: [makeRun(paper.schoolName || 'School Name', { bold: true, size: 32, color: '080925', rtl: containsUrdu(paper.schoolName) || isRtl })],
+      children: [makeRun(paper.schoolName || 'School Name', { bold: true, size: 32, color: '000000', rtl: containsUrdu(paper.schoolName) || isRtl })],
     }),
   );
 
@@ -154,7 +154,7 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
         bidirectional: isRtl,
         alignment: AlignmentType.CENTER,
         spacing: { after: 60 },
-        children: [makeRun(paper.schoolTagline, { size: 19, color: '4B5563', rtl: containsUrdu(paper.schoolTagline) || isRtl })],
+        children: [makeRun(paper.schoolTagline, { size: 19, color: '000000', rtl: containsUrdu(paper.schoolTagline) || isRtl })],
       }),
     );
   }
@@ -164,8 +164,8 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
       bidirectional: isRtl,
       alignment: AlignmentType.CENTER,
       spacing: { after: 140 },
-      border: { bottom: { style: BorderStyle.DOUBLE, size: 8, color: '080925' } },
-      children: [makeRun(paper.examTitle || 'Examination Paper', { bold: true, size: 24, color: '080925', rtl: containsUrdu(paper.examTitle) || isRtl })],
+      border: { bottom: { style: BorderStyle.DOUBLE, size: 8, color: '000000' } },
+      children: [makeRun(paper.examTitle || 'Examination Paper', { bold: true, size: 24, color: '000000', rtl: containsUrdu(paper.examTitle) || isRtl })],
     }),
   );
 
@@ -223,7 +223,7 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
         bidirectional: isRtl,
         alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
         spacing: { before: 120, after: 160 },
-        children: [makeRun(labels.student, { bold: true, size: 19, color: '282828', rtl: isRtl })],
+        children: [makeRun(labels.student, { bold: true, size: 19, color: '000000', rtl: isRtl })],
       }),
     );
   }
@@ -241,10 +241,10 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
             cantSplit: true,
             children: [
               new TableCell({
-                shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'F2F3F5' },
+                shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'FFFFFF' },
                 borders: {
-                  top: { style: BorderStyle.SINGLE, size: 6, color: '080925' },
-                  bottom: { style: BorderStyle.SINGLE, size: 4, color: 'D1D5DB' },
+                  top: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                  bottom: { style: BorderStyle.SINGLE, size: 4, color: '000000' },
                   left: NO_BORDER,
                   right: NO_BORDER,
                 },
@@ -254,16 +254,16 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
                     keepNext: true,
                     bidirectional: isRtl,
                     alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
-                    children: [makeRun(sec.title, { bold: true, size: 22, color: '080925', rtl: containsUrdu(sec.title) || isRtl })],
+                    children: [makeRun(sec.title, { bold: true, size: 22, color: '000000', rtl: containsUrdu(sec.title) || isRtl })],
                   }),
                 ],
               }),
               new TableCell({
                 width: { size: 20, type: WidthType.PERCENTAGE },
-                shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'F2F3F5' },
+                shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'FFFFFF' },
                 borders: {
-                  top: { style: BorderStyle.SINGLE, size: 6, color: '080925' },
-                  bottom: { style: BorderStyle.SINGLE, size: 4, color: 'D1D5DB' },
+                  top: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                  bottom: { style: BorderStyle.SINGLE, size: 4, color: '000000' },
                   left: NO_BORDER,
                   right: NO_BORDER,
                 },
@@ -272,7 +272,7 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
                   new Paragraph({
                     keepNext: true,
                     alignment: isRtl ? AlignmentType.LEFT : AlignmentType.RIGHT,
-                    children: [makeRun(`(${secMarks} ${labels.marksWord})`, { bold: true, size: 20, color: '080925', rtl: isRtl })],
+                    children: [makeRun(`(${secMarks} ${labels.marksWord})`, { bold: true, size: 20, color: '000000', rtl: isRtl })],
                   }),
                 ],
               }),
@@ -289,7 +289,7 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
           bidirectional: isRtl,
           alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
           spacing: { before: 60, after: 80 },
-          children: [makeRun(sec.instructions, { italics: !isRtl, size: 18, color: '4B5563', rtl: containsUrdu(sec.instructions) || isRtl })],
+          children: [makeRun(sec.instructions, { italics: !isRtl, size: 18, color: '000000', rtl: containsUrdu(sec.instructions) || isRtl })],
         }),
       );
     }
@@ -312,8 +312,8 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
                       bidirectional: qRtl,
                       alignment: qRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
                       children: [
-                        makeRun(qRtl ? `سوال ${idx + 1}: ` : `Q${idx + 1}. `, { bold: true, size: 21, color: '080925', rtl: qRtl }),
-                        makeRun(q.text, { size: 21, color: '111327', rtl: qRtl }),
+                        makeRun(qRtl ? `سوال ${idx + 1}: ` : `Q${idx + 1}. `, { bold: true, size: 21, color: '000000', rtl: qRtl }),
+                        makeRun(q.text, { size: 21, color: '000000', rtl: qRtl }),
                       ],
                     }),
                   ],
@@ -325,7 +325,7 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
                   children: [
                     new Paragraph({
                       alignment: qRtl ? AlignmentType.LEFT : AlignmentType.RIGHT,
-                      children: [makeRun(`[${q.marks}]`, { bold: true, size: 19, color: '080925', rtl: false })],
+                      children: [makeRun(`[${q.marks}]`, { bold: true, size: 19, color: '000000', rtl: false })],
                     }),
                   ],
                 }),
@@ -353,8 +353,8 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
                       bidirectional: qRtl,
                       alignment: qRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
                       children: [
-                        makeRun(`${letters[oi] || `(${oi + 1})`} `, { bold: true, size: 19, color: '080925', rtl: qRtl }),
-                        makeRun(leftOpt, { size: 19, color: '282828', rtl: containsUrdu(leftOpt) || qRtl }),
+                        makeRun(`${letters[oi] || `(${oi + 1})`} `, { bold: true, size: 19, color: '000000', rtl: qRtl }),
+                        makeRun(leftOpt, { size: 19, color: '000000', rtl: containsUrdu(leftOpt) || qRtl }),
                       ],
                     }),
                   ],
@@ -369,8 +369,8 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
                       alignment: qRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
                       children: rightOpt
                         ? [
-                            makeRun(`${letters[oi + 1] || `(${oi + 2})`} `, { bold: true, size: 19, color: '080925', rtl: qRtl }),
-                            makeRun(rightOpt, { size: 19, color: '282828', rtl: containsUrdu(rightOpt) || qRtl }),
+                            makeRun(`${letters[oi + 1] || `(${oi + 2})`} `, { bold: true, size: 19, color: '000000', rtl: qRtl }),
+                            makeRun(rightOpt, { size: 19, color: '000000', rtl: containsUrdu(rightOpt) || qRtl }),
                           ]
                         : [],
                     }),
@@ -403,10 +403,10 @@ export async function exportPaperToDocx(paper: ExamPaper): Promise<void> {
               new Paragraph({
                 alignment: AlignmentType.RIGHT,
                 children: [
-                  makeRun('PAPER BUDDY  ·  Page ', { size: 16, color: '6B7280', rtl: false }),
-                  new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '6B7280' }),
-                  makeRun(' of ', { size: 16, color: '6B7280', rtl: false }),
-                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '6B7280' }),
+                  makeRun('PAPER BUDDY  ·  Page ', { size: 16, color: '000000', rtl: false }),
+                  new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '000000' }),
+                  makeRun(' of ', { size: 16, color: '000000', rtl: false }),
+                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '000000' }),
                 ],
               }),
             ],
@@ -434,23 +434,23 @@ export async function exportAnswerKeyToDocx(paper: ExamPaper): Promise<void> {
       bidirectional: isRtl,
       alignment: AlignmentType.CENTER,
       spacing: { after: 60 },
-      children: [makeRun(paper.schoolName || 'School Name', { bold: true, size: 30, color: '080925', rtl: containsUrdu(paper.schoolName) || isRtl })],
+      children: [makeRun(paper.schoolName || 'School Name', { bold: true, size: 30, color: '000000', rtl: containsUrdu(paper.schoolName) || isRtl })],
     }),
     new Paragraph({
       bidirectional: isRtl,
       alignment: AlignmentType.CENTER,
       spacing: { after: 60 },
-      children: [makeRun(heading, { bold: true, size: 23, color: '080925', rtl: isRtl })],
+      children: [makeRun(heading, { bold: true, size: 23, color: '000000', rtl: isRtl })],
     }),
     new Paragraph({
       bidirectional: isRtl,
       alignment: AlignmentType.CENTER,
       spacing: { after: 160 },
-      border: { bottom: { style: BorderStyle.DOUBLE, size: 8, color: '080925' } },
+      border: { bottom: { style: BorderStyle.DOUBLE, size: 8, color: '000000' } },
       children: [
         makeRun(
           `${paper.examTitle}  ·  ${paper.className} ${paper.subject}  ·  ${paper.board}  ·  ${isRtl ? `کل نمبر: ${totalMarks}` : `Total Marks: ${totalMarks}`}`,
-          { size: 19, color: '4B5563', rtl: isRtl },
+          { size: 19, color: '000000', rtl: isRtl },
         ),
       ],
     }),
@@ -463,11 +463,11 @@ export async function exportAnswerKeyToDocx(paper: ExamPaper): Promise<void> {
         keepNext: true,
         bidirectional: isRtl,
         alignment: isRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
-        shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'F2F3F5' },
+        shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'FFFFFF' },
         spacing: { before: 140, after: 80 },
         children: [
-          makeRun(`${sec.title}  `, { bold: true, size: 21, color: '080925', rtl: containsUrdu(sec.title) || isRtl }),
-          makeRun(`(${secMarks} ${isRtl ? 'نمبر' : 'Marks'})`, { bold: true, size: 19, color: '282828', rtl: isRtl }),
+          makeRun(`${sec.title}  `, { bold: true, size: 21, color: '000000', rtl: containsUrdu(sec.title) || isRtl }),
+          makeRun(`(${secMarks} ${isRtl ? 'نمبر' : 'Marks'})`, { bold: true, size: 19, color: '000000', rtl: isRtl }),
         ],
       }),
     );
@@ -481,9 +481,9 @@ export async function exportAnswerKeyToDocx(paper: ExamPaper): Promise<void> {
           alignment: qRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
           spacing: { before: 60, after: 30 },
           children: [
-            makeRun(qRtl ? `سوال ${idx + 1}: ` : `Q${idx + 1}. `, { bold: true, size: 20, color: '080925', rtl: qRtl }),
-            makeRun(`${q.text} `, { bold: true, size: 20, color: '080925', rtl: qRtl }),
-            makeRun(`[${q.marks}m]`, { bold: true, size: 18, color: '282828', rtl: false }),
+            makeRun(qRtl ? `سوال ${idx + 1}: ` : `Q${idx + 1}. `, { bold: true, size: 20, color: '000000', rtl: qRtl }),
+            makeRun(`${q.text} `, { bold: true, size: 20, color: '000000', rtl: qRtl }),
+            makeRun(`[${q.marks}m]`, { bold: true, size: 18, color: '000000', rtl: false }),
           ],
         }),
       );
@@ -496,8 +496,8 @@ export async function exportAnswerKeyToDocx(paper: ExamPaper): Promise<void> {
             indent: qRtl ? { right: 260 } : { left: 260 },
             spacing: { after: 20 },
             children: [
-              makeRun(isRtl ? 'درست جواب: ' : 'Answer: ', { bold: true, size: 19, color: '080925', rtl: isRtl }),
-              makeRun(q.correctAnswer, { size: 19, color: '080925', rtl: containsUrdu(q.correctAnswer) || qRtl }),
+              makeRun(isRtl ? 'درست جواب: ' : 'Answer: ', { bold: true, size: 19, color: '000000', rtl: isRtl }),
+              makeRun(q.correctAnswer, { size: 19, color: '000000', rtl: containsUrdu(q.correctAnswer) || qRtl }),
             ],
           }),
         );
@@ -511,8 +511,8 @@ export async function exportAnswerKeyToDocx(paper: ExamPaper): Promise<void> {
             indent: qRtl ? { right: 260 } : { left: 260 },
             spacing: { after: 20 },
             children: [
-              makeRun(isRtl ? 'وضاحت / حل: ' : 'Solution / Notes: ', { bold: true, size: 18, color: '282828', rtl: isRtl }),
-              makeRun(q.answerNotes, { size: 18, color: '282828', rtl: containsUrdu(q.answerNotes) || qRtl }),
+              makeRun(isRtl ? 'وضاحت / حل: ' : 'Solution / Notes: ', { bold: true, size: 18, color: '000000', rtl: isRtl }),
+              makeRun(q.answerNotes, { size: 18, color: '000000', rtl: containsUrdu(q.answerNotes) || qRtl }),
             ],
           }),
         );
@@ -525,7 +525,7 @@ export async function exportAnswerKeyToDocx(paper: ExamPaper): Promise<void> {
             alignment: qRtl ? AlignmentType.RIGHT : AlignmentType.LEFT,
             indent: qRtl ? { right: 420 } : { left: 420 },
             spacing: { after: 15 },
-            children: [makeRun(`• ${pt}`, { size: 18, color: '4B5563', rtl: containsUrdu(pt) || qRtl })],
+            children: [makeRun(`• ${pt}`, { size: 18, color: '000000', rtl: containsUrdu(pt) || qRtl })],
           }),
         );
       });
@@ -542,10 +542,10 @@ export async function exportAnswerKeyToDocx(paper: ExamPaper): Promise<void> {
               new Paragraph({
                 alignment: AlignmentType.RIGHT,
                 children: [
-                  makeRun('PAPER BUDDY · Teacher Answer Key  ·  Page ', { size: 16, color: '6B7280', rtl: false }),
-                  new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '6B7280' }),
-                  makeRun(' of ', { size: 16, color: '6B7280', rtl: false }),
-                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '6B7280' }),
+                  makeRun('PAPER BUDDY · Teacher Answer Key  ·  Page ', { size: 16, color: '000000', rtl: false }),
+                  new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '000000' }),
+                  makeRun(' of ', { size: 16, color: '000000', rtl: false }),
+                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '000000' }),
                 ],
               }),
             ],

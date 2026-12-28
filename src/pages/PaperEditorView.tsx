@@ -34,11 +34,16 @@ import type { ExamPaper, PaperQuestion, PaperSection, QuestionType } from '../ty
 interface PaperEditorViewProps {
   paper: ExamPaper;
   onChangePaper: (paper: ExamPaper) => void;
-  onSavePaper: (paper: ExamPaper) => void;
+  onSavePaper: (paper: ExamPaper) => boolean;
   onBackToMyPapers: () => void;
   onOpenAnswerKey: () => void;
   onOpenQualityChecker: () => void;
   onNotify: (msg: string, tone: 'success' | 'error' | 'info') => void;
+  onDirtyChange: (
+    dirty: boolean,
+    savedPaper?: ExamPaper,
+    autosaveControls?: { pause: () => void; resume: () => void },
+  ) => void;
 }
 
 export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
@@ -49,6 +54,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
   onOpenAnswerKey,
   onOpenQualityChecker,
   onNotify,
+  onDirtyChange,
 }) => {
   const [previewMode, setPreviewMode] = useState(false);
   const [zoom, setZoom] = useState(100);
@@ -62,6 +68,8 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
   const [past, setPast] = useState<ExamPaper[]>([]);
   const [future, setFuture] = useState<ExamPaper[]>([]);
   const paperIdRef = useRef(paper.id);
+  const dirtyRef = useRef(false);
+  const pendingPaperRef = useRef<ExamPaper | null>(null);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Drag-and-drop state
@@ -76,22 +84,61 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
     }
   }, [paper.id]);
 
+  useEffect(() => {
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnBeforeUnload);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, []);
+
   const totalMarks = calculatePaperTotalMarks(paper);
   const isRtl =
     paper.medium === 'Urdu' ||
     paper.sections.some((s) => s.questions.some((q) => containsUrdu(q.text)));
 
+  const pauseAutosave = useCallback(() => {
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = null;
+    setSaveState('idle');
+  }, []);
+
   const scheduleAutosave = useCallback(
     (nextPaper: ExamPaper) => {
+      pendingPaperRef.current = nextPaper;
+      dirtyRef.current = true;
+      onDirtyChange(true);
       setSaveState('saving');
       if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
       autosaveTimerRef.current = setTimeout(() => {
-        onSavePaper(nextPaper);
+        if (!onSavePaper(nextPaper)) {
+          setSaveState('idle');
+          return;
+        }
+        dirtyRef.current = false;
+        pendingPaperRef.current = null;
+        onDirtyChange(false, nextPaper);
         setSaveState('saved');
       }, 900);
     },
-    [onSavePaper],
+    [onDirtyChange, onSavePaper],
   );
+
+  const resumeAutosave = useCallback(() => {
+    if (dirtyRef.current && pendingPaperRef.current) {
+      scheduleAutosave(pendingPaperRef.current);
+    }
+  }, [scheduleAutosave]);
+
+  useEffect(() => {
+    pendingPaperRef.current = null;
+    dirtyRef.current = false;
+    onDirtyChange(false, paper, { pause: pauseAutosave, resume: resumeAutosave });
+    // The latest editor paper is the baseline whenever a different paper is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paper.id, pauseAutosave, resumeAutosave]);
 
   useEffect(() => {
     return () => {
@@ -320,7 +367,13 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
 
   const handleSave = () => {
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
-    onSavePaper(paper);
+    if (!onSavePaper(paper)) {
+      setSaveState('idle');
+      return;
+    }
+    dirtyRef.current = false;
+    pendingPaperRef.current = null;
+    onDirtyChange(false, paper);
     setSaveState('saved');
     onNotify('Paper saved.', 'success');
   };
@@ -352,12 +405,12 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* Compact Editor Toolbar */}
-      <div className="no-print shrink-0 border-b border-[#080925]/10 bg-white px-3 sm:px-5 py-2 dark:border-white/10 dark:bg-[#0C0F2A] flex flex-wrap items-center justify-between gap-2">
+      <div className="no-print shrink-0 border-b border-black/10 bg-white px-3 sm:px-5 py-2 dark:border-white/10 dark:bg-black flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onBackToMyPapers}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#282828] hover:bg-[#080925]/6 dark:text-white/80 dark:hover:bg-white/10 whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-black hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/10 whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">My Papers</span>
@@ -367,9 +420,9 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             value={paper.title}
             onChange={(e) => patchPaper({ title: e.target.value })}
             aria-label="Paper title"
-            className="min-w-[110px] max-w-[190px] sm:max-w-[240px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-[#080925] hover:border-[#080925]/15 focus:border-[#080925] focus:bg-[#F8F8FA] focus:outline-none dark:text-white dark:focus:bg-[#080925]"
+            className="min-w-[110px] max-w-[190px] sm:max-w-[240px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-black hover:border-black/15 focus:border-black/15 focus:bg-black/5 focus:outline-none dark:text-white dark:focus:bg-black"
           />
-          <span className="hidden xl:inline font-mono text-xs font-semibold tabular-nums text-[#080925] dark:text-white">
+          <span className="hidden xl:inline font-mono text-xs font-semibold tabular-nums text-black dark:text-white">
             {totalMarks}m
           </span>
         </div>
@@ -382,7 +435,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             disabled={past.length === 0}
             aria-label="Undo"
             title="Undo (Ctrl+Z)"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#080925] hover:bg-[#080925]/6 disabled:opacity-30 dark:text-white dark:hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 disabled:opacity-30 dark:text-white dark:hover:bg-white/10"
           >
             <Undo2 className="h-3.5 w-3.5" />
           </button>
@@ -392,18 +445,18 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             disabled={future.length === 0}
             aria-label="Redo"
             title="Redo (Ctrl+Shift+Z)"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#080925] hover:bg-[#080925]/6 disabled:opacity-30 dark:text-white dark:hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 disabled:opacity-30 dark:text-white dark:hover:bg-white/10"
           >
             <Redo2 className="h-3.5 w-3.5" />
           </button>
 
           {/* Edit / Preview toggle */}
-          <div className="flex rounded-lg border border-[#080925]/12 bg-[#F8F8FA] p-0.5 dark:border-white/12 dark:bg-[#080925]">
+          <div className="flex rounded-lg border border-black/12 bg-white p-0.5 dark:border-white/12 dark:bg-black">
             <button
               type="button"
               onClick={() => setPreviewMode(false)}
               className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                !previewMode ? 'bg-[#080925] text-white dark:bg-white dark:text-[#080925]' : 'text-[#282828]/75 dark:text-white/65'
+                !previewMode ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-black/75 dark:text-white/65'
               }`}
             >
               <Pencil className="h-3 w-3" /> Edit
@@ -412,7 +465,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
               type="button"
               onClick={() => setPreviewMode(true)}
               className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                previewMode ? 'bg-[#080925] text-white dark:bg-white dark:text-[#080925]' : 'text-[#282828]/75 dark:text-white/65'
+                previewMode ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-black/75 dark:text-white/65'
               }`}
             >
               <Eye className="h-3 w-3" /> Preview
@@ -420,22 +473,22 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
           </div>
 
           {/* Zoom */}
-          <div className="hidden xl:flex items-center gap-1 rounded-lg border border-[#080925]/12 px-1.5 py-1 dark:border-white/12">
+          <div className="hidden xl:flex items-center gap-1 rounded-lg border border-black/12 px-1.5 py-1 dark:border-white/12">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(60, z - 10))}
-              className="p-0.5 text-[#282828] hover:text-[#080925] dark:text-white/75"
+              className="p-0.5 text-black hover:text-black dark:text-white/75"
               aria-label="Zoom out"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <span className="w-10 text-center font-mono text-[11px] tabular-nums text-[#080925] dark:text-white">
+            <span className="w-10 text-center font-mono text-[11px] tabular-nums text-black dark:text-white">
               {zoom}%
             </span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(130, z + 10))}
-              className="p-0.5 text-[#282828] hover:text-[#080925] dark:text-white/75"
+              className="p-0.5 text-black hover:text-black dark:text-white/75"
               aria-label="Zoom in"
             >
               <ZoomIn className="h-3.5 w-3.5" />
@@ -445,7 +498,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
           <button
             type="button"
             onClick={onOpenAnswerKey}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white whitespace-nowrap"
             title="Open separate Answer Key"
           >
             <KeyRound className="h-3.5 w-3.5" />
@@ -455,19 +508,19 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
           <button
             type="button"
             onClick={onOpenQualityChecker}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white whitespace-nowrap"
             title="Inspect paper quality"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             <span className="hidden lg:inline">Check</span>
           </button>
 
-          <label className="hidden lg:flex items-center gap-1.5 px-1.5 text-xs text-[#282828] dark:text-white/75 cursor-pointer whitespace-nowrap">
+          <label className="hidden lg:flex items-center gap-1.5 px-1.5 text-xs text-black dark:text-white/75 cursor-pointer whitespace-nowrap">
             <input
               type="checkbox"
               checked={includeAnswerKey}
               onChange={(e) => setIncludeAnswerKey(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[#080925]"
+              className="h-3.5 w-3.5 accent-black"
             />
             Key
           </label>
@@ -475,7 +528,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white whitespace-nowrap"
           >
             {saveState === 'saving' ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -493,7 +546,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             type="button"
             onClick={() => window.print()}
             aria-label="Print paper"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#080925]/15 text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/15 text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
             title="Print Paper"
           >
             <Printer className="h-3.5 w-3.5" />
@@ -503,7 +556,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             type="button"
             disabled={exporting !== null}
             onClick={() => void handleDownloadDocx()}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 disabled:opacity-50 dark:border-white/15 dark:text-white whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 disabled:opacity-50 dark:border-white/15 dark:text-white whitespace-nowrap"
           >
             <FileText className="h-3.5 w-3.5" />
             DOCX
@@ -513,7 +566,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             type="button"
             disabled={exporting !== null}
             onClick={() => void handleDownloadPdf()}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#080925] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#171B45] disabled:opacity-50 dark:bg-white dark:text-[#080925] transition-colors whitespace-nowrap"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-black px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/5 disabled:opacity-50 dark:bg-white dark:text-black transition-colors whitespace-nowrap"
           >
             {exporting === 'pdf' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             PDF
@@ -522,7 +575,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
       </div>
 
       {/* Scrollable A4 Paper Canvas */}
-      <div className="print-reset flex-1 overflow-auto bg-[#E9EBF0] p-4 sm:p-8 dark:bg-[#060718]">
+      <div className="print-reset flex-1 overflow-auto bg-white p-4 sm:p-8 dark:bg-black">
         <div
           className="mx-auto transition-transform origin-top print:!scale-100"
           style={{
@@ -536,16 +589,16 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             id="printable-exam-paper"
             dir={isRtl ? 'rtl' : 'ltr'}
             lang={isRtl ? 'ur' : 'en'}
-            className={`a4-sheet-canvas rounded-lg bg-white text-[#080925] shadow-md border border-[#080925]/15 px-6 py-8 sm:px-12 sm:py-10 space-y-6 ${
+            className={`a4-sheet-canvas rounded-lg bg-white text-black shadow-md border border-black/15 px-6 py-8 sm:px-12 sm:py-10 space-y-6 ${
               isRtl ? 'font-urdu text-right' : 'text-left'
             }`}
           >
             {/* Paper Header — Always renders semantic <h1> in both Edit & Preview */}
-            <header className="relative flex flex-col items-center text-center border-b-2 border-[#080925] pb-4">
-              <div className="w-full border-b border-[#080925]/35 pb-4 flex items-center justify-center gap-4">
+            <header className="relative flex flex-col items-center text-center border-b-2 border-black/15 pb-4">
+              <div className="w-full border-b border-black/35 pb-4 flex items-center justify-center gap-4">
                 <label
-                  className={`shrink-0 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#080925]/30 bg-[#F8F8FA] text-[#282828]/65 ${
-                    !previewMode ? 'cursor-pointer hover:border-[#080925]' : ''
+                  className={`shrink-0 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-dashed border-black/30 bg-white text-black/65 ${
+                    !previewMode ? 'cursor-pointer hover:border-black/15' : ''
                   }`}
                   title={previewMode ? 'School logo' : 'Click to upload school logo'}
                 >
@@ -577,11 +630,11 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                 <div className="flex-1 min-w-0">
                   {previewMode ? (
                     <>
-                      <h1 className="font-display text-2xl font-bold tracking-tight text-[#080925]">
+                      <h1 className="font-display text-2xl font-bold tracking-tight text-black">
                         {paper.schoolName}
                       </h1>
-                      <p className="text-xs text-[#282828]/80">{paper.schoolTagline}</p>
-                      <p className="mt-1.5 text-base font-bold text-[#080925]">
+                      <p className="text-xs text-black/80">{paper.schoolTagline}</p>
+                      <p className="mt-1.5 text-base font-bold text-black">
                         {paper.examTitle}
                       </p>
                     </>
@@ -593,21 +646,21 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                         aria-label="School name"
                         value={paper.schoolName}
                         onChange={(e) => patchPaper({ schoolName: e.target.value })}
-                        className="w-full text-center font-display text-xl sm:text-2xl font-bold text-[#080925] focus:outline-none focus:bg-[#F8F8FA] rounded px-2"
+                        className="w-full text-center font-display text-xl sm:text-2xl font-bold text-black focus:outline-none focus:bg-black/5 rounded px-2"
                       />
                       <input
                         type="text"
                         aria-label="School tagline"
                         value={paper.schoolTagline}
                         onChange={(e) => patchPaper({ schoolTagline: e.target.value })}
-                        className="w-full text-center text-xs text-[#282828]/80 focus:outline-none focus:bg-[#F8F8FA] rounded px-2"
+                        className="w-full text-center text-xs text-black/80 focus:outline-none focus:bg-black/5 rounded px-2"
                       />
                       <input
                         type="text"
                         aria-label="Exam title"
                         value={paper.examTitle}
                         onChange={(e) => patchPaper({ examTitle: e.target.value })}
-                        className="w-full text-center text-base font-bold text-[#080925] focus:outline-none focus:bg-[#F8F8FA] rounded px-2"
+                        className="w-full text-center text-base font-bold text-black focus:outline-none focus:bg-black/5 rounded px-2"
                       />
                     </div>
                   )}
@@ -617,7 +670,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             </header>
 
             {/* Metadata strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs text-[#282828] border-b border-[#080925]/20 pb-3.5 tabular-nums">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs text-black border-b border-black/20 pb-3.5 tabular-nums">
               <div>
                 <strong>{isRtl ? 'جماعت:' : 'Class:'}</strong>{' '}
                 {previewMode ? paper.className : (
@@ -625,7 +678,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                     aria-label="Class"
                     value={paper.className}
                     onChange={(e) => patchPaper({ className: e.target.value })}
-                    className="w-24 border-b border-transparent focus:border-[#080925] focus:outline-none"
+                    className="w-24 border-b border-transparent focus:border-black/15 focus:outline-none"
                   />
                 )}
               </div>
@@ -636,7 +689,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                     aria-label="Subject"
                     value={paper.subject}
                     onChange={(e) => patchPaper({ subject: e.target.value })}
-                    className="w-28 border-b border-transparent focus:border-[#080925] focus:outline-none"
+                    className="w-28 border-b border-transparent focus:border-black/15 focus:outline-none"
                   />
                 )}
               </div>
@@ -650,7 +703,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                     aria-label="Time allowed"
                     value={paper.duration}
                     onChange={(e) => patchPaper({ duration: e.target.value })}
-                    className="w-24 border-b border-transparent focus:border-[#080925] focus:outline-none"
+                    className="w-24 border-b border-transparent focus:border-black/15 focus:outline-none"
                   />
                 )}
               </div>
@@ -662,24 +715,24 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                     aria-label="Exam date"
                     value={paper.date}
                     onChange={(e) => patchPaper({ date: e.target.value })}
-                    className="border-b border-transparent focus:border-[#080925] focus:outline-none"
+                    className="border-b border-transparent focus:border-black/15 focus:outline-none"
                   />
                 )}
               </div>
-              <div className="font-bold text-[#080925]">
+              <div className="font-bold text-black">
                 {isRtl ? `کل نمبر: ${totalMarks}` : `Total Marks: ${totalMarks}`}
               </div>
             </div>
 
             {paper.includeStudentInfo && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#282828] border-b border-[#080925]/15 pb-3.5">
-                <div className="border-b border-dotted border-[#080925]/45 pb-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-black border-b border-black/15 pb-3.5">
+                <div className="border-b border-dotted border-black/45 pb-1">
                   <strong>{isRtl ? 'طالب علم کا نام:' : 'Student Name:'}</strong>
                 </div>
-                <div className="border-b border-dotted border-[#080925]/45 pb-1">
+                <div className="border-b border-dotted border-black/45 pb-1">
                   <strong>{isRtl ? 'رول نمبر:' : 'Roll No:'}</strong>
                 </div>
-                <div className="border-b border-dotted border-[#080925]/45 pb-1">
+                <div className="border-b border-dotted border-black/45 pb-1">
                   <strong>{isRtl ? 'سیکشن:' : 'Section:'}</strong>
                 </div>
               </div>
@@ -691,19 +744,19 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                 const secMarks = sec.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
                 return (
                   <section key={sec.id} className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 border-y border-[#080925]/25 bg-[#F8F8FA] px-3.5 py-2 print:bg-[#F2F2F2]">
+                    <div className="flex items-center justify-between gap-2 border-y border-black/25 bg-white px-3.5 py-2 print:bg-white">
                       {previewMode ? (
-                        <h2 className="text-sm font-bold text-[#080925]">{sec.title}</h2>
+                        <h2 className="text-sm font-bold text-black">{sec.title}</h2>
                       ) : (
                         <input
                           aria-label="Section title"
                           value={sec.title}
                           onChange={(e) => updateSection(sec.id, { title: e.target.value })}
-                          className="flex-1 bg-transparent text-sm font-bold text-[#080925] focus:outline-none"
+                          className="flex-1 bg-transparent text-sm font-bold text-black focus:outline-none"
                         />
                       )}
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono text-xs font-semibold tabular-nums text-[#080925]">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-black">
                           ({secMarks} {isRtl ? 'نمبر' : 'Marks'})
                         </span>
                         {!previewMode && (
@@ -711,7 +764,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                             type="button"
                             onClick={() => deleteSection(sec.id)}
                             aria-label="Delete section"
-                            className="no-print rounded p-1 text-[#991B1B] hover:bg-[#FEF2F2]"
+                            className="no-print rounded p-1 text-black hover:bg-black/5"
                             title="Delete section"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -722,7 +775,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
 
                     {previewMode ? (
                       sec.instructions && (
-                        <p className="text-xs italic text-[#282828]/80 px-1">{sec.instructions}</p>
+                        <p className="text-xs italic text-black/80 px-1">{sec.instructions}</p>
                       )
                     ) : (
                       <input
@@ -730,7 +783,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                         value={sec.instructions}
                         onChange={(e) => updateSection(sec.id, { instructions: e.target.value })}
                         placeholder={isRtl ? 'حصہ کی ہدایات...' : 'Section instructions...'}
-                        className="w-full px-1 text-xs italic text-[#282828]/80 focus:outline-none focus:bg-[#F8F8FA] rounded"
+                        className="w-full px-1 text-xs italic text-black/80 focus:outline-none focus:bg-black/5 rounded"
                       />
                     )}
 
@@ -755,38 +808,38 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                             onDragEnd={() => setDragItem(null)}
                             className={`group rounded-lg px-2 py-1.5 print-avoid-break ${
                               !previewMode
-                                ? 'hover:bg-[#F8F8FA] border border-transparent hover:border-[#080925]/15'
+                                ? 'hover:bg-black/5 border border-transparent hover:border-black/15'
                                 : ''
                             } ${dragItem?.secId === sec.id && dragItem.idx === idx ? 'opacity-50' : ''}`}
                           >
                             <div className="flex items-start gap-2">
                               {!previewMode && (
                                 <span
-                                  className="no-print mt-1 shrink-0 cursor-grab text-[#282828]/40 hover:text-[#080925]"
+                                  className="no-print mt-1 shrink-0 cursor-grab text-black/40 hover:text-black"
                                   title="Drag to reorder"
                                   aria-hidden="true"
                                 >
                                   <GripVertical className="h-3.5 w-3.5" />
                                 </span>
                               )}
-                              <span className="font-bold text-sm text-[#080925] shrink-0 tabular-nums pt-0.5">
+                              <span className="font-bold text-sm text-black shrink-0 tabular-nums pt-0.5">
                                 {qUrdu ? `سوال ${idx + 1}:` : `Q${idx + 1}.`}
                               </span>
                               <div className="flex-1 min-w-0 space-y-2">
                                 {previewMode ? (
-                                  <p className="text-sm text-[#080925] leading-relaxed">{q.text}</p>
+                                  <p className="text-sm text-black leading-relaxed">{q.text}</p>
                                 ) : (
                                   <textarea
                                     aria-label={`Question ${idx + 1} text`}
                                     rows={q.text.length > 90 ? 2 : 1}
                                     value={q.text}
                                     onChange={(e) => updateQuestion(sec.id, q.id, { text: e.target.value })}
-                                    className="w-full resize-none rounded bg-transparent text-sm text-[#080925] leading-relaxed focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#080925]/40 px-1"
+                                    className="w-full resize-none rounded bg-transparent text-sm text-black leading-relaxed focus:bg-white focus:outline-none focus:ring-1 focus:ring-black/40 px-1"
                                   />
                                 )}
 
                                 {q.options && (
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-[#282828]">
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-black">
                                     {q.options.map((opt, oi) => {
                                       const letter = qUrdu
                                         ? ['(الف)', '(ب)', '(ج)', '(د)'][oi] || `(${oi + 1})`
@@ -805,7 +858,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                                                 nextOpts[oi] = e.target.value;
                                                 updateQuestion(sec.id, q.id, { options: nextOpts });
                                               }}
-                                              className="w-full rounded px-1 py-0.5 text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#080925]/40"
+                                              className="w-full rounded px-1 py-0.5 text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-black/40"
                                             />
                                           )}
                                         </div>
@@ -817,7 +870,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
 
                               <div className="flex items-center gap-0.5 shrink-0 pt-0.5">
                                 {previewMode ? (
-                                  <span className="font-mono text-xs font-semibold tabular-nums text-[#080925]">
+                                  <span className="font-mono text-xs font-semibold tabular-nums text-black">
                                     [{q.marks}]
                                   </span>
                                 ) : (
@@ -831,13 +884,13 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                                         updateQuestion(sec.id, q.id, { marks: Math.max(1, Number(e.target.value) || 1) })
                                       }
                                       aria-label="Question marks"
-                                      className="w-11 rounded border border-[#080925]/20 bg-white px-1 py-0.5 text-center font-mono text-xs tabular-nums"
+                                      className="w-11 rounded border border-black/20 bg-white px-1 py-0.5 text-center font-mono text-xs tabular-nums"
                                     />
                                     <button
                                       type="button"
                                       disabled={regenLoadingId === q.id}
                                       onClick={() => void regenerateQuestion(sec.id, q)}
-                                      className="no-print flex h-7 w-7 items-center justify-center text-[#080925] hover:bg-[#080925]/10 rounded disabled:opacity-40"
+                                      className="no-print flex h-7 w-7 items-center justify-center text-black hover:bg-black/5 rounded disabled:opacity-40"
                                       title="Regenerate question with AI"
                                       aria-label="Regenerate question with AI"
                                     >
@@ -851,7 +904,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                                       type="button"
                                       onClick={() => reorderQuestion(sec.id, idx, idx - 1)}
                                       disabled={idx === 0}
-                                      className="no-print flex h-7 w-7 items-center justify-center text-[#282828]/70 hover:text-[#080925] disabled:opacity-25"
+                                      className="no-print flex h-7 w-7 items-center justify-center text-black/70 hover:text-black disabled:opacity-25"
                                       title="Move up"
                                       aria-label="Move question up"
                                     >
@@ -861,7 +914,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                                       type="button"
                                       onClick={() => reorderQuestion(sec.id, idx, idx + 1)}
                                       disabled={idx === sec.questions.length - 1}
-                                      className="no-print flex h-7 w-7 items-center justify-center text-[#282828]/70 hover:text-[#080925] disabled:opacity-25"
+                                      className="no-print flex h-7 w-7 items-center justify-center text-black/70 hover:text-black disabled:opacity-25"
                                       title="Move down"
                                       aria-label="Move question down"
                                     >
@@ -870,7 +923,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => deleteQuestion(sec.id, q.id)}
-                                      className="no-print flex h-7 w-7 items-center justify-center text-[#991B1B] hover:bg-[#FEF2F2] rounded"
+                                      className="no-print flex h-7 w-7 items-center justify-center text-black hover:bg-black/5 rounded"
                                       title="Delete question"
                                       aria-label="Delete question"
                                     >
@@ -889,7 +942,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
                       <button
                         type="button"
                         onClick={() => addQuestion(sec.id, sec.type)}
-                        className="no-print inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-dashed border-[#080925]/35 px-3 py-1 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 transition-colors"
+                        className="no-print inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-dashed border-black/35 px-3 py-1 text-xs font-medium text-black hover:bg-black/5 transition-colors"
                       >
                         <Plus className="h-3.5 w-3.5" /> Add {QUESTION_TYPE_LABELS[sec.type]} Question
                       </button>
@@ -900,14 +953,14 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
             </div>
 
             {!previewMode && (
-              <div className="no-print border-t border-dashed border-[#080925]/20 pt-4 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-[#282828]/75 mr-1">Add section:</span>
+              <div className="no-print border-t border-dashed border-black/20 pt-4 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-black/75 mr-1">Add section:</span>
                 {(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => addSection(t)}
-                    className="min-h-[34px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2.5 py-1 text-xs font-medium text-[#080925] hover:border-[#080925] transition-colors"
+                    className="min-h-[34px] rounded-lg border border-black/15 bg-white px-2.5 py-1 text-xs font-medium text-black hover:border-black/15 transition-colors"
                   >
                     + {QUESTION_TYPE_LABELS[t]}
                   </button>
@@ -917,11 +970,11 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
 
             {/* Inline answer key preview when toggled */}
             {includeAnswerKey && (
-              <section className="border-t-2 border-[#080925]/25 pt-4 space-y-2">
-                <h3 className="text-sm font-bold text-[#080925]">
+              <section className="border-t-2 border-black/25 pt-4 space-y-2">
+                <h3 className="text-sm font-bold text-black">
                   {isRtl ? 'جوابی کلید (مختصر)' : 'Answer Key (Quick Preview)'}
                 </h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#282828]">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-black">
                   {paper.sections.flatMap((sec) =>
                     sec.questions
                       .map((q, idx) =>
@@ -937,7 +990,7 @@ export const PaperEditorView: React.FC<PaperEditorViewProps> = ({
               </section>
             )}
 
-            <footer className="border-t border-[#080925]/15 pt-3 flex items-center justify-between text-[10px] text-[#282828]/70">
+            <footer className="border-t border-black/15 pt-3 flex items-center justify-between text-[10px] text-black/70">
               <span>{paper.sourceLabel || 'Prepared with Paper Buddy'}</span>
               <span className="font-semibold">Paper Buddy</span>
             </footer>

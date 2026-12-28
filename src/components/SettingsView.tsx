@@ -13,7 +13,7 @@ import {
   GraduationCap,
   Upload,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api.ts';
+import { apiFetch, setSessionToken } from '../lib/api.ts';
 import { BOARDS, CLASSES, SUBJECTS } from '../data/educationData.ts';
 import type { ModelDescriptor, SafeUser, UsageSummary, UserSettings } from '../types.ts';
 import type { ExamBoard, PaperMedium, SchoolSettings } from '../types/paper.ts';
@@ -32,7 +32,7 @@ interface SettingsViewProps {
 }
 
 const inputCls =
-  'w-full min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-2 text-sm text-[#080925] placeholder:text-[#282828]/50 focus:border-[#080925] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#080925] dark:text-white dark:placeholder:text-white/45 dark:focus:border-white';
+  'w-full min-h-[38px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-black placeholder:text-black/50 focus:border-black/15 focus:bg-white focus:outline-none dark:border-white/15 dark:bg-black dark:text-white dark:placeholder:text-white/45 dark:focus:border-white';
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   user,
@@ -118,13 +118,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     e.preventDefault();
     setSavingProfile(true);
     try {
-      const res = await apiFetch<{ user: SafeUser }>('/api/auth/profile', {
+      const res = await apiFetch<{ user: SafeUser; token?: string }>('/api/auth/profile', {
         method: 'PATCH',
         body: JSON.stringify({
           name: name.trim(),
           ...(newPassword ? { currentPassword, newPassword } : {}),
         }),
       });
+      if (res.token) setSessionToken(res.token);
       onUserUpdated(res.user);
       setCurrentPassword('');
       setNewPassword('');
@@ -178,10 +179,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="h-full overflow-y-auto px-4 py-6 sm:px-8">
       <div className="mx-auto max-w-4xl space-y-6 pb-8">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#080925] dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-black dark:text-white">
             Settings
           </h1>
-          <p className="mt-1 text-sm text-[#282828]/75 dark:text-white/65">
+          <p className="mt-1 text-sm text-black/75 dark:text-white/65">
             Manage school header defaults, appearance, chat model preferences, profile security, and privacy controls.
           </p>
         </div>
@@ -189,11 +190,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* School Defaults */}
         <form
           onSubmit={handleSaveSchoolDefaults}
-          className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-4"
+          className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-4"
         >
           <div className="flex items-center gap-2">
-            <GraduationCap className="h-4 w-4 text-[#080925] dark:text-white" />
-            <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+            <GraduationCap className="h-4 w-4 text-black dark:text-white" />
+            <h2 className="font-display text-base font-semibold text-black dark:text-white">
               Teacher &amp; School Paper Defaults
             </h2>
           </div>
@@ -201,7 +202,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex flex-col sm:flex-row gap-4 items-start">
             <div className="shrink-0 space-y-1.5">
               <label
-                className="flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#080925]/30 bg-[#F8F8FA] text-[#282828]/70 hover:border-[#080925] dark:border-white/25 dark:bg-[#080925] dark:text-white/65"
+                className="flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-black/30 bg-white text-black/70 hover:border-black/15 dark:border-white/25 dark:bg-black dark:text-white/65"
                 title="Upload school logo"
               >
                 {schoolDraft.schoolLogoDataUrl ? (
@@ -230,7 +231,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSchoolDraft({ ...schoolDraft, schoolLogoDataUrl: '' })}
-                  className="block w-full text-center text-[11px] font-medium text-[#991B1B] hover:underline dark:text-[#FCA5A5]"
+                  className="block w-full text-center text-[11px] font-medium text-black hover:underline dark:text-white"
                 >
                   Remove
                 </button>
@@ -239,7 +240,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="school-teacher-name" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1">
+                <label htmlFor="school-teacher-name" className="block text-xs font-semibold text-black dark:text-white/90 mb-1">
                   Teacher Name
                 </label>
                 <input
@@ -251,7 +252,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="school-name" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1">
+                <label htmlFor="school-name" className="block text-xs font-semibold text-black dark:text-white/90 mb-1">
                   School Name
                 </label>
                 <input
@@ -263,7 +264,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="school-tagline" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1">
+                <label htmlFor="school-tagline" className="block text-xs font-semibold text-black dark:text-white/90 mb-1">
                   School Header Tagline
                 </label>
                 <input
@@ -279,7 +280,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
             <div>
-              <label htmlFor="school-default-class" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1">
+              <label htmlFor="school-default-class" className="block text-xs font-semibold text-black dark:text-white/90 mb-1">
                 Default Class
               </label>
               <select
@@ -294,7 +295,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
             <div>
-              <label htmlFor="school-default-board" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1">
+              <label htmlFor="school-default-board" className="block text-xs font-semibold text-black dark:text-white/90 mb-1">
                 Default Board
               </label>
               <select
@@ -309,7 +310,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
             <div>
-              <label htmlFor="school-default-subject" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1">
+              <label htmlFor="school-default-subject" className="block text-xs font-semibold text-black dark:text-white/90 mb-1">
                 Default Subject
               </label>
               <select
@@ -324,7 +325,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
             <div>
-              <label htmlFor="school-default-medium" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1">
+              <label htmlFor="school-default-medium" className="block text-xs font-semibold text-black dark:text-white/90 mb-1">
                 Paper Language
               </label>
               <select
@@ -340,18 +341,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="flex items-center gap-2 text-xs font-medium text-[#080925] dark:text-white cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-medium text-black dark:text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={schoolDraft.includeStudentInfo}
                 onChange={(e) => setSchoolDraft({ ...schoolDraft, includeStudentInfo: e.target.checked })}
-                className="h-4 w-4 accent-[#080925]"
+                className="h-4 w-4 accent-black"
               />
               Include Student Name / Roll No / Section strip by default
             </label>
             <button
               type="submit"
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
             >
               <Save className="h-3.5 w-3.5" /> Save School Defaults
             </button>
@@ -359,10 +360,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </form>
 
         {/* Appearance */}
-        <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-4">
+        <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-4">
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-[#080925] dark:text-white" />
-            <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+            <Sliders className="h-4 w-4 text-black dark:text-white" />
+            <h2 className="font-display text-base font-semibold text-black dark:text-white">
               Appearance &amp; Reading
             </h2>
           </div>
@@ -379,8 +380,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onClick={() => void saveSettings({ theme: t.id })}
                 className={`min-h-[42px] flex items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-medium transition-colors ${
                   draft.theme === t.id
-                    ? 'border-[#080925] bg-[#080925] text-white dark:border-white dark:bg-white dark:text-[#080925]'
-                    : 'border-[#080925]/15 text-[#282828] hover:border-[#080925]/40 dark:border-white/15 dark:text-white/80'
+                    ? 'border-black/15 bg-black text-white dark:border-white dark:bg-white dark:text-black'
+                    : 'border-black/15 text-black hover:border-black/40 dark:border-white/15 dark:text-white/80'
                 }`}
               >
                 {t.icon}
@@ -391,7 +392,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="pref-lang">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="pref-lang">
                 Preferred language
               </label>
               <select
@@ -408,7 +409,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="pref-font">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="pref-font">
                 Chat text size
               </label>
               <select
@@ -428,14 +429,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </section>
 
         {/* AI Model & Chat Preferences */}
-        <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-4">
-          <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+        <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-4">
+          <h2 className="font-display text-base font-semibold text-black dark:text-white">
             AI Model &amp; Chat Preferences
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="pref-model">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="pref-model">
                 Default Gemini model
               </label>
               <select
@@ -452,7 +453,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="pref-think">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="pref-think">
                 Reasoning depth
               </label>
               <select
@@ -472,7 +473,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="pref-system">
+            <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="pref-system">
               Custom instructions (optional)
             </label>
             <textarea
@@ -482,26 +483,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               value={draft.systemPrompt}
               onChange={(e) => setDraft({ ...draft, systemPrompt: e.target.value })}
               placeholder="e.g. Prefer Punjab Textbook Board terminology and concise marking points."
-              className="w-full rounded-lg border border-[#080925]/15 bg-[#F8F8FA] p-3 text-sm text-[#080925] placeholder:text-[#282828]/50 focus:border-[#080925] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#080925] dark:text-white dark:placeholder:text-white/45"
+              className="w-full rounded-lg border border-black/15 bg-white p-3 text-sm text-black placeholder:text-black/50 focus:border-black/15 focus:bg-white focus:outline-none dark:border-white/15 dark:bg-black dark:text-white dark:placeholder:text-white/45"
             />
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 pt-1">
-            <label className="flex items-center gap-2.5 text-sm text-[#080925] dark:text-white cursor-pointer">
+            <label className="flex items-center gap-2.5 text-sm text-black dark:text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={draft.autoTitle}
                 onChange={(e) => setDraft({ ...draft, autoTitle: e.target.checked })}
-                className="h-4 w-4 accent-[#080925]"
+                className="h-4 w-4 accent-black"
               />
               Auto-generate chat titles
             </label>
-            <label className="flex items-center gap-2.5 text-sm text-[#080925] dark:text-white cursor-pointer">
+            <label className="flex items-center gap-2.5 text-sm text-black dark:text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={draft.sendOnEnter}
                 onChange={(e) => setDraft({ ...draft, sendOnEnter: e.target.checked })}
-                className="h-4 w-4 accent-[#080925]"
+                className="h-4 w-4 accent-black"
               />
               Press Enter to send
             </label>
@@ -520,7 +521,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   sendOnEnter: draft.sendOnEnter,
                 })
               }
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#080925] px-5 py-2 text-sm font-semibold text-white hover:bg-[#171B45] disabled:opacity-50 dark:bg-white dark:text-[#080925] transition-colors"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-black px-5 py-2 text-sm font-semibold text-white hover:bg-black/5 disabled:opacity-50 dark:bg-white dark:text-black transition-colors"
             >
               <Save className="h-4 w-4" />
               {saving ? 'Saving...' : 'Save Preferences'}
@@ -531,18 +532,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Profile & Security */}
         <form
           onSubmit={saveProfile}
-          className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-4"
+          className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-4"
         >
           <div className="flex items-center gap-2">
-            <UserIcon className="h-4 w-4 text-[#080925] dark:text-white" />
-            <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+            <UserIcon className="h-4 w-4 text-black dark:text-white" />
+            <h2 className="font-display text-base font-semibold text-black dark:text-white">
               Profile &amp; Security
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="prof-name">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="prof-name">
                 Display name
               </label>
               <input
@@ -556,7 +557,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="prof-email">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="prof-email">
                 Email
               </label>
               <input
@@ -564,14 +565,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="email"
                 value={user.email}
                 disabled
-                className="w-full min-h-[38px] rounded-lg border border-[#080925]/10 bg-[#F8F8FA] px-3 py-2 text-sm text-[#282828]/65 dark:border-white/10 dark:bg-[#080925]/50 dark:text-white/55"
+                className="w-full min-h-[38px] rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-black/65 dark:border-white/10 dark:bg-black/50 dark:text-white/55"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="prof-cur-pw">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="prof-cur-pw">
                 Current password (to change password)
               </label>
               <input
@@ -584,7 +585,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="prof-new-pw">
+              <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="prof-new-pw">
                 New password
               </label>
               <input
@@ -602,7 +603,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="submit"
             disabled={savingProfile}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#080925]/18 bg-white px-5 py-2 text-sm font-medium text-[#080925] hover:bg-[#F8F8FA] dark:border-white/18 dark:bg-transparent dark:text-white dark:hover:bg-white/10 transition-colors"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-black/18 bg-white px-5 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/18 dark:bg-transparent dark:text-white dark:hover:bg-white/10 transition-colors"
           >
             {savingProfile ? 'Updating...' : 'Update Profile'}
           </button>
@@ -610,35 +611,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Usage Summary */}
         {usage && (
-          <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-4">
+          <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-4">
             <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-[#080925] dark:text-white" />
-              <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+              <BarChart3 className="h-4 w-4 text-black dark:text-white" />
+              <h2 className="font-display text-base font-semibold text-black dark:text-white">
                 Usage overview
               </h2>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:divide-x divide-[#080925]/10 dark:divide-white/10">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:divide-x divide-black/10 dark:divide-white/10">
               <div>
-                <p className="text-xs text-[#282828]/65 dark:text-white/55">Total tokens</p>
-                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#080925] dark:text-white">
+                <p className="text-xs text-black/65 dark:text-white/55">Total tokens</p>
+                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-black dark:text-white">
                   {usage.totalTokens.toLocaleString()}
                 </p>
               </div>
               <div className="sm:pl-4">
-                <p className="text-xs text-[#282828]/65 dark:text-white/55">Conversations</p>
-                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#080925] dark:text-white">
+                <p className="text-xs text-black/65 dark:text-white/55">Conversations</p>
+                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-black dark:text-white">
                   {usage.conversations}
                 </p>
               </div>
               <div className="sm:pl-4">
-                <p className="text-xs text-[#282828]/65 dark:text-white/55">Documents</p>
-                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#080925] dark:text-white">
+                <p className="text-xs text-black/65 dark:text-white/55">Documents</p>
+                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-black dark:text-white">
                   {usage.filesStored}
                 </p>
               </div>
               <div className="sm:pl-4">
-                <p className="text-xs text-[#282828]/65 dark:text-white/55">Diagrams created</p>
-                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#080925] dark:text-white">
+                <p className="text-xs text-black/65 dark:text-white/55">Diagrams created</p>
+                <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-black dark:text-white">
                   {usage.imagesStored}
                 </p>
               </div>
@@ -647,10 +648,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
 
         {/* Data & Privacy */}
-        <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-4">
+        <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-4">
           <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-[#080925] dark:text-white" />
-            <h2 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+            <Shield className="h-4 w-4 text-black dark:text-white" />
+            <h2 className="font-display text-base font-semibold text-black dark:text-white">
               Data &amp; Privacy
             </h2>
           </div>
@@ -659,7 +660,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={() => void handleExport()}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#080925]/18 px-4 py-2 text-sm font-medium text-[#080925] hover:bg-[#F8F8FA] dark:border-white/18 dark:text-white dark:hover:bg-white/10"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-black/18 px-4 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/18 dark:text-white dark:hover:bg-white/10"
             >
               <Download className="h-4 w-4" />
               Export My Data (JSON)
@@ -669,7 +670,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#080925]/25 px-4 py-2 text-sm font-medium text-[#282828] hover:bg-[#080925]/6 dark:border-white/25 dark:text-white/85 dark:hover:bg-white/10"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-black/25 px-4 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/25 dark:text-white/85 dark:hover:bg-white/10"
               >
                 <Trash2 className="h-4 w-4" />
                 Clear All Conversations
@@ -679,14 +680,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleClearAll()}
-                  className="min-h-[40px] rounded-lg bg-[#080925] px-4 py-2 text-sm font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                  className="min-h-[40px] rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
                 >
                   Confirm Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
-                  className="min-h-[40px] rounded-lg px-3 py-2 text-sm text-[#282828]/80 dark:text-white/75"
+                  className="min-h-[40px] rounded-lg px-3 py-2 text-sm text-black/80 dark:text-white/75"
                 >
                   Cancel
                 </button>
@@ -697,7 +698,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#991B1B]/35 px-4 py-2 text-sm font-medium text-[#991B1B] hover:bg-[#FEF2F2] dark:border-[#FCA5A5]/35 dark:text-[#FCA5A5] dark:hover:bg-[#991B1B]/20"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-black/35 px-4 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/35 dark:text-white dark:hover:bg-white/10"
               >
                 Delete Account
               </button>
@@ -706,14 +707,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleDeleteAccount()}
-                  className="min-h-[40px] rounded-lg bg-[#991B1B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#7F1D1D]"
+                  className="min-h-[40px] rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-black/5"
                 >
                   Permanently Delete
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="min-h-[40px] rounded-lg px-3 py-2 text-sm text-[#282828]/80 dark:text-white/75"
+                  className="min-h-[40px] rounded-lg px-3 py-2 text-sm text-black/80 dark:text-white/75"
                 >
                   Cancel
                 </button>

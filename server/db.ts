@@ -161,6 +161,43 @@ export const db = {
     return user;
   },
 
+  async createSession(session: SessionRecord): Promise<void> {
+    loadDb().sessions.push(session);
+    await persistDb();
+  },
+
+  hasActiveSession(sessionId: string, userId: string): boolean {
+    const now = Date.now();
+    return loadDb().sessions.some(
+      (session) =>
+        session.id === sessionId &&
+        session.userId === userId &&
+        !session.revokedAt &&
+        Date.parse(session.expiresAt) > now,
+    );
+  },
+
+  async revokeSession(sessionId: string, userId: string): Promise<void> {
+    const session = loadDb().sessions.find(
+      (entry) => entry.id === sessionId && entry.userId === userId && !entry.revokedAt,
+    );
+    if (!session) return;
+    session.revokedAt = new Date().toISOString();
+    await persistDb();
+  },
+
+  async revokeAllSessions(userId: string): Promise<void> {
+    const now = new Date().toISOString();
+    let changed = false;
+    for (const session of loadDb().sessions) {
+      if (session.userId === userId && !session.revokedAt) {
+        session.revokedAt = now;
+        changed = true;
+      }
+    }
+    if (changed) await persistDb();
+  },
+
   async deleteUserAndData(userId: string): Promise<void> {
     const data = loadDb();
     // Clean up uploaded files and generated images on disk

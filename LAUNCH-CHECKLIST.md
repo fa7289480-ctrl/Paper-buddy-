@@ -9,7 +9,9 @@ Complete each gate **in order**. Do not proceed to production cutover until all 
 
 ## Gate 2 — Cloudflare Staging Setup & Live Tests (`--env staging`)
 - [ ] Provision `paperbuddy-db-staging`, `paperbuddy-storage-staging`, and Workers AI binding.
-- [ ] Populate `[env.staging]` in `cloudflare/wrangler.toml` (`database_id`, `bucket_name`, `ALLOWED_ORIGINS`, `ADMIN_EMAILS`, `EMAIL_FROM`).
+- [ ] Populate `[env.staging]` in `cloudflare/wrangler.toml` (`database_id`, `bucket_name`, `ALLOWED_ORIGINS`, `EMAIL_FROM`).
+- [ ] Move saved papers, question-bank items, school settings, and activity history from browser-global `localStorage` to account-scoped D1 APIs; test legacy-data migration and account switching.
+- [ ] Configure Google OAuth or remove/disable the sign-in option; the current button only reports that Google sign-in is not set up.
 - [ ] Run `npx wrangler secret put RESEND_API_KEY --env staging --config cloudflare/wrangler.toml`.
 - [ ] Run `npx tsx cloudflare/scripts/check-config.ts --env staging` → **0 FAIL**.
 - [ ] Apply `0001_initial.sql` + `0002_seed_public_kb.sql` and upload Urdu fonts to staging R2.
@@ -18,7 +20,7 @@ Complete each gate **in order**. Do not proceed to production cutover until all 
   - [ ] `GET /api/health` → `200`, `workersAiConfigured: true`.
   - [ ] Signup / login / logout (`401` after revoke) / `logout-all` / single-use password reset email via Resend.
   - [ ] Cross-user isolation (`404` on other user's conversations, files, images, papers).
-  - [ ] Non-admin gets `403` on KB mutations (`ADMIN_EMAILS`).
+  - [ ] Non-admin gets `403` on KB mutations; admin permissions are granted only through explicit operator-controlled D1 role provisioning.
   - [ ] Workers AI chat streaming (`glm-4.7-flash`), attachment reload on `regenerate`/`edit`, and paper generation Urdu quality check.
   - [ ] Image Studio (`flux-1-schnell`) → R2 save/read/delete.
   - [ ] **Live `workerd` `harfbuzz.wasm` PDF test**: export 2-page, 10-page, and 20-page bilingual English/Urdu PDFs (with PNG logo) and verify CPU time & visual layout.

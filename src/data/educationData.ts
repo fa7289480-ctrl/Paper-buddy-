@@ -191,6 +191,7 @@ export const BOOK_CATALOG: BookEntry[] = [
     board: 'Other',
     medium: 'English',
     publisherNote: 'Original planning outline; confirm topics against your current official syllabus.',
+    coverClassName: 'bg-black',
     coverGradient: 'from-emerald-600 to-green-800',
     totalPages: 120,
     chapters: [
@@ -208,6 +209,7 @@ export const BOOK_CATALOG: BookEntry[] = [
     board: 'Other',
     medium: 'English',
     publisherNote: 'Original planning outline; confirm topics against your current official syllabus.',
+    coverClassName: 'bg-black',
     coverGradient: 'from-teal-600 to-emerald-800',
     totalPages: 110,
     chapters: [
@@ -225,6 +227,7 @@ export const BOOK_CATALOG: BookEntry[] = [
     board: 'Other',
     medium: 'English',
     publisherNote: 'Original planning outline; confirm topics against your current official syllabus.',
+    coverClassName: 'bg-black',
     coverGradient: 'from-lime-600 to-green-800',
     totalPages: 115,
     chapters: [

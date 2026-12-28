@@ -50,6 +50,8 @@ import {
   slugBookIdWorker,
 } from './kb.ts';
 import { renderPaperPdfWorker, type UrduFontAssets, type WorkerPdfPayload } from './pdf.ts';
+import { MalwareScanError, requireCleanUpload } from '../../shared/malwareScan.ts';
+import { createEntityTag, ifNoneMatchMatches } from '../../shared/etag.ts';
 
 type Variables = {
   user: SafeUser;
@@ -126,8 +128,40 @@ app.use('*', async (c, next) => {
   c.header('X-Frame-Options', 'DENY');
   if (isAllowedOrigin && origin) {
     c.header('Access-Control-Allow-Origin', origin);
-    c.header('Vary', 'Origin');
+    const vary = (c.res.headers.get('Vary') || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!vary.some((value) => value.toLowerCase() === 'origin')) vary.push('Origin');
+    c.header('Vary', vary.join(', '));
   }
+});
+
+app.use('*', async (c, next) => {
+  if (c.req.method !== 'GET' || !new URL(c.req.url).pathname.startsWith('/api/kb/')) return next();
+  await next();
+
+  const response = c.res;
+  if (response.status !== 200 || !response.headers.get('content-type')?.includes('application/json')) {
+    return response;
+  }
+
+  const etag = await createEntityTag(await response.clone().text());
+  const headers = new Headers(response.headers);
+  headers.set('ETag', etag);
+  headers.set('Cache-Control', 'private, no-cache');
+  headers.set('Vary', 'Authorization, Origin');
+
+  if (ifNoneMatchMatches(c.req.header('if-none-match'), etag)) {
+    c.res = new Response(null, { status: 304, headers });
+    return c.res;
+  }
+  c.res = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+  return c.res;
 });
 
 // Helper mappers
@@ -316,6 +350,7 @@ async function requireAuthUser(c: Context<{ Bindings: Env; Variables: Variables 
 
 function isKbAdmin(c: Context<{ Bindings: Env; Variables: Variables }>): boolean {
   const user = c.get('user');
+  return user?.role === 'admin';
   if (!user) return false;
   if (user.role === 'admin') return true;
   const allowRaw = c.env.ADMIN_EMAILS?.trim();
@@ -444,13 +479,7 @@ app.post('/api/auth/signup', async (c) => {
   const now = new Date().toISOString();
   const userId = newId('usr');
   const passwordHash = hashPassword(password);
-  const adminEmails = new Set(
-    (c.env.ADMIN_EMAILS || '')
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
-  );
-  const role: 'user' | 'admin' = adminEmails.has(email) ? 'admin' : 'user';
+  const role: 'user' | 'admin' = 'user';
 
   await c.env.DB.batch([
     c.env.DB.prepare(
@@ -1000,6 +1029,29 @@ app.post('/api/files/upload', async (c) => {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!verifyMagicBytes(bytes, cls.kind, cls.normalizedMime)) {
     return c.json({ error: 'Uploaded file content does not match its extension/signature.' }, 400);
+  }
+  try {
+    await requireCleanUpload(
+      c.env.MALWARE_SCANNER
+        ? ({ bytes: scanBytes, headers, signal }) => {
+            const body = new Uint8Array(scanBytes.byteLength);
+            body.set(scanBytes);
+            return c.env.MALWARE_SCANNER!.fetch(
+              new Request('https://malware-scanner.internal/v1/scan', {
+                method: 'POST',
+                headers,
+                body: body.buffer,
+                signal,
+              }),
+            );
+          }
+        : undefined,
+      c.env.MALWARE_SCANNER_TOKEN,
+      { bytes, filename: safeName, mimeType: cls.normalizedMime },
+    );
+  } catch (scanErr) {
+    if (scanErr instanceof MalwareScanError) return c.json({ error: scanErr.message }, scanErr.status);
+    throw scanErr;
   }
 
   const extraction = extractDocumentText(bytes, cls.kind);
@@ -1779,6 +1831,48 @@ app.post('/api/papers', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : newId('ppr');
   const now = new Date().toISOString();
+  const existing = await c.env.DB.prepare(`SELECT user_id, created_at FROM saved_papers WHERE id = ?`)
+    .bind(id)
+    .first<{ user_id: string; created_at: string }>();
+  if (existing && existing.user_id !== userId) {
+    return c.json({ error: 'A paper with this ID belongs to another account.' }, 409);
+  }
+  if (existing) {
+    await c.env.DB.prepare(
+      `UPDATE saved_papers SET title = ?, class_name = ?, subject = ?, board = ?, medium = ?, payload_json = ?, updated_at = ?
+       WHERE id = ? AND user_id = ?`,
+    )
+      .bind(
+        String(body.title || 'Untitled Paper').slice(0, 180),
+        String(body.className || 'Class 9').slice(0, 40),
+        String(body.subject || 'General').slice(0, 60),
+        String(body.board || 'Punjab').slice(0, 40),
+        String(body.medium || 'English').slice(0, 20),
+        JSON.stringify(body),
+        now,
+        id,
+        userId,
+      )
+      .run();
+  } else {
+    await c.env.DB.prepare(
+      `INSERT INTO saved_papers (id, user_id, title, class_name, subject, board, medium, payload_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        id,
+        userId,
+        String(body.title || 'Untitled Paper').slice(0, 180),
+        String(body.className || 'Class 9').slice(0, 40),
+        String(body.subject || 'General').slice(0, 60),
+        String(body.board || 'Punjab').slice(0, 40),
+        String(body.medium || 'English').slice(0, 20),
+        JSON.stringify(body),
+        now,
+        now,
+      )
+      .run();
+  }
   const saved = await c.env.DB.prepare(
     `INSERT INTO saved_papers (id, user_id, title, class_name, subject, board, medium, payload_json, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM saved_papers WHERE id = ? AND user_id = ?), ?), ?)
@@ -1837,6 +1931,48 @@ app.post('/api/question-bank', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : newId('qbi');
   const now = new Date().toISOString();
+  const existing = await c.env.DB.prepare(`SELECT user_id FROM question_bank_items WHERE id = ?`)
+    .bind(id)
+    .first<{ user_id: string }>();
+  if (existing && existing.user_id !== userId) {
+    return c.json({ error: 'A question-bank item with this ID belongs to another account.' }, 409);
+  }
+  if (existing) {
+    await c.env.DB.prepare(
+      `UPDATE question_bank_items SET class_name = ?, subject = ?, board = ?, type = ?, difficulty = ?, payload_json = ?, updated_at = ?
+       WHERE id = ? AND user_id = ?`,
+    )
+      .bind(
+        String(body.className || 'Class 9'),
+        String(body.subject || 'General'),
+        String(body.board || 'Punjab'),
+        String(body.type || 'short'),
+        String(body.difficulty || 'Medium'),
+        JSON.stringify({ ...body, id }),
+        now,
+        id,
+        userId,
+      )
+      .run();
+  } else {
+    await c.env.DB.prepare(
+      `INSERT INTO question_bank_items (id, user_id, class_name, subject, board, type, difficulty, payload_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        id,
+        userId,
+        String(body.className || 'Class 9'),
+        String(body.subject || 'General'),
+        String(body.board || 'Punjab'),
+        String(body.type || 'short'),
+        String(body.difficulty || 'Medium'),
+        JSON.stringify({ ...body, id }),
+        now,
+        now,
+      )
+      .run();
+  }
   const saved = await c.env.DB.prepare(
     `INSERT INTO question_bank_items (id, user_id, class_name, subject, board, type, difficulty, payload_json, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM question_bank_items WHERE id = ? AND user_id = ?), ?), ?)
@@ -2148,6 +2284,29 @@ app.post('/api/kb/books/upload-pdf', async (c) => {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!verifyMagicBytes(bytes, 'pdf', 'application/pdf')) {
     return c.json({ error: 'Uploaded file is not a valid PDF document.' }, 400);
+  }
+  try {
+    await requireCleanUpload(
+      c.env.MALWARE_SCANNER
+        ? ({ bytes: scanBytes, headers, signal }) => {
+            const body = new Uint8Array(scanBytes.byteLength);
+            body.set(scanBytes);
+            return c.env.MALWARE_SCANNER!.fetch(
+              new Request('https://malware-scanner.internal/v1/scan', {
+                method: 'POST',
+                headers,
+                body: body.buffer,
+                signal,
+              }),
+            );
+          }
+        : undefined,
+      c.env.MALWARE_SCANNER_TOKEN,
+      { bytes, filename: sanitizeFilename(file.name), mimeType: 'application/pdf' },
+    );
+  } catch (scanErr) {
+    if (scanErr instanceof MalwareScanError) return c.json({ error: scanErr.message }, scanErr.status);
+    throw scanErr;
   }
 
   const title = String(form?.get('title') || file.name).trim();

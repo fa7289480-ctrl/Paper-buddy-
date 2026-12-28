@@ -29,13 +29,13 @@ export const SharedView: React.FC<{ token: string; onBackToApp: () => void }> = 
   }, [token]);
 
   return (
-    <div className="min-h-screen bg-[#F8F8FA] text-[#080925] dark:bg-[#080925] dark:text-white flex flex-col">
-      <header className="border-b border-[#080925]/10 bg-white dark:border-white/10 dark:bg-[#0C0F2A] px-6 py-3.5 flex items-center justify-between">
+    <div className="min-h-screen bg-white text-black dark:bg-black dark:text-white flex flex-col">
+      <header className="border-b border-black/10 bg-white dark:border-white/10 dark:bg-black px-6 py-3.5 flex items-center justify-between">
         <BrandLogo variant="wordmark" size={28} />
         <button
           type="button"
           onClick={onBackToApp}
-          className="min-h-[36px] rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+          className="min-h-[36px] rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
         >
           Open Paper Buddy
         </button>
@@ -43,16 +43,16 @@ export const SharedView: React.FC<{ token: string; onBackToApp: () => void }> = 
 
       <main className="mx-auto w-full max-w-[820px] flex-1 px-4 py-8 space-y-6">
         {error ? (
-          <div className="rounded-xl border border-[#991B1B]/25 bg-[#FEF2F2] p-6 text-center text-sm text-[#991B1B] dark:border-[#FCA5A5]/30 dark:bg-[#991B1B]/20 dark:text-[#FECACA]">
+          <div className="rounded-xl border border-black/25 bg-white p-6 text-center text-sm text-black dark:border-white/30 dark:bg-white/10 dark:text-white">
             {error}
           </div>
         ) : !data ? (
-          <p className="text-center text-sm text-[#282828]/70 dark:text-white/65">Loading shared conversation...</p>
+          <p className="text-center text-sm text-black/70 dark:text-white/65">Loading shared conversation...</p>
         ) : (
           <>
-            <div className="border-b border-[#080925]/10 pb-4 dark:border-white/10">
-              <h1 className="font-display text-2xl font-bold text-[#080925] dark:text-white">{data.title}</h1>
-              <p className="mt-1 text-xs text-[#282828]/65 dark:text-white/55">
+            <div className="border-b border-black/10 pb-4 dark:border-white/10">
+              <h1 className="font-display text-2xl font-bold text-black dark:text-white">{data.title}</h1>
+              <p className="mt-1 text-xs text-black/65 dark:text-white/55">
                 Shared read-only snapshot · {data.model}
               </p>
             </div>
@@ -64,13 +64,13 @@ export const SharedView: React.FC<{ token: string; onBackToApp: () => void }> = 
                     <div
                       dir={isUrdu ? 'rtl' : 'ltr'}
                       lang={isUrdu ? 'ur' : 'en'}
-                      className={`max-w-[85%] rounded-xl bg-[#080925] px-4 py-3 text-sm text-white dark:bg-white dark:text-[#080925] ${
+                      className={`max-w-[85%] rounded-xl bg-black px-4 py-3 text-sm text-white dark:bg-white dark:text-black ${
                         isUrdu ? 'font-urdu text-right' : ''
                       }`}
                     >
                       <p className="whitespace-pre-wrap">{m.content}</p>
                     </div>
-                    <span className="mt-1 text-[11px] text-[#282828]/55 dark:text-white/45 tabular-nums">
+                    <span className="mt-1 text-[11px] text-black/55 dark:text-white/45 tabular-nums">
                       {formatTime(m.createdAt)}
                     </span>
                   </div>
@@ -79,7 +79,7 @@ export const SharedView: React.FC<{ token: string; onBackToApp: () => void }> = 
                     <BrandLogo variant="avatar" size={32} />
                     <div className="min-w-0 flex-1">
                       <MarkdownRenderer content={m.content} />
-                      <span className="mt-1 block text-[11px] text-[#282828]/55 dark:text-white/45 tabular-nums">
+                      <span className="mt-1 block text-[11px] text-black/55 dark:text-white/45 tabular-nums">
                         {formatTime(m.createdAt)}
                       </span>
                     </div>
@@ -91,7 +91,7 @@ export const SharedView: React.FC<{ token: string; onBackToApp: () => void }> = 
         )}
       </main>
 
-      <footer className="border-t border-[#080925]/10 py-5 text-center text-xs text-[#282828]/60 dark:border-white/10 dark:text-white/50">
+      <footer className="border-t border-black/10 py-5 text-center text-xs text-black/60 dark:border-white/10 dark:text-white/50">
         Paper Buddy · Shared conversation
       </footer>
     </div>

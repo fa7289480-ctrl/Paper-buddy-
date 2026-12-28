@@ -307,7 +307,7 @@ html, body {
   margin: 0;
   padding: 0;
   background: #ffffff;
-  color: #080925;
+  color: #000000;
   font-family: 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   font-size: 10pt;
   line-height: 1.5;
@@ -332,7 +332,7 @@ html, body {
   break-before: page;
 }
 .paper-header {
-  border-bottom: 2px solid #080925;
+  border-bottom: 2px solid #000000;
   padding-bottom: 3mm;
   margin-bottom: 3.5mm;
   position: relative;
@@ -340,7 +340,7 @@ html, body {
 .paper-header::after {
   content: '';
   display: block;
-  border-bottom: 0.75pt solid #080925;
+  border-bottom: 0.75pt solid #000000;
   margin-top: 1.2mm;
 }
 .header-row {
@@ -367,7 +367,7 @@ h1 {
   margin: 0;
   font-size: 15.5pt;
   font-weight: 700;
-  color: #080925;
+  color: #000000;
 }
 .urdu-heading {
   font-size: 16pt;
@@ -380,26 +380,26 @@ h1 {
 .tagline {
   margin: 1mm 0 0;
   font-size: 8.8pt;
-  color: #282828;
+  color: #000000;
 }
 .exam-title {
   margin: 1.5mm 0 0;
   font-size: 11.2pt;
   font-weight: 700;
-  color: #080925;
+  color: #000000;
 }
 .meta-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1.8mm 4mm;
   font-size: 8.8pt;
-  color: #111327;
+  color: #000000;
   padding-bottom: 2.5mm;
-  border-bottom: 0.75pt solid #CBD0D8;
+  border-bottom: 0.75pt solid #000000;
   margin-bottom: 2.5mm;
 }
 .total-marks {
-  color: #080925;
+  color: #000000;
   font-weight: 700;
 }
 .student-row {
@@ -411,7 +411,7 @@ h1 {
   padding-bottom: 2mm;
 }
 .write-line {
-  border-bottom: 0.75pt dotted #555966;
+  border-bottom: 0.75pt dotted #000000;
   padding-bottom: 1.2mm;
 }
 .exam-section {
@@ -421,9 +421,9 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #F2F3F5;
-  border-top: 0.75pt solid #080925;
-  border-bottom: 0.75pt solid #CBD0D8;
+  background: #FFFFFF;
+  border-top: 0.75pt solid #000000;
+  border-bottom: 0.75pt solid #000000;
   padding: 1.4mm 3mm;
   margin-bottom: 1.8mm;
   break-after: avoid;
@@ -432,20 +432,20 @@ h1 {
 .section-title {
   font-weight: 700;
   font-size: 9.8pt;
-  color: #080925;
+  color: #000000;
 }
 .section-marks {
   font-family: ui-monospace, Menlo, monospace;
   font-size: 8.6pt;
   font-weight: 700;
-  color: #080925;
+  color: #000000;
   white-space: nowrap;
 }
 .section-instr {
   margin: 0 0 2mm;
   font-size: 8.4pt;
   font-style: italic;
-  color: #3A3E4C;
+  color: #000000;
 }
 .rtl-sheet .section-instr {
   font-style: normal;
@@ -454,7 +454,7 @@ h1 {
   break-inside: avoid;
   page-break-inside: avoid;
   padding: 1.5mm 0;
-  border-bottom: 0.4pt solid #EAECEF;
+  border-bottom: 0.4pt solid #000000;
 }
 .q-row {
   display: flex;
@@ -463,20 +463,20 @@ h1 {
 }
 .q-num {
   font-weight: 700;
-  color: #080925;
+  color: #000000;
   white-space: nowrap;
   flex-shrink: 0;
 }
 .q-body {
   flex: 1;
   min-width: 0;
-  color: #111327;
+  color: #000000;
 }
 .q-marks {
   font-family: ui-monospace, Menlo, monospace;
   font-size: 8.6pt;
   font-weight: 700;
-  color: #080925;
+  color: #000000;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -486,7 +486,7 @@ h1 {
   gap: 1mm 6mm;
   margin-top: 1.2mm;
   font-size: 9pt;
-  color: #282828;
+  color: #000000;
 }
 .opt {
   display: flex;
@@ -500,28 +500,28 @@ h1 {
 .key-ans {
   margin: 1mm 0 0;
   font-size: 9pt;
-  color: #080925;
+  color: #000000;
 }
 .key-note {
   margin: 0.8mm 0 0;
   font-size: 8.6pt;
-  color: #282828;
+  color: #000000;
 }
 .key-points {
   margin: 1mm 0 0;
   padding-inline-start: 5mm;
   font-size: 8.4pt;
-  color: #3A3E4C;
+  color: #000000;
 }
 .key-empty {
   margin: 0.8mm 0 0;
   font-size: 8.2pt;
-  color: #6B7280;
+  color: #000000;
 }
 .source-note {
   margin-top: 5mm;
   font-size: 7.8pt;
-  color: #555966;
+  color: #000000;
   text-align: center;
 }
 </style>
@@ -635,7 +635,7 @@ export async function renderPaperPdfBuffer(paper: PdfPaperPayload): Promise<Buff
       preferCSSPageSize: true,
       displayHeaderFooter: true,
       headerTemplate: '<div></div>',
-      footerTemplate: `<div style="width:100%;font-size:7.5px;color:#555966;padding:0 14mm;display:flex;justify-content:space-between;font-family:Arial,sans-serif;">
+      footerTemplate: `<div style="width:100%;font-size:7.5px;color:#000000;padding:0 14mm;display:flex;justify-content:space-between;font-family:Arial,sans-serif;">
         <span>${escapeHtml(footerLabel)}</span>
         <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
       </div>`,

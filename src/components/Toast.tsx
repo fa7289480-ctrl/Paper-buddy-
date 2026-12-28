@@ -21,22 +21,22 @@ export const ToastContainer: React.FC<{
         <div
           key={toast.id}
           role="status"
-          className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-[#080925]/15 bg-white px-4 py-3 text-sm text-[#080925] shadow-md dark:border-white/15 dark:bg-[#10132C] dark:text-white transition-all"
+          className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-black/15 bg-white px-4 py-3 text-sm text-black shadow-md dark:border-white/15 dark:bg-black dark:text-white transition-all"
         >
           {toast.tone === 'success' && (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#080925] dark:text-white" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-black dark:text-white" />
           )}
           {toast.tone === 'error' && (
-            <AlertCircle className="h-4 w-4 shrink-0 text-[#991B1B] dark:text-[#FCA5A5]" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-black dark:text-white" />
           )}
           {toast.tone === 'info' && (
-            <Info className="h-4 w-4 shrink-0 text-[#282828] dark:text-white/80" />
+            <Info className="h-4 w-4 shrink-0 text-black dark:text-white/80" />
           )}
           <span className="flex-1 leading-snug">{toast.message}</span>
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            className="shrink-0 rounded-lg p-1.5 text-[#282828]/60 hover:bg-[#080925]/5 hover:text-[#080925] dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+            className="shrink-0 rounded-lg p-1.5 text-black/60 hover:bg-black/5 hover:text-black dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
             aria-label="Dismiss notification"
           >
             <X className="h-3.5 w-3.5" />

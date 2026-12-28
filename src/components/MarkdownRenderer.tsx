@@ -41,14 +41,14 @@ const CodeBlock: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   return (
     <div
       dir="ltr"
-      className="my-3 overflow-hidden rounded-lg border border-[#080925]/12 bg-[#F8F8FA] dark:border-white/12 dark:bg-[#10132C]"
+      className="my-3 overflow-hidden rounded-lg border border-black/12 bg-white dark:border-white/12 dark:bg-black"
     >
-      <div className="flex items-center justify-between border-b border-[#080925]/10 px-3.5 py-2 text-xs text-[#282828] dark:border-white/10 dark:text-white/75">
+      <div className="flex items-center justify-between border-b border-black/10 px-3.5 py-2 text-xs text-black dark:border-white/10 dark:text-white/75">
         <span className="font-mono lowercase">{language}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex min-h-[30px] items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-[#080925] hover:bg-[#080925]/8 dark:text-white dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[30px] items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? 'Copied' : 'Copy'}

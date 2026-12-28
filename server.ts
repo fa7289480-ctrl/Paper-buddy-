@@ -7,11 +7,13 @@ import multer from 'multer';
 import { z } from 'zod';
 import {
   createRateLimiter,
+  createSessionToken,
   createResetToken,
   extractBearerToken,
   hashPassword,
   hashResetToken,
   requireAuth,
+  verifySessionToken,
   revokeSessionToken,
   signSessionToken,
   verifyPassword,
@@ -29,6 +31,7 @@ import {
   classifyUploadedFile,
   extractFileContent,
   MAX_UPLOAD_BYTES,
+  scanUploadedBytes,
   verifyFileMagicBytes,
 } from './server/files.ts';
 import {
@@ -62,6 +65,8 @@ import {
 import { generateKbGroundedPaper, retrieveKbContextForChat } from './server/kbPaperGenerator.ts';
 import type { KbBookStatus, KbQuestionOrigin, KbSourceProvider, KbVerificationStatus } from './server/kbTypes.ts';
 import type { AttachmentRef, UploadedFileRecord } from './server/types.ts';
+import { MalwareScanError } from './shared/malwareScan.ts';
+import { ifNoneMatchMatches } from './shared/etag.ts';
 
 const PORT = Number(process.env['PORT'] || 3000);
 const isProduction = process.env['NODE_ENV'] === 'production';
@@ -102,6 +107,25 @@ const authLimiter = createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'a
 const aiLimiter = createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'ai' });
 const uploadLimiter = createRateLimiter({ windowMs: 60_000, max: 20, keyPrefix: 'upload' });
 const pdfLimiter = createRateLimiter({ windowMs: 60_000, max: 15, keyPrefix: 'pdf' });
+
+function sendCacheableJson(req: Request, res: Response, body: unknown): void {
+  const serialized = JSON.stringify(body);
+  const etag = `"${crypto.createHash('sha256').update(serialized).digest('hex')}"`;
+  const currentVary = String(res.getHeader('Vary') || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  res.setHeader('ETag', etag);
+  res.setHeader('Cache-Control', 'private, no-cache');
+  res.setHeader('Vary', [...new Set([...currentVary, 'Authorization', 'Origin'])].join(', '));
+
+  const ifNoneMatch = req.headers['if-none-match'];
+  if (ifNoneMatchMatches(typeof ifNoneMatch === 'string' ? ifNoneMatch : undefined, etag)) {
+    res.status(304).end();
+    return;
+  }
+  res.type('application/json').send(serialized);
+}
 
 // Health endpoint (minimal metadata only)
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -173,9 +197,16 @@ app.post('/api/auth/signup', authLimiter, async (req: Request, res: Response) =>
     email: parsed.data.email,
     passwordHash,
   });
+  const session = createSessionToken({ id: user.id, email: user.email });
+  await db.createSession({
+    id: session.sessionId,
+    userId: user.id,
+    expiresAt: session.expiresAt,
+    createdAt: new Date().toISOString(),
+  });
   const token = await signSessionToken({ id: user.id, email: user.email });
   const settings = db.getSettings(user.id);
-  res.status(201).json({ token, user: toSafeUser(user), settings });
+  res.status(201).json({ token: session.token, user: toSafeUser(user), settings });
 });
 
 app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => {
@@ -189,13 +220,24 @@ app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => 
     res.status(401).json({ error: 'Invalid email or password.' });
     return;
   }
+  const session = createSessionToken({ id: user.id, email: user.email });
+  await db.createSession({
+    id: session.sessionId,
+    userId: user.id,
+    expiresAt: session.expiresAt,
+    createdAt: new Date().toISOString(),
+  });
   const token = await signSessionToken({ id: user.id, email: user.email });
   const settings = db.getSettings(user.id);
-  res.json({ token, user: toSafeUser(user), settings });
+  res.json({ token: session.token, user: toSafeUser(user), settings });
 });
 
 app.post('/api/auth/logout', async (req: Request, res: Response) => {
   const token = extractBearerToken(req);
+  if (token) {
+    const payload = verifySessionToken(token);
+    if (payload) await db.revokeSession(payload.jti, payload.sub);
+  }
   if (token) await revokeSessionToken(token);
   res.json({ ok: true });
 });
@@ -248,6 +290,10 @@ app.post('/api/auth/reset-password', authLimiter, async (req: Request, res: Resp
     res.status(400).json({ error: 'Reset token is invalid or expired.' });
     return;
   }
+  await db.updateUser(reset.userId, { passwordHash: hashPassword(parsed.data.newPassword) });
+  await db.revokeAllSessions(reset.userId);
+  await db.markPasswordResetUsed(reset.id);
+  res.json({ ok: true, message: 'Password updated. All previous sessions have been revoked. Please sign in again.' });
   res.json({ ok: true, message: 'Password updated. You can now sign in with your new password.' });
 });
 
@@ -279,6 +325,18 @@ app.patch('/api/auth/profile', requireAuth, async (req: AuthRequest, res: Respon
     name: parsed.data.name,
     passwordHash: nextPasswordHash,
   });
+  if (nextPasswordHash) {
+    await db.revokeAllSessions(req.user!.id);
+    const session = createSessionToken({ id: req.user!.id, email: req.user!.email });
+    await db.createSession({
+      id: session.sessionId,
+      userId: req.user!.id,
+      expiresAt: session.expiresAt,
+      createdAt: new Date().toISOString(),
+    });
+    res.json({ user: updated ? toSafeUser(updated) : req.user, token: session.token });
+    return;
+  }
   res.json({ user: updated ? toSafeUser(updated) : req.user });
 });
 
@@ -483,7 +541,7 @@ app.get('/api/files', requireAuth, (req: AuthRequest, res: Response) => {
   res.json({ files });
 });
 
-app.post('/api/files/upload', requireAuth, uploadLimiter, (req: AuthRequest, res: Response) => {
+app.post('/api/files/upload', requireAuth, uploadLimiter, (req: AuthRequest, res: Response, next: NextFunction) => {
   upload.single('file')(req, res, async (err) => {
     if (err) {
       const message =
@@ -513,6 +571,25 @@ app.post('/api/files/upload', requireAuth, uploadLimiter, (req: AuthRequest, res
       res.status(400).json({
         error: 'The uploaded file content does not match its extension.',
       });
+      return;
+    }
+    let bytes: Buffer;
+    try {
+      bytes = await fs.promises.readFile(req.file.path);
+    } catch (readErr) {
+      fs.unlink(req.file.path, () => {});
+      next(readErr);
+      return;
+    }
+    try {
+      await scanUploadedBytes(bytes, classification.safeOriginalName, classification.mimeType);
+    } catch (scanErr) {
+      fs.unlink(req.file.path, () => {});
+      if (scanErr instanceof MalwareScanError) {
+        res.status(scanErr.status).json({ error: scanErr.message });
+        return;
+      }
+      next(scanErr);
       return;
     }
     try {
@@ -1130,6 +1207,7 @@ function requireKbAdmin(req: AuthRequest, res: Response, next: NextFunction): vo
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
+  if (req.user.role === 'admin') {
   const allowRaw = process.env['ADMIN_EMAILS']?.trim();
   if (!allowRaw) {
     res.status(403).json({ error: 'Administrator permission is required to modify the shared knowledge base.' });
@@ -1149,7 +1227,7 @@ const kbPdfUpload = multer({
 });
 
 app.get('/api/kb/stats', requireAuth, (_req: AuthRequest, res: Response) => {
-  res.json(kbStore.getStats());
+  sendCacheableJson(_req, res, kbStore.getStats());
 });
 
 app.get('/api/kb/availability', requireAuth, (req: AuthRequest, res: Response) => {
@@ -1162,7 +1240,7 @@ app.get('/api/kb/availability', requireAuth, (req: AuthRequest, res: Response) =
   const aiCount = questions.filter((q) => q.origin === 'ai_generated').length;
   const books = kbStore.listBooks({ className, subject, board }).filter((b) => b.readyForAi || b.originalQuestionsCount > 0 || b.aiQuestionsCount > 0);
   const chapters = books.flatMap((b) => kbStore.listChapters(b.id)).map((c) => ({ id: c.id, number: c.number, title: c.title, bookId: c.bookId }));
-  res.json({
+  sendCacheableJson(req, res, {
     totalQuestions: total,
     originalCount,
     aiCount,
@@ -1181,7 +1259,7 @@ app.get('/api/kb/books', requireAuth, (req: AuthRequest, res: Response) => {
     provider: typeof req.query['provider'] === 'string' ? (req.query['provider'] as KbSourceProvider) : undefined,
     search: typeof req.query['q'] === 'string' ? req.query['q'] : undefined,
   });
-  res.json({ books });
+  sendCacheableJson(req, res, { books });
 });
 
 app.get('/api/kb/books/:id', requireAuth, (req: AuthRequest, res: Response) => {
@@ -1334,7 +1412,7 @@ app.post('/api/kb/books/add-url', requireAuth, requireKbAdmin, async (req: AuthR
   }
 });
 
-app.post('/api/kb/books/upload-pdf', requireAuth, requireKbAdmin, uploadLimiter, kbPdfUpload.single('file'), async (req: AuthRequest, res: Response) => {
+app.post('/api/kb/books/upload-pdf', requireAuth, requireKbAdmin, uploadLimiter, kbPdfUpload.single('file'), async (req: AuthRequest, res: Response, next: NextFunction) => {
   const file = req.file;
   if (!file) {
     res.status(400).json({ error: 'No PDF file provided.' });
@@ -1356,6 +1434,16 @@ app.post('/api/kb/books/upload-pdf', requireAuth, requireKbAdmin, uploadLimiter,
   }
   if (file.buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
     res.status(400).json({ error: 'Uploaded file is not a valid PDF document.' });
+    return;
+  }
+  try {
+    await scanUploadedBytes(file.buffer, path.basename(file.originalname), 'application/pdf');
+  } catch (scanErr) {
+    if (scanErr instanceof MalwareScanError) {
+      res.status(scanErr.status).json({ error: scanErr.message });
+      return;
+    }
+    next(scanErr);
     return;
   }
   const bookId = slugBookId('upload', `${file.originalname}:${Date.now()}`);

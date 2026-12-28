@@ -1,4 +1,5 @@
 import { unzipSync, unzlibSync } from 'fflate';
+import { validateZipArchive } from '../../shared/zipSafety.ts';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 const MAX_ZIP_UNCOMPRESSED_BYTES = 30 * 1024 * 1024;
@@ -180,6 +181,7 @@ function validateZipArchiveSize(bytes: Uint8Array): void {
 }
 
 function extractDocxText(bytes: Uint8Array): string {
+  validateZipArchive(bytes);
   validateZipArchiveSize(bytes);
   const files = unzipSync(bytes);
   const docXml = files['word/document.xml'];
@@ -199,6 +201,7 @@ function extractDocxText(bytes: Uint8Array): string {
 }
 
 function extractXlsxText(bytes: Uint8Array): string {
+  validateZipArchive(bytes);
   validateZipArchiveSize(bytes);
   const files = unzipSync(bytes);
   const dec = new TextDecoder('utf-8');

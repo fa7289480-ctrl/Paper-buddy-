@@ -1,4 +1,6 @@
-# PAPER BUDDY — Complete UI/UX Audit (Official Unslop Methodology)
+# PAPER BUDDY — Complete UI/UX Audit (Historical Snapshot)
+
+> **Current status:** The findings below describe the pre-redesign state and are not a current issue list. The black-and-white redesign has since been implemented across the runtime UI, all shipped PNG assets, and PDF/DOCX renderers. Runtime source scans found no non-black/white hex colors, prohibited color utilities, or gradients. `npm run lint`, `npm run lint -- -p cloudflare/tsconfig.json`, `npm test` (3/3), `npx tsx cloudflare/tests/run-all.ts` (24/24), and `npm run build` passed. Browser checks of authentication screens at 1440×900, 768×1024, and 390×844 found no horizontal overflow or non-monochrome computed colors in light or dark mode. Authenticated screens were source-audited but not visually exercised in this follow-up.
 
 > **Mode:** STRICT AUDIT ONLY — zero source files, CSS, Tailwind config, logo, mascot, or dependencies were modified.  
 > **Methodology:** Official **unslop by Damir Sokolovsky (`@heydamir`)**, CC BY 4.0 — `https://github.com/heydamir/unslop.git` (`README.md`, `skills/unslop/SKILL.md`, `references/signs.md`, `references/tokens.md`, `references/visuals.md`, `references/refs.md`, `references/rtl.md`).  

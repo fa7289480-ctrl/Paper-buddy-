@@ -38,7 +38,6 @@ npx wrangler r2 object put paperbuddy-storage-staging/fonts/NotoNastaliqUrdu-Bol
 
 # Configure staging vars in cloudflare/wrangler.toml:
 #   ALLOWED_ORIGINS = "https://paper-buddy-worker-staging.<your-subdomain>.workers.dev"
-#   ADMIN_EMAILS    = "<trusted-admin-email>"
 #   EMAIL_FROM      = "Paper Buddy <no-reply@<your-domain>>"
 # Set secret:
 npx wrangler secret put RESEND_API_KEY --env staging --config cloudflare/wrangler.toml
@@ -49,6 +48,12 @@ npx wrangler deploy --dry-run --env staging --outdir=/tmp/pb-dry-staging --confi
 npx wrangler deploy --env staging --config cloudflare/wrangler.toml
 ```
 
+Admin authorization is role-based. Verify an administrator's identity outside the signup flow, then have an authorized operator assign the role by the account's verified D1 user ID. Never grant admin rights from a public email claim or an email allowlist.
+
+Node-backend upgrade note: existing stateless bearer tokens have no stored session records and will require users to sign in again after this revocation change is deployed.
+
+Production blocker: saved papers, the question bank, school settings, and activity history currently use origin-wide browser `localStorage` keys instead of account-scoped D1 APIs. They do not sync across devices and can be exposed when another account uses the same browser. Migrate them to the existing owner-scoped APIs (including a deliberate legacy-data migration) before claiming SaaS persistence.
+
 ## 4. Production Deployment (`--env production` — Approval Required)
 1. Confirm **every** staging check passes (including live `harfbuzz.wasm` PDF rendering, Workers AI Urdu quality, R2 I/O, auth/reset email, desktop & mobile browsers, and CPU/latency limits).
 2. Confirm GitHub history exposure (`e23ad854`) is resolved (repo private or rewritten + verified) and affected passwords rotated.
@@ -57,7 +62,7 @@ npx wrangler deploy --env staging --config cloudflare/wrangler.toml
    npx wrangler d1 create paperbuddy-db-production
    npx wrangler r2 bucket create paperbuddy-storage-production
    ```
-4. Configure `[env.production]` in `cloudflare/wrangler.toml` with production `database_id`, `bucket_name`, `ALLOWED_ORIGINS` (exact HTTPS production domain), `ADMIN_EMAILS`, and `EMAIL_FROM`.
+4. Configure `[env.production]` in `cloudflare/wrangler.toml` with production `database_id`, `bucket_name`, `ALLOWED_ORIGINS` (exact HTTPS production domain), and `EMAIL_FROM`.
 5. Set production secrets:
    ```bash
    npx wrangler secret put RESEND_API_KEY --env production --config cloudflare/wrangler.toml
