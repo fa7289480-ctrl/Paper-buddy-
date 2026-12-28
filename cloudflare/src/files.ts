@@ -2,6 +2,8 @@ import { unzipSync, unzlibSync } from 'fflate';
 import { validateZipArchive } from '../../shared/zipSafety.ts';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
+const MAX_ZIP_UNCOMPRESSED_BYTES = 30 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 1000;
 
 export type FileKind = 'pdf' | 'image' | 'text' | 'docx' | 'csv' | 'xlsx';
 
@@ -124,8 +126,63 @@ function decodeXmlEntities(str: string): string {
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
 }
 
+function validateZipArchiveSize(bytes: Uint8Array): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const minEndRecordLength = 22;
+  const maxCommentLength = 0xffff;
+  const searchStart = Math.max(0, bytes.length - minEndRecordLength - maxCommentLength);
+  let endRecord = -1;
+
+  for (let offset = bytes.length - minEndRecordLength; offset >= searchStart; offset--) {
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      const commentLength = view.getUint16(offset + 20, true);
+      if (offset + minEndRecordLength + commentLength <= bytes.length) {
+        endRecord = offset;
+        break;
+      }
+    }
+  }
+  if (endRecord < 0) throw new Error('ZIP archive directory is missing or invalid.');
+
+  const diskNumber = view.getUint16(endRecord + 4, true);
+  const directoryDisk = view.getUint16(endRecord + 6, true);
+  const diskEntryCount = view.getUint16(endRecord + 8, true);
+  const entryCount = view.getUint16(endRecord + 10, true);
+  const directorySize = view.getUint32(endRecord + 12, true);
+  const directoryOffset = view.getUint32(endRecord + 16, true);
+  if (diskNumber !== 0 || directoryDisk !== 0 || diskEntryCount !== entryCount) {
+    throw new Error('Multi-disk ZIP archives are not supported.');
+  }
+  if (entryCount === 0xffff || directorySize === 0xffffffff || directoryOffset === 0xffffffff) {
+    throw new Error('ZIP64 archives are not supported for document extraction.');
+  }
+  if (entryCount > MAX_ZIP_ENTRIES || directoryOffset + directorySize > endRecord) {
+    throw new Error('ZIP archive directory exceeds safe extraction limits.');
+  }
+
+  const directoryEnd = directoryOffset + directorySize;
+  let offset = directoryOffset;
+  let totalUncompressedBytes = 0;
+  for (let i = 0; i < entryCount; i++) {
+    if (offset + 46 > directoryEnd || view.getUint32(offset, true) !== 0x02014b50) {
+      throw new Error('ZIP archive directory entry is invalid.');
+    }
+    const uncompressedSize = view.getUint32(offset + 24, true);
+    const fileNameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    totalUncompressedBytes += uncompressedSize;
+    if (totalUncompressedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+      throw new Error('ZIP archive exceeds the 30 MB expanded extraction limit.');
+    }
+    offset += 46 + fileNameLength + extraLength + commentLength;
+    if (offset > directoryEnd) throw new Error('ZIP archive directory entry is truncated.');
+  }
+}
+
 function extractDocxText(bytes: Uint8Array): string {
   validateZipArchive(bytes);
+  validateZipArchiveSize(bytes);
   const files = unzipSync(bytes);
   const docXml = files['word/document.xml'];
   if (!docXml) {
@@ -145,6 +202,7 @@ function extractDocxText(bytes: Uint8Array): string {
 
 function extractXlsxText(bytes: Uint8Array): string {
   validateZipArchive(bytes);
+  validateZipArchiveSize(bytes);
   const files = unzipSync(bytes);
   const dec = new TextDecoder('utf-8');
   const sharedStrings: string[] = [];

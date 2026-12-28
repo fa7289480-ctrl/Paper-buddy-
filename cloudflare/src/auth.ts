@@ -203,25 +203,32 @@ export async function consumePasswordReset(
 ): Promise<boolean> {
   const tokenHash = await sha256Hex(rawToken);
   const nowIso = new Date().toISOString();
-  const reset = await db
-    .prepare(
-      `SELECT id, user_id FROM password_resets
-       WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
-    )
-    .bind(tokenHash, nowIso)
-    .first<{ id: string; user_id: string }>();
-
-  if (!reset) return false;
-
-  // Atomically mark used, update password, and revoke all existing sessions
-  await db.batch([
-    db.prepare(`UPDATE password_resets SET used_at = ? WHERE id = ? AND used_at IS NULL`).bind(nowIso, reset.id),
+  // The token eligibility check and password change run together in D1's transaction.
+  const results = await db.batch<{ meta?: { changes?: number } }>([
     db
-      .prepare(`UPDATE users SET password_hash = ?, requires_password_reset = 0, updated_at = ? WHERE id = ?`)
-      .bind(newPasswordHash, nowIso, reset.user_id),
-    db.prepare(`UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL`).bind(nowIso, reset.user_id),
+      .prepare(
+        `UPDATE users
+         SET password_hash = ?, requires_password_reset = 0, updated_at = ?
+         WHERE id = (
+           SELECT user_id FROM password_resets
+           WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+         )`,
+      )
+      .bind(newPasswordHash, nowIso, tokenHash, nowIso),
+    db
+      .prepare(
+        `UPDATE password_resets SET used_at = ?
+         WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
+      )
+      .bind(nowIso, tokenHash, nowIso),
+    db.prepare(
+      `UPDATE sessions SET revoked_at = ?
+       WHERE user_id = (
+         SELECT user_id FROM password_resets WHERE token_hash = ? AND used_at = ?
+       ) AND revoked_at IS NULL`,
+    ).bind(nowIso, tokenHash, nowIso),
   ]);
-  return true;
+  return (results[0]?.meta?.changes ?? 0) > 0;
 }
 
 export function extractBearerToken(request: Request): string | null {

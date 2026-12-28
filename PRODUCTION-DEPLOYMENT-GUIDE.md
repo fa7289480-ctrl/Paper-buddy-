@@ -20,8 +20,8 @@ The script exits `1` if any placeholder remains or if staging and production sha
 
 ## 3. Staging Deployment (`--env staging`)
 ```bash
-npm ci
-npm run build
+bun install --frozen-lockfile
+bun run build
 npx wrangler login
 
 # Create isolated staging resources

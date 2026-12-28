@@ -4,9 +4,7 @@ Complete each gate **in order**. Do not proceed to production cutover until all 
 
 ## Gate 1 — Security & GitHub Protection (Do Immediately)
 - [ ] Change password on the affected Paper Buddy account (and any service reusing that password).
-- [ ] Choose repository action for commit `e23ad854`:
-  - [ ] **Option A (Fastest)**: Switch `fa7289480-ctrl/Paper-buddy-` to **Private** in GitHub Settings.
-  - [ ] **Option B (If Public)**: Take offline mirror backup, approve `git-filter-repo` history rewrite + force-push, and independently re-clone to verify `0` hits in `git rev-list --all`.
+- [ ] Resolve the reachable historical exposure in commit `e23ad854`. Private repository visibility does not remove sensitive Git objects. Review the verified offline backup and scrub report, then explicitly approve or decline a coordinated remote history rewrite; do not force-push without approval.
 - [ ] Confirm `HEAD` stays free of `data/`, `.env`, `*.zip`, and private SQL exports.
 
 ## Gate 2 — Cloudflare Staging Setup & Live Tests (`--env staging`)
@@ -43,5 +41,4 @@ Complete each gate **in order**. Do not proceed to production cutover until all 
 - [ ] Keep `ROLLBACK-GUIDE.md` open and previous version ID recorded.
 
 ## Post-Launch Maintenance (Non-Blocking)
-- [ ] Replace `exceljs` in legacy `server/files.ts` with `fflate` and upgrade `cheerio` when upstream patches ship (`bun audit` 12 transitive advisories).
-- [ ] Optional: code-split `dist/assets/index-*.js` (`3.5 MB` uncompressed) for faster cold mobile loads.
+- [ ] Measure the remaining on-demand DOCX export chunk (`docxExport`) in real mobile browsers and optimize only if measured performance warrants it.

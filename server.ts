@@ -14,6 +14,8 @@ import {
   hashResetToken,
   requireAuth,
   verifySessionToken,
+  revokeSessionToken,
+  signSessionToken,
   verifyPassword,
   type AuthRequest,
 } from './server/auth.ts';
@@ -202,6 +204,7 @@ app.post('/api/auth/signup', authLimiter, async (req: Request, res: Response) =>
     expiresAt: session.expiresAt,
     createdAt: new Date().toISOString(),
   });
+  const token = await signSessionToken({ id: user.id, email: user.email });
   const settings = db.getSettings(user.id);
   res.status(201).json({ token: session.token, user: toSafeUser(user), settings });
 });
@@ -224,6 +227,7 @@ app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => 
     expiresAt: session.expiresAt,
     createdAt: new Date().toISOString(),
   });
+  const token = await signSessionToken({ id: user.id, email: user.email });
   const settings = db.getSettings(user.id);
   res.json({ token: session.token, user: toSafeUser(user), settings });
 });
@@ -234,6 +238,7 @@ app.post('/api/auth/logout', async (req: Request, res: Response) => {
     const payload = verifySessionToken(token);
     if (payload) await db.revokeSession(payload.jti, payload.sub);
   }
+  if (token) await revokeSessionToken(token);
   res.json({ ok: true });
 });
 
@@ -280,8 +285,8 @@ app.post('/api/auth/reset-password', authLimiter, async (req: Request, res: Resp
     return;
   }
   const tokenHash = hashResetToken(parsed.data.token);
-  const reset = db.findValidPasswordReset(tokenHash);
-  if (!reset) {
+  const consumed = await db.consumePasswordResetToken(tokenHash, hashPassword(parsed.data.newPassword));
+  if (!consumed) {
     res.status(400).json({ error: 'Reset token is invalid or expired.' });
     return;
   }
@@ -289,6 +294,7 @@ app.post('/api/auth/reset-password', authLimiter, async (req: Request, res: Resp
   await db.revokeAllSessions(reset.userId);
   await db.markPasswordResetUsed(reset.id);
   res.json({ ok: true, message: 'Password updated. All previous sessions have been revoked. Please sign in again.' });
+  res.json({ ok: true, message: 'Password updated. You can now sign in with your new password.' });
 });
 
 app.patch('/api/auth/profile', requireAuth, async (req: AuthRequest, res: Response) => {
@@ -1202,6 +1208,13 @@ function requireKbAdmin(req: AuthRequest, res: Response, next: NextFunction): vo
     return;
   }
   if (req.user.role === 'admin') {
+  const allowRaw = process.env['ADMIN_EMAILS']?.trim();
+  if (!allowRaw) {
+    res.status(403).json({ error: 'Administrator permission is required to modify the shared knowledge base.' });
+    return;
+  }
+  const allowed = new Set(allowRaw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
+  if (req.user.role === 'admin' || allowed.has(req.user.email.toLowerCase())) {
     next();
     return;
   }

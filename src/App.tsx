@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   PanelLeftOpen,
   Share2,
@@ -15,26 +15,26 @@ import {
 } from 'lucide-react';
 import { AuthView } from './components/AuthView.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
-import { ChatWorkspace } from './components/ChatWorkspace.tsx';
-import { ImageStudio } from './components/ImageStudio.tsx';
-import { FileAnalysisView } from './components/FileAnalysisView.tsx';
-import { AIToolsView } from './components/AIToolsView.tsx';
-import { SettingsView } from './components/SettingsView.tsx';
-import { HelpView } from './components/HelpView.tsx';
-import { SharedView } from './components/SharedView.tsx';
 import { BrandLogo } from './components/BrandLogo.tsx';
 import { ToastContainer, type ToastItem } from './components/Toast.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { DashboardView } from './pages/DashboardView.tsx';
-import { PaperGeneratorView } from './pages/PaperGeneratorView.tsx';
-import { PaperEditorView } from './pages/PaperEditorView.tsx';
-import { MyPapersView } from './pages/MyPapersView.tsx';
-import { BookLibraryView } from './pages/BookLibraryView.tsx';
-import { KnowledgeBaseView } from './pages/KnowledgeBaseView.tsx';
-import { QuestionBankView } from './pages/QuestionBankView.tsx';
-import { TemplatesView } from './pages/TemplatesView.tsx';
-import { AnswerKeyView } from './pages/AnswerKeyView.tsx';
-import { QualityCheckerView } from './pages/QualityCheckerView.tsx';
+const ChatWorkspace = lazy(() => import('./components/ChatWorkspace.tsx').then((m) => ({ default: m.ChatWorkspace })));
+const ImageStudio = lazy(() => import('./components/ImageStudio.tsx').then((m) => ({ default: m.ImageStudio })));
+const FileAnalysisView = lazy(() => import('./components/FileAnalysisView.tsx').then((m) => ({ default: m.FileAnalysisView })));
+const AIToolsView = lazy(() => import('./components/AIToolsView.tsx').then((m) => ({ default: m.AIToolsView })));
+const SettingsView = lazy(() => import('./components/SettingsView.tsx').then((m) => ({ default: m.SettingsView })));
+const HelpView = lazy(() => import('./components/HelpView.tsx').then((m) => ({ default: m.HelpView })));
+const SharedView = lazy(() => import('./components/SharedView.tsx').then((m) => ({ default: m.SharedView })));
+const DashboardView = lazy(() => import('./pages/DashboardView.tsx').then((m) => ({ default: m.DashboardView })));
+const PaperGeneratorView = lazy(() => import('./pages/PaperGeneratorView.tsx').then((m) => ({ default: m.PaperGeneratorView })));
+const PaperEditorView = lazy(() => import('./pages/PaperEditorView.tsx').then((m) => ({ default: m.PaperEditorView })));
+const MyPapersView = lazy(() => import('./pages/MyPapersView.tsx').then((m) => ({ default: m.MyPapersView })));
+const BookLibraryView = lazy(() => import('./pages/BookLibraryView.tsx').then((m) => ({ default: m.BookLibraryView })));
+const KnowledgeBaseView = lazy(() => import('./pages/KnowledgeBaseView.tsx').then((m) => ({ default: m.KnowledgeBaseView })));
+const QuestionBankView = lazy(() => import('./pages/QuestionBankView.tsx').then((m) => ({ default: m.QuestionBankView })));
+const TemplatesView = lazy(() => import('./pages/TemplatesView.tsx').then((m) => ({ default: m.TemplatesView })));
+const AnswerKeyView = lazy(() => import('./pages/AnswerKeyView.tsx').then((m) => ({ default: m.AnswerKeyView })));
+const QualityCheckerView = lazy(() => import('./pages/QualityCheckerView.tsx').then((m) => ({ default: m.QualityCheckerView })));
 import {
   deletePaperById,
   deleteQuestionBankItem,
@@ -948,13 +948,15 @@ export default function App() {
   // Shared link read-only viewer
   if (sharedToken) {
     return (
-      <SharedView
-        token={sharedToken}
-        onBackToApp={() => {
-          window.history.replaceState({}, '', '/');
-          setSharedToken(null);
-        }}
-      />
+      <Suspense fallback={<div className="p-6 text-sm" role="status" aria-live="polite">Loading shared conversation…</div>}>
+        <SharedView
+          token={sharedToken}
+          onBackToApp={() => {
+            window.history.replaceState({}, '', '/');
+            setSharedToken(null);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -1163,6 +1165,13 @@ export default function App() {
         {/* Main View Canvas */}
         <main className="print-reset min-h-0 flex-1 overflow-hidden">
           <ErrorBoundary resetKey={activeView}>
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center p-6 text-sm text-[#282828]/70 dark:text-white/65" role="status" aria-live="polite">
+                Loading workspace…
+              </div>
+            }
+          >
           {activeView === 'dashboard' && (
             <DashboardView
               schoolSettings={schoolSettings}
@@ -1434,6 +1443,7 @@ export default function App() {
           )}
 
           {activeView === 'help' && <HelpView />}
+          </Suspense>
           </ErrorBoundary>
         </main>
       </div>

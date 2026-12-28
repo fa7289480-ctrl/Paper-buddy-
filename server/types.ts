@@ -122,6 +122,7 @@ export interface PasswordResetRecord {
 export interface SessionRecord {
   id: string;
   userId: string;
+  tokenHash: string;
   expiresAt: string;
   revokedAt?: string;
   createdAt: string;

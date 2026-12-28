@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import mammoth from 'mammoth';
-import ExcelJS from 'exceljs';
+import { extractDocumentText } from '../cloudflare/src/files.ts';
 import type { UploadedFileRecord } from './types.ts';
 import { resolveSafeChildPath, UPLOADS_DIR } from './db.ts';
 import { MalwareScanError, requireCleanUpload } from '../shared/malwareScan.ts';
@@ -186,6 +186,10 @@ export async function extractFileContent(
       });
     });
     const combined = chunks.join('').slice(0, MAX_EXTRACTED_CHARS);
+    const bytes = new Uint8Array(await fs.promises.readFile(filePath));
+    const result = extractDocumentText(bytes, 'xlsx');
+    if (result.status === 'error') throw new Error(result.error || 'Could not extract XLSX contents.');
+    const combined = result.extractedText.slice(0, MAX_EXTRACTED_CHARS);
     return {
       extractedText: combined,
       summaryPreview: combined.replace(/\s+/g, ' ').trim().slice(0, 220),

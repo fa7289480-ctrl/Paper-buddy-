@@ -219,6 +219,48 @@ export const db = {
     await persistDb();
   },
 
+  async createSession(input: Omit<SessionRecord, 'id' | 'createdAt' | 'revokedAt'>): Promise<SessionRecord> {
+    const data = loadDb();
+    if (!data.users.some((user) => user.id === input.userId)) {
+      throw new Error('Cannot create a session for a missing account.');
+    }
+    const now = new Date();
+    data.sessions = data.sessions.filter((session) => new Date(session.expiresAt).getTime() > now.getTime());
+    const session: SessionRecord = {
+      ...input,
+      id: newId('ses'),
+      createdAt: now.toISOString(),
+    };
+    data.sessions.push(session);
+    await persistDb();
+    return session;
+  },
+
+  hasActiveSession(tokenHash: string, userId: string, expiresAt: string): boolean {
+    const now = Date.now();
+    return loadDb().sessions.some(
+      (session) =>
+        session.tokenHash === tokenHash &&
+        session.userId === userId &&
+        session.expiresAt === expiresAt &&
+        !session.revokedAt &&
+        new Date(session.expiresAt).getTime() > now,
+    );
+  },
+
+  async revokeSessionByTokenHash(tokenHash: string): Promise<void> {
+    const data = loadDb();
+    const now = new Date().toISOString();
+    let changed = false;
+    for (const session of data.sessions) {
+      if (session.tokenHash === tokenHash && !session.revokedAt) {
+        session.revokedAt = now;
+        changed = true;
+      }
+    }
+    if (changed) await persistDb();
+  },
+
   // Settings
   getSettings(userId: string): UserSettingsRecord {
     const existing = loadDb().settings.find((s) => s.userId === userId);
@@ -257,18 +299,26 @@ export const db = {
     return record;
   },
 
-  findValidPasswordReset(tokenHash: string): PasswordResetRecord | undefined {
-    const now = Date.now();
-    return loadDb().passwordResets.find(
-      (r) => r.tokenHash === tokenHash && !r.used && new Date(r.expiresAt).getTime() > now,
+  async consumePasswordResetToken(tokenHash: string, passwordHash: string): Promise<boolean> {
+    const data = loadDb();
+    const now = new Date();
+    const reset = data.passwordResets.find(
+      (record) => record.tokenHash === tokenHash && !record.used && new Date(record.expiresAt).getTime() > now.getTime(),
     );
-  },
-
-  async markPasswordResetUsed(id: string): Promise<void> {
-    const record = loadDb().passwordResets.find((r) => r.id === id);
-    if (!record) return;
-    record.used = true;
+    if (!reset) return false;
+    const user = data.users.find((record) => record.id === reset.userId);
+    if (!user) return false;
+    const nowIso = now.toISOString();
+    user.passwordHash = passwordHash;
+    user.updatedAt = nowIso;
+    for (const record of data.passwordResets) {
+      if (record.userId === user.id && !record.used) record.used = true;
+    }
+    for (const session of data.sessions) {
+      if (session.userId === user.id && !session.revokedAt) session.revokedAt = nowIso;
+    }
     await persistDb();
+    return true;
   },
 
   // Conversations
