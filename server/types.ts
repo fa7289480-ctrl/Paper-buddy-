@@ -119,6 +119,14 @@ export interface PasswordResetRecord {
   createdAt: string;
 }
 
+export interface SessionRecord {
+  id: string;
+  userId: string;
+  expiresAt: string;
+  revokedAt?: string;
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
   users: UserRecord[];
   settings: UserSettingsRecord[];
@@ -128,6 +136,7 @@ export interface DatabaseSchema {
   generatedImages: GeneratedImageRecord[];
   usageRecords: UsageRecord[];
   passwordResets: PasswordResetRecord[];
+  sessions: SessionRecord[];
 }
 
 export interface ModelDescriptor {

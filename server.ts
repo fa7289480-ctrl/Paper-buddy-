@@ -7,11 +7,13 @@ import multer from 'multer';
 import { z } from 'zod';
 import {
   createRateLimiter,
+  createSessionToken,
   createResetToken,
+  extractBearerToken,
   hashPassword,
   hashResetToken,
   requireAuth,
-  signSessionToken,
+  verifySessionToken,
   verifyPassword,
   type AuthRequest,
 } from './server/auth.ts';
@@ -171,12 +173,18 @@ app.post('/api/auth/signup', authLimiter, async (req: Request, res: Response) =>
     email: parsed.data.email,
     passwordHash,
   });
-  const token = signSessionToken({ id: user.id, email: user.email });
+  const session = createSessionToken({ id: user.id, email: user.email });
+  await db.createSession({
+    id: session.sessionId,
+    userId: user.id,
+    expiresAt: session.expiresAt,
+    createdAt: new Date().toISOString(),
+  });
   const settings = db.getSettings(user.id);
-  res.status(201).json({ token, user: toSafeUser(user), settings });
+  res.status(201).json({ token: session.token, user: toSafeUser(user), settings });
 });
 
-app.post('/api/auth/login', authLimiter, (req: Request, res: Response) => {
+app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid login data.' });
@@ -187,12 +195,23 @@ app.post('/api/auth/login', authLimiter, (req: Request, res: Response) => {
     res.status(401).json({ error: 'Invalid email or password.' });
     return;
   }
-  const token = signSessionToken({ id: user.id, email: user.email });
+  const session = createSessionToken({ id: user.id, email: user.email });
+  await db.createSession({
+    id: session.sessionId,
+    userId: user.id,
+    expiresAt: session.expiresAt,
+    createdAt: new Date().toISOString(),
+  });
   const settings = db.getSettings(user.id);
-  res.json({ token, user: toSafeUser(user), settings });
+  res.json({ token: session.token, user: toSafeUser(user), settings });
 });
 
-app.post('/api/auth/logout', (_req: Request, res: Response) => {
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
+  const token = extractBearerToken(req);
+  if (token) {
+    const payload = verifySessionToken(token);
+    if (payload) await db.revokeSession(payload.jti, payload.sub);
+  }
   res.json({ ok: true });
 });
 
@@ -245,8 +264,9 @@ app.post('/api/auth/reset-password', authLimiter, async (req: Request, res: Resp
     return;
   }
   await db.updateUser(reset.userId, { passwordHash: hashPassword(parsed.data.newPassword) });
+  await db.revokeAllSessions(reset.userId);
   await db.markPasswordResetUsed(reset.id);
-  res.json({ ok: true, message: 'Password updated. You can now sign in with your new password.' });
+  res.json({ ok: true, message: 'Password updated. All previous sessions have been revoked. Please sign in again.' });
 });
 
 app.patch('/api/auth/profile', requireAuth, async (req: AuthRequest, res: Response) => {
@@ -277,6 +297,18 @@ app.patch('/api/auth/profile', requireAuth, async (req: AuthRequest, res: Respon
     name: parsed.data.name,
     passwordHash: nextPasswordHash,
   });
+  if (nextPasswordHash) {
+    await db.revokeAllSessions(req.user!.id);
+    const session = createSessionToken({ id: req.user!.id, email: req.user!.email });
+    await db.createSession({
+      id: session.sessionId,
+      userId: req.user!.id,
+      expiresAt: session.expiresAt,
+      createdAt: new Date().toISOString(),
+    });
+    res.json({ user: updated ? toSafeUser(updated) : req.user, token: session.token });
+    return;
+  }
   res.json({ user: updated ? toSafeUser(updated) : req.user });
 });
 
@@ -1128,13 +1160,7 @@ function requireKbAdmin(req: AuthRequest, res: Response, next: NextFunction): vo
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
-  const allowRaw = process.env['ADMIN_EMAILS']?.trim();
-  if (!allowRaw) {
-    next();
-    return;
-  }
-  const allowed = new Set(allowRaw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
-  if (req.user.role === 'admin' || allowed.has(req.user.email.toLowerCase())) {
+  if (req.user.role === 'admin') {
     next();
     return;
   }

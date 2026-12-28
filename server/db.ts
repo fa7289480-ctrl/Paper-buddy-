@@ -8,6 +8,7 @@ import type {
   MessageRecord,
   PasswordResetRecord,
   SafeUser,
+  SessionRecord,
   UploadedFileRecord,
   UsageRecord,
   UserRecord,
@@ -28,6 +29,7 @@ const EMPTY_DB: DatabaseSchema = {
   generatedImages: [],
   usageRecords: [],
   passwordResets: [],
+  sessions: [],
 };
 
 function ensureDirs(): void {
@@ -59,6 +61,7 @@ function loadDb(): DatabaseSchema {
       generatedImages: Array.isArray(parsed.generatedImages) ? parsed.generatedImages : [],
       usageRecords: Array.isArray(parsed.usageRecords) ? parsed.usageRecords : [],
       passwordResets: Array.isArray(parsed.passwordResets) ? parsed.passwordResets : [],
+      sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     };
   } catch (err) {
     console.error('Failed to read database file; backing up corrupt file before recovery:', err);
@@ -158,6 +161,43 @@ export const db = {
     return user;
   },
 
+  async createSession(session: SessionRecord): Promise<void> {
+    loadDb().sessions.push(session);
+    await persistDb();
+  },
+
+  hasActiveSession(sessionId: string, userId: string): boolean {
+    const now = Date.now();
+    return loadDb().sessions.some(
+      (session) =>
+        session.id === sessionId &&
+        session.userId === userId &&
+        !session.revokedAt &&
+        Date.parse(session.expiresAt) > now,
+    );
+  },
+
+  async revokeSession(sessionId: string, userId: string): Promise<void> {
+    const session = loadDb().sessions.find(
+      (entry) => entry.id === sessionId && entry.userId === userId && !entry.revokedAt,
+    );
+    if (!session) return;
+    session.revokedAt = new Date().toISOString();
+    await persistDb();
+  },
+
+  async revokeAllSessions(userId: string): Promise<void> {
+    const now = new Date().toISOString();
+    let changed = false;
+    for (const session of loadDb().sessions) {
+      if (session.userId === userId && !session.revokedAt) {
+        session.revokedAt = now;
+        changed = true;
+      }
+    }
+    if (changed) await persistDb();
+  },
+
   async deleteUserAndData(userId: string): Promise<void> {
     const data = loadDb();
     // Clean up uploaded files and generated images on disk
@@ -175,6 +215,7 @@ export const db = {
     data.generatedImages = data.generatedImages.filter((g) => g.userId !== userId);
     data.usageRecords = data.usageRecords.filter((u) => u.userId !== userId);
     data.passwordResets = data.passwordResets.filter((p) => p.userId !== userId);
+    data.sessions = data.sessions.filter((s) => s.userId !== userId);
     await persistDb();
   },
 

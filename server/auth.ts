@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { db } from './db.ts';
+import { db, newId } from './db.ts';
 import type { SafeUser } from './types.ts';
 import { toSafeUser } from './db.ts';
 
@@ -52,21 +52,33 @@ export function createResetToken(): { rawToken: string; tokenHash: string; expir
 interface TokenPayload {
   sub: string;
   email: string;
+  jti: string;
   exp: number;
   iat: number;
 }
 
-export function signSessionToken(user: { id: string; email: string }): string {
+export function createSessionToken(user: { id: string; email: string }): {
+  token: string;
+  sessionId: string;
+  expiresAt: string;
+} {
   const now = Date.now();
+  const sessionId = newId('ses');
+  const expiresAt = now + SESSION_TTL_MS;
   const payload: TokenPayload = {
     sub: user.id,
     email: user.email,
+    jti: sessionId,
     iat: now,
-    exp: now + SESSION_TTL_MS,
+    exp: expiresAt,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(body).digest('base64url');
-  return `${body}.${sig}`;
+  return {
+    token: `${body}.${sig}`,
+    sessionId,
+    expiresAt: new Date(expiresAt).toISOString(),
+  };
 }
 
 export function verifySessionToken(token: string): TokenPayload | null {
@@ -81,7 +93,13 @@ export function verifySessionToken(token: string): TokenPayload | null {
   }
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8')) as TokenPayload;
-    if (!payload.sub || typeof payload.exp !== 'number' || payload.exp <= Date.now()) {
+    if (
+      !payload.sub ||
+      typeof payload.jti !== 'string' ||
+      !payload.jti ||
+      typeof payload.exp !== 'number' ||
+      payload.exp <= Date.now()
+    ) {
       return null;
     }
     return payload;
@@ -115,8 +133,8 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     return;
   }
   const user = db.findUserById(payload.sub);
-  if (!user) {
-    res.status(401).json({ error: 'Account not found. Please sign in again.' });
+  if (!user || !db.hasActiveSession(payload.jti, user.id)) {
+    res.status(401).json({ error: 'Session expired or revoked. Please sign in again.' });
     return;
   }
   req.user = toSafeUser(user);

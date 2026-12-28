@@ -590,8 +590,8 @@ async function main() {
   });
 
   // 11. KB Admin RBAC Enforcement
-  await test('Security RBAC', 'ADMIN_EMAILS restricts KB mutations to listed admins (403 for non-admin)', async () => {
-    const rbacEnv: Env = { ...env, ADMIN_EMAILS: 'amina@school.pk' };
+  await test('Security RBAC', 'KB mutations require a provisioned admin role, even with a legacy email allowlist', async () => {
+    const rbacEnv = { ...env, ADMIN_EMAILS: 'amina@school.pk' };
     const nonAdmin = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
       token: tokenB, // wait, bilal logged out -> login fresh
       body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
@@ -602,12 +602,30 @@ async function main() {
       body: { email: 'bilal@school.pk', password: 'StrongPassword456!' },
     });
     const freshTokenB = ((await bLogin.json()) as { token: string }).token;
+    const defaultConfigForbidden = await req(env, 'POST', '/api/kb/catalog/import-html', {
+      token: freshTokenB,
+      body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
+    });
+    assert.equal(defaultConfigForbidden.status, 403);
     const forbidden = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
       token: freshTokenB,
       body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
     });
     assert.equal(forbidden.status, 403);
 
+    const signupWithLegacyEnv = { ...env, ADMIN_EMAILS: 'allowlisted@school.pk' };
+    const allowlistedSignup = await req(signupWithLegacyEnv, 'POST', '/api/auth/signup', {
+      body: { name: 'Amina Tariq', email: 'allowlisted@school.pk', password: 'StrongPassword789!' },
+    });
+    assert.equal(allowlistedSignup.status, 201);
+    const allowlistedData = (await allowlistedSignup.json()) as { user: { role: string }; token: string };
+    assert.equal(allowlistedData.user.role, 'user');
+    assert.equal((await req(signupWithLegacyEnv, 'POST', '/api/kb/catalog/import-html', {
+      token: allowlistedData.token,
+      body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
+    })).status, 403);
+
+    sqlite.prepare(`UPDATE users SET role = 'admin' WHERE id = ?`).run(userAId);
     const allowed = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
       token: tokenA,
       body: {
@@ -622,6 +640,7 @@ async function main() {
     assert.equal(impJson.updated, 0);
     // Cleanup synthetic test book
     sqlite.prepare(`DELETE FROM kb_books WHERE download_url LIKE '%test-math9.pdf%'`).run();
+    sqlite.prepare(`UPDATE users SET role = 'user' WHERE id = ?`).run(userAId);
     tokenB = freshTokenB;
   });
 

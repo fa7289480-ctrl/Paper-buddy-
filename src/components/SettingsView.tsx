@@ -13,7 +13,7 @@ import {
   GraduationCap,
   Upload,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api.ts';
+import { apiFetch, setSessionToken } from '../lib/api.ts';
 import { BOARDS, CLASSES, SUBJECTS } from '../data/educationData.ts';
 import type { ModelDescriptor, SafeUser, UsageSummary, UserSettings } from '../types.ts';
 import type { ExamBoard, PaperMedium, SchoolSettings } from '../types/paper.ts';
@@ -118,13 +118,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     e.preventDefault();
     setSavingProfile(true);
     try {
-      const res = await apiFetch<{ user: SafeUser }>('/api/auth/profile', {
+      const res = await apiFetch<{ user: SafeUser; token?: string }>('/api/auth/profile', {
         method: 'PATCH',
         body: JSON.stringify({
           name: name.trim(),
           ...(newPassword ? { currentPassword, newPassword } : {}),
         }),
       });
+      if (res.token) setSessionToken(res.token);
       onUserUpdated(res.user);
       setCurrentPassword('');
       setNewPassword('');
