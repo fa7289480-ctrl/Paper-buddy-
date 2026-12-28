@@ -150,20 +150,20 @@ interface KnowledgeBaseViewProps {
 type TabKey = 'overview' | 'books' | 'questions' | 'ocr';
 
 const STATUS_BADGE: Record<KbBook['status'], string> = {
-  discovered: 'bg-[#080925]/8 text-[#282828] dark:bg-white/10 dark:text-white/80',
-  downloaded: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200',
-  processing: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200',
-  ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
-  verified: 'bg-emerald-700 text-white dark:bg-emerald-600',
-  failed: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200',
+  discovered: 'bg-black/8 text-black dark:bg-white/10 dark:text-white/80',
+  downloaded: 'bg-black/5 text-black dark:bg-white/10 dark:text-white',
+  processing: 'bg-black/5 text-black dark:bg-white/10 dark:text-white',
+  ready: 'bg-black/5 text-black dark:bg-white/10 dark:text-white',
+  verified: 'bg-black text-white dark:bg-white/10',
+  failed: 'bg-black/5 text-black dark:bg-white/10 dark:text-white',
 };
 
 const btnSecondary =
-  'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#080925]/15 bg-white px-3 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/5 dark:border-white/15 dark:bg-[#10132C] dark:text-white dark:hover:bg-white/10 transition-colors disabled:opacity-50 whitespace-nowrap';
+  'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:bg-black dark:text-white dark:hover:bg-white/10 transition-colors disabled:opacity-50 whitespace-nowrap';
 const btnPrimary =
-  'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#6426F5] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#551CE0] transition-colors disabled:opacity-50 whitespace-nowrap';
+  'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-black px-3.5 py-1.5 text-xs font-medium text-white hover:bg-black/5 transition-colors disabled:opacity-50 whitespace-nowrap';
 const inputCls =
-  'min-h-[36px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-1.5 text-xs text-[#080925] focus:border-[#6426F5] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#080925] dark:text-white';
+  'min-h-[36px] rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs text-black focus:border-black/15 focus:bg-white focus:outline-none dark:border-white/15 dark:bg-black dark:text-white';
 
 export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
   onGenerateFromBook,
@@ -373,7 +373,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
   if (loading && !stats) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#6426F5]" />
+        <Loader2 className="h-6 w-6 animate-spin text-black" />
       </div>
     );
   }
@@ -381,18 +381,18 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
   const jobRunning = stats?.activeJob?.status === 'running';
 
   const metrics = [
-    { label: 'Books Discovered', value: stats?.booksDiscovered ?? 0, tone: 'text-[#080925] dark:text-white' },
-    { label: 'Downloaded', value: stats?.booksDownloaded ?? 0, tone: 'text-sky-700 dark:text-sky-300' },
-    { label: 'Processed', value: stats?.booksProcessed ?? 0, tone: 'text-emerald-700 dark:text-emerald-300' },
-    { label: 'Verified', value: stats?.booksVerified ?? 0, tone: 'text-emerald-800 dark:text-emerald-200' },
-    { label: 'Ready for AI', value: stats?.booksReadyForAi ?? 0, tone: 'text-[#6426F5] dark:text-violet-300' },
-    { label: 'Chapters', value: stats?.chaptersExtracted ?? 0, tone: 'text-[#080925] dark:text-white' },
-    { label: 'Original Qs', value: stats?.originalQuestions ?? 0, tone: 'text-emerald-700 dark:text-emerald-300' },
-    { label: 'AI Practice Qs', value: stats?.aiGeneratedQuestions ?? 0, tone: 'text-[#6426F5] dark:text-violet-300' },
-    { label: 'Answers Indexed', value: stats?.answersIndexed ?? 0, tone: 'text-[#080925] dark:text-white' },
-    { label: 'Failed Books', value: stats?.booksFailed ?? 0, tone: (stats?.booksFailed ?? 0) > 0 ? 'text-red-600' : 'text-[#282828]/60 dark:text-white/60' },
-    { label: 'Failed Pages', value: stats?.failedPages ?? 0, tone: (stats?.failedPages ?? 0) > 0 ? 'text-amber-600' : 'text-[#282828]/60 dark:text-white/60' },
-    { label: 'OCR Pages', value: stats?.ocrPagesProcessed ?? 0, tone: 'text-[#282828] dark:text-white/80' },
+    { label: 'Books Discovered', value: stats?.booksDiscovered ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Downloaded', value: stats?.booksDownloaded ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Processed', value: stats?.booksProcessed ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Verified', value: stats?.booksVerified ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Ready for AI', value: stats?.booksReadyForAi ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Chapters', value: stats?.chaptersExtracted ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Original Qs', value: stats?.originalQuestions ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'AI Practice Qs', value: stats?.aiGeneratedQuestions ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Answers Indexed', value: stats?.answersIndexed ?? 0, tone: 'text-black dark:text-white' },
+    { label: 'Failed Books', value: stats?.booksFailed ?? 0, tone: (stats?.booksFailed ?? 0) > 0 ? 'text-black' : 'text-black/60 dark:text-white/60' },
+    { label: 'Failed Pages', value: stats?.failedPages ?? 0, tone: (stats?.failedPages ?? 0) > 0 ? 'text-black' : 'text-black/60 dark:text-white/60' },
+    { label: 'OCR Pages', value: stats?.ocrPagesProcessed ?? 0, tone: 'text-black dark:text-white/80' },
   ];
 
   return (
@@ -401,10 +401,10 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
         {/* Header & Primary Controls */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="font-display text-xl font-bold text-[#080925] dark:text-white">
+            <h1 className="font-display text-xl font-bold text-black dark:text-white">
               PCTB Textbook Knowledge Base
             </h1>
-            <p className="text-xs text-[#282828]/70 dark:text-white/65 mt-0.5">
+            <p className="text-xs text-black/70 dark:text-white/65 mt-0.5">
               Preloaded curriculum ingestion, OCR tracking, original textbook questions vs AI-generated practice items, and verification.
             </p>
           </div>
@@ -434,16 +434,16 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
           {metrics.map((m) => (
             <div
               key={m.label}
-              className="rounded-xl border border-[#080925]/10 bg-white px-3.5 py-3 dark:border-white/10 dark:bg-[#0C0F2A]"
+              className="rounded-xl border border-black/10 bg-white px-3.5 py-3 dark:border-white/10 dark:bg-black"
             >
-              <p className="text-[11px] font-medium text-[#282828]/65 dark:text-white/55 truncate">{m.label}</p>
+              <p className="text-[11px] font-medium text-black/65 dark:text-white/55 truncate">{m.label}</p>
               <p className={`mt-1 font-display text-2xl font-bold tabular-nums ${m.tone}`}>{m.value.toLocaleString()}</p>
             </div>
           ))}
         </div>
 
         {/* Batch Job Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#080925]/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-[#0C0F2A]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-white px-4 py-3 dark:border-white/10 dark:bg-black">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -503,9 +503,9 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
             </button>
           </div>
           {stats?.activeJob && (
-            <div className="flex items-center gap-2 text-xs text-[#282828]/80 dark:text-white/75">
-              {stats.activeJob.status === 'running' && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#6426F5]" />}
-              <span className="font-semibold uppercase text-[10.5px] tracking-wide px-2 py-0.5 rounded bg-[#080925]/8 dark:bg-white/10">
+            <div className="flex items-center gap-2 text-xs text-black/80 dark:text-white/75">
+              {stats.activeJob.status === 'running' && <Loader2 className="h-3.5 w-3.5 animate-spin text-black" />}
+              <span className="font-semibold uppercase text-[10.5px] tracking-wide px-2 py-0.5 rounded bg-black/8 dark:bg-white/10">
                 {stats.activeJob.status}
               </span>
               <span className="truncate max-w-[300px]">{stats.activeJob.currentStep || 'Idle'}</span>
@@ -514,7 +514,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 border-b border-[#080925]/10 dark:border-white/10 overflow-x-auto">
+        <div className="flex items-center gap-1 border-b border-black/10 dark:border-white/10 overflow-x-auto">
           {([
             { id: 'overview', label: 'Overview & Sources', icon: Layers },
             { id: 'books', label: `Textbooks (${books.length})`, icon: BookOpen },
@@ -530,8 +530,8 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                 onClick={() => setTab(t.id)}
                 className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
                   active
-                    ? 'border-[#6426F5] text-[#6426F5] dark:text-violet-300'
-                    : 'border-transparent text-[#282828]/65 hover:text-[#080925] dark:text-white/60 dark:hover:text-white'
+                    ? 'border-black/15 text-black dark:text-white'
+                    : 'border-transparent text-black/65 hover:text-black dark:text-white/60 dark:hover:text-white'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -544,62 +544,62 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
         {/* TAB 1: OVERVIEW & SOURCE REACHABILITY */}
         {tab === 'overview' && (
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-[#080925]/10 bg-white p-4 dark:border-white/10 dark:bg-[#0C0F2A]">
-              <h2 className="font-display text-sm font-semibold text-[#080925] dark:text-white">
+            <div className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-black">
+              <h2 className="font-display text-sm font-semibold text-black dark:text-white">
                 Catalog Source Reachability
               </h2>
               <div className="mt-3 space-y-2.5">
                 {(stats?.sourceScans ?? []).length === 0 ? (
-                  <p className="text-xs text-[#282828]/60 dark:text-white/55">
+                  <p className="text-xs text-black/60 dark:text-white/55">
                     No scans recorded yet. Click &quot;Scan Archive.org PCTB&quot; or &quot;Scan literaria.edu.pk&quot; above.
                   </p>
                 ) : (
                   stats?.sourceScans.map((s) => (
                     <div
                       key={`${s.provider}-${s.url}`}
-                      className="rounded-lg border border-[#080925]/10 bg-[#F8F8FA] p-3 text-xs dark:border-white/10 dark:bg-[#080925]"
+                      className="rounded-lg border border-black/10 bg-white p-3 text-xs dark:border-white/10 dark:bg-black"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#080925] dark:text-white">{s.provider}</span>
+                        <span className="font-semibold text-black dark:text-white">{s.provider}</span>
                         <span
                           className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10.5px] font-medium ${
                             s.reachable
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-                              : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+                              ? 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
+                              : 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
                           }`}
                         >
                           {s.reachable ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
                           {s.reachable ? 'Reachable' : 'Unreachable'}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-[#282828]/70 dark:text-white/60 break-all">{s.url}</p>
-                      <p className="mt-1.5 text-[11.5px] text-[#282828]/85 dark:text-white/80">{s.note}</p>
+                      <p className="mt-1 text-[11px] text-black/70 dark:text-white/60 break-all">{s.url}</p>
+                      <p className="mt-1.5 text-[11.5px] text-black/85 dark:text-white/80">{s.note}</p>
                     </div>
                   ))
                 )}
               </div>
 
-              <h3 className="mt-5 font-display text-sm font-semibold text-[#080925] dark:text-white">
+              <h3 className="mt-5 font-display text-sm font-semibold text-black dark:text-white">
                 Answer Repository Separation
               </h3>
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-                  <p className="text-[11px] text-emerald-800 dark:text-emerald-200">Textbook Verified Answers</p>
-                  <p className="mt-0.5 font-display text-lg font-bold text-emerald-900 dark:text-emerald-100">
+                <div className="rounded-lg border border-black/15 bg-black/5 p-3 dark:border-white/40 dark:bg-white/10">
+                  <p className="text-[11px] text-black dark:text-white">Textbook Verified Answers</p>
+                  <p className="mt-0.5 font-display text-lg font-bold text-black dark:text-white">
                     {stats?.verifiedTextbookAnswers ?? 0}
                   </p>
                 </div>
-                <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 dark:border-violet-900/40 dark:bg-violet-950/30">
-                  <p className="text-[11px] text-violet-800 dark:text-violet-200">AI-Suggested Answers</p>
-                  <p className="mt-0.5 font-display text-lg font-bold text-violet-900 dark:text-violet-100">
+                <div className="rounded-lg border border-black/15 bg-black/5 p-3 dark:border-white/40 dark:bg-white/10">
+                  <p className="text-[11px] text-black dark:text-white">AI-Suggested Answers</p>
+                  <p className="mt-0.5 font-display text-lg font-bold text-black dark:text-white">
                     {stats?.aiSuggestedAnswers ?? 0}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#080925]/10 bg-white p-4 dark:border-white/10 dark:bg-[#0C0F2A]">
-              <h2 className="font-display text-sm font-semibold text-[#080925] dark:text-white">
+            <div className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-black">
+              <h2 className="font-display text-sm font-semibold text-black dark:text-white">
                 Coverage by Class
               </h2>
               <div className="mt-3 space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -608,35 +608,35 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                   return (
                     <div key={c.className} className="text-xs">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="font-medium text-[#080925] dark:text-white">{c.className}</span>
-                        <span className="text-[#282828]/65 dark:text-white/60 tabular-nums">
+                        <span className="font-medium text-black dark:text-white">{c.className}</span>
+                        <span className="text-black/65 dark:text-white/60 tabular-nums">
                           {c.ready}/{c.books} ready · {c.questions} Qs
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-[#080925]/10 dark:bg-white/10 overflow-hidden">
-                        <div className="h-full rounded-full bg-[#6426F5]" style={{ width: `${pct}%` }} />
+                      <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full bg-black" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
                 })}
                 {(stats?.byClass ?? []).length === 0 && (
-                  <p className="text-xs text-[#282828]/60 dark:text-white/55">No textbooks discovered yet.</p>
+                  <p className="text-xs text-black/60 dark:text-white/55">No textbooks discovered yet.</p>
                 )}
               </div>
 
-              <h3 className="mt-5 font-display text-sm font-semibold text-[#080925] dark:text-white">
+              <h3 className="mt-5 font-display text-sm font-semibold text-black dark:text-white">
                 Recent Import Job Logs
               </h3>
-              <div className="mt-2 max-h-44 overflow-y-auto rounded-lg bg-[#0B0B27] p-3 font-mono text-[11px] text-[#E5E7EB] space-y-1">
+              <div className="mt-2 max-h-44 overflow-y-auto rounded-lg bg-black p-3 font-mono text-[11px] text-black space-y-1">
                 {(stats?.activeJob?.logs ?? []).slice(-12).reverse().map((l, i) => (
                   <div
                     key={`${l.at}-${i}`}
                     className={
                       l.level === 'error'
-                        ? 'text-red-300'
+                        ? 'text-black'
                         : l.level === 'warn'
-                          ? 'text-amber-300'
-                          : 'text-emerald-200'
+                          ? 'text-black'
+                          : 'text-black'
                     }
                   >
                     <span className="opacity-60">{new Date(l.at).toLocaleTimeString()}</span> {l.message}
@@ -655,7 +655,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#282828]/45 dark:text-white/40" />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-black/45 dark:text-white/40" />
                 <input
                   value={bookSearch}
                   onChange={(e) => setBookSearch(e.target.value)}
@@ -680,9 +680,9 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
               </select>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-[#080925]/10 bg-white dark:border-white/10 dark:bg-[#0C0F2A]">
+            <div className="overflow-x-auto rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-black">
               <table className="w-full min-w-[820px] text-left text-xs">
-                <thead className="border-b border-[#080925]/10 bg-[#F8F8FA] text-[11px] uppercase tracking-wide text-[#282828]/65 dark:border-white/10 dark:bg-[#080925] dark:text-white/55">
+                <thead className="border-b border-black/10 bg-white text-[11px] uppercase tracking-wide text-black/65 dark:border-white/10 dark:bg-black dark:text-white/55">
                   <tr>
                     <th className="px-3.5 py-2.5">Textbook</th>
                     <th className="px-3 py-2.5">Class / Medium</th>
@@ -692,18 +692,18 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                     <th className="px-3.5 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#080925]/8 dark:divide-white/8">
+                <tbody className="divide-y divide-black/8 dark:divide-white/8">
                   {filteredBooks.slice(0, 120).map((b) => (
-                    <tr key={b.id} className="hover:bg-[#080925]/[0.02] dark:hover:bg-white/[0.02]">
+                    <tr key={b.id} className="hover:bg-black/5/[0.02] dark:hover:bg-white/[0.02]">
                       <td className="px-3.5 py-2.5">
-                        <p className="font-medium text-[#080925] dark:text-white">{b.title}</p>
-                        <p className="text-[11px] text-[#282828]/60 dark:text-white/50">
+                        <p className="font-medium text-black dark:text-white">{b.title}</p>
+                        <p className="text-[11px] text-black/60 dark:text-white/50">
                           {b.subject} · {b.sourceProvider}
                           {b.fileSizeBytes ? ` · ${(b.fileSizeBytes / (1024 * 1024)).toFixed(1)} MB` : ''}
                         </p>
-                        {b.lastError && <p className="mt-0.5 text-[11px] text-red-600 dark:text-red-400">{b.lastError}</p>}
+                        {b.lastError && <p className="mt-0.5 text-[11px] text-black dark:text-white">{b.lastError}</p>}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-[#282828]/80 dark:text-white/75">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-black/80 dark:text-white/75">
                         {b.className} · {b.medium}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
@@ -711,13 +711,13 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                           {b.status}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap tabular-nums text-[#282828]/75 dark:text-white/70">
+                      <td className="px-3 py-2.5 whitespace-nowrap tabular-nums text-black/75 dark:text-white/70">
                         {b.processedPages}/{b.totalPages || '?'}
-                        {b.ocrPages > 0 && <span className="ml-1 text-[10.5px] text-amber-700 dark:text-amber-300">({b.ocrPages} OCR)</span>}
+                        {b.ocrPages > 0 && <span className="ml-1 text-[10.5px] text-black dark:text-white">({b.ocrPages} OCR)</span>}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap tabular-nums text-[#282828]/80 dark:text-white/75">
-                        {b.chaptersCount} ch · <span className="text-emerald-700 dark:text-emerald-300">{b.originalQuestionsCount}</span> /{' '}
-                        <span className="text-[#6426F5] dark:text-violet-300">{b.aiQuestionsCount}</span>
+                      <td className="px-3 py-2.5 whitespace-nowrap tabular-nums text-black/80 dark:text-white/75">
+                        {b.chaptersCount} ch · <span className="text-black dark:text-white">{b.originalQuestionsCount}</span> /{' '}
+                        <span className="text-black dark:text-white">{b.aiQuestionsCount}</span>
                       </td>
                       <td className="px-3.5 py-2.5">
                         <div className="flex items-center justify-end gap-1.5">
@@ -733,7 +733,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                                 onNotify(`Queued "${b.title}" for extraction.`, 'info');
                               })
                             }
-                            className="rounded border border-[#080925]/15 px-2 py-1 text-[11px] font-medium hover:bg-[#080925]/5 dark:border-white/15 dark:hover:bg-white/10"
+                            className="rounded border border-black/15 px-2 py-1 text-[11px] font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
                           >
                             {b.processedPages > 0 ? 'Reprocess' : 'Process'}
                           </button>
@@ -751,7 +751,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                                     onNotify(`Added ${res.addedQuestions} AI practice questions.`, 'success');
                                   })
                                 }
-                                className="inline-flex items-center gap-1 rounded border border-[#6426F5]/30 px-2 py-1 text-[11px] font-medium text-[#6426F5] hover:bg-[#6426F5]/10 dark:text-violet-300"
+                                className="inline-flex items-center gap-1 rounded border border-black/30 px-2 py-1 text-[11px] font-medium text-black hover:bg-black/5 dark:text-white"
                               >
                                 <Sparkles className="h-3 w-3" /> +AI Qs
                               </button>
@@ -764,7 +764,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                                     onNotify(`Verified "${b.title}".`, 'success');
                                   })
                                 }
-                                className="rounded border border-emerald-600/30 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-40 dark:text-emerald-300"
+                                className="rounded border border-black/30 px-2 py-1 text-[11px] font-medium text-black hover:bg-black/5 disabled:opacity-40 dark:text-white"
                               >
                                 {b.status === 'verified' ? 'Verified' : 'Approve'}
                               </button>
@@ -774,7 +774,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                                   setQBookFilter(b.id);
                                   setTab('questions');
                                 }}
-                                className="rounded border border-[#080925]/15 px-2 py-1 text-[11px] font-medium hover:bg-[#080925]/5 dark:border-white/15"
+                                className="rounded border border-black/15 px-2 py-1 text-[11px] font-medium hover:bg-black/5 dark:border-white/15"
                               >
                                 Review
                               </button>
@@ -790,7 +790,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                                     bookTitle: b.title,
                                   })
                                 }
-                                className="rounded bg-[#080925] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                                className="rounded bg-black px-2 py-1 text-[11px] font-medium text-white hover:bg-black/5 dark:bg-white dark:text-black"
                               >
                                 Make Paper
                               </button>
@@ -802,7 +802,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                   ))}
                   {filteredBooks.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-xs text-[#282828]/55 dark:text-white/50">
+                      <td colSpan={6} className="px-4 py-8 text-center text-xs text-black/55 dark:text-white/50">
                         No textbooks match your filter.
                       </td>
                     </tr>
@@ -818,7 +818,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#282828]/45" />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-black/45" />
                 <input
                   value={qSearch}
                   onChange={(e) => setQSearch(e.target.value)}
@@ -862,7 +862,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
               </button>
             </div>
 
-            <p className="text-[11px] text-[#282828]/65 dark:text-white/55">
+            <p className="text-[11px] text-black/65 dark:text-white/55">
               Showing {questions.length} of {totalQuestionsCount} matching question(s). Original textbook questions and AI-generated practice questions are strictly separated.
             </p>
 
@@ -874,23 +874,23 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                 return (
                   <div
                     key={q.id}
-                    className="rounded-xl border border-[#080925]/10 bg-white p-4 dark:border-white/10 dark:bg-[#0C0F2A]"
+                    className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-black"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-medium">
                         <span
                           className={`rounded px-2 py-0.5 ${
                             q.origin === 'original'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-                              : 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200'
+                              ? 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
+                              : 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
                           }`}
                         >
                           {q.origin === 'original' ? 'Original Textbook' : 'AI-Generated'}
                         </span>
-                        <span className="rounded bg-[#080925]/8 px-2 py-0.5 uppercase dark:bg-white/10">{q.type}</span>
-                        <span className="rounded bg-[#080925]/8 px-2 py-0.5 dark:bg-white/10">{q.difficulty}</span>
-                        <span className="rounded bg-[#080925]/8 px-2 py-0.5 dark:bg-white/10">{q.marks} mk</span>
-                        <span className="text-[#282828]/60 dark:text-white/55">
+                        <span className="rounded bg-black/8 px-2 py-0.5 uppercase dark:bg-white/10">{q.type}</span>
+                        <span className="rounded bg-black/8 px-2 py-0.5 dark:bg-white/10">{q.difficulty}</span>
+                        <span className="rounded bg-black/8 px-2 py-0.5 dark:bg-white/10">{q.marks} mk</span>
+                        <span className="text-black/60 dark:text-white/55">
                           {q.className} · {q.subject} · {q.chapterName} · p.{q.sourcePage}
                           {q.originalNumber ? ` (#${q.originalNumber})` : ''}
                         </span>
@@ -908,7 +908,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                               setEditExplanation(ans?.explanation ?? '');
                             }
                           }}
-                          className="rounded border border-[#080925]/15 px-2 py-0.5 text-[11px] hover:bg-[#080925]/5 dark:border-white/15"
+                          className="rounded border border-black/15 px-2 py-0.5 text-[11px] hover:bg-black/5 dark:border-white/15"
                         >
                           {isEditing ? 'Cancel' : 'Edit'}
                         </button>
@@ -923,7 +923,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                               await loadQuestions();
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded border border-emerald-600/30 px-2 py-0.5 text-[11px] text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300"
+                          className="inline-flex items-center gap-1 rounded border border-black/30 px-2 py-0.5 text-[11px] text-black hover:bg-black/5 dark:text-white"
                         >
                           <Check className="h-3 w-3" /> {q.verificationStatus === 'verified' ? 'Verified' : 'Verify'}
                         </button>
@@ -938,7 +938,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                               await loadQuestions();
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded border border-red-300 px-2 py-0.5 text-[11px] text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-300"
+                          className="inline-flex items-center gap-1 rounded border border-black/15 px-2 py-0.5 text-[11px] text-black hover:bg-black/5 dark:border-white/50 dark:text-white"
                         >
                           <XCircle className="h-3 w-3" /> Reject
                         </button>
@@ -995,31 +995,31 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                       </div>
                     ) : (
                       <>
-                        <p dir={rtl ? 'rtl' : 'ltr'} className={`text-sm text-[#080925] dark:text-white leading-relaxed ${rtl ? 'font-urdu' : ''}`}>
+                        <p dir={rtl ? 'rtl' : 'ltr'} className={`text-sm text-black dark:text-white leading-relaxed ${rtl ? 'font-urdu' : ''}`}>
                           {q.text}
                         </p>
                         {q.options && q.options.length > 0 && (
-                          <div className="mt-2 grid gap-1 sm:grid-cols-2 text-xs text-[#282828]/80 dark:text-white/75">
+                          <div className="mt-2 grid gap-1 sm:grid-cols-2 text-xs text-black/80 dark:text-white/75">
                             {q.options.map((opt, idx) => (
-                              <div key={idx} dir={containsUrdu(opt) ? 'rtl' : 'ltr'} className="rounded bg-[#F8F8FA] px-2.5 py-1 dark:bg-[#080925]">
+                              <div key={idx} dir={containsUrdu(opt) ? 'rtl' : 'ltr'} className="rounded bg-white px-2.5 py-1 dark:bg-black">
                                 <span className="font-semibold mr-1">{String.fromCharCode(65 + idx)}.</span> {opt}
                               </div>
                             ))}
                           </div>
                         )}
                         {ans && (
-                          <div className="mt-2.5 rounded-lg border border-[#080925]/10 bg-[#F8F8FA] px-3 py-2 text-xs dark:border-white/10 dark:bg-[#080925]">
+                          <div className="mt-2.5 rounded-lg border border-black/10 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-black">
                             <span
                               className={`mr-2 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
                                 ans.origin === 'textbook_verified'
-                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+                                  ? 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
+                                  : 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
                               }`}
                             >
                               {ans.origin === 'textbook_verified' ? 'Textbook Answer' : 'AI-Suggested Answer'}
                             </span>
-                            {ans.correctAnswer && <span className="font-semibold text-[#080925] dark:text-white">{ans.correctAnswer}</span>}
-                            {ans.explanation && <p className="mt-1 text-[#282828]/75 dark:text-white/70">{ans.explanation}</p>}
+                            {ans.correctAnswer && <span className="font-semibold text-black dark:text-white">{ans.correctAnswer}</span>}
+                            {ans.explanation && <p className="mt-1 text-black/75 dark:text-white/70">{ans.explanation}</p>}
                           </div>
                         )}
                       </>
@@ -1028,7 +1028,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                 );
               })}
               {questions.length === 0 && (
-                <div className="rounded-xl border border-dashed border-[#080925]/15 p-8 text-center text-xs text-[#282828]/60 dark:border-white/15 dark:text-white/55">
+                <div className="rounded-xl border border-dashed border-black/15 p-8 text-center text-xs text-black/60 dark:border-white/15 dark:text-white/55">
                   No questions found for the current filters.
                 </div>
               )}
@@ -1048,7 +1048,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                   </option>
                 ))}
               </select>
-              <label className="inline-flex items-center gap-1.5 text-xs text-[#282828] dark:text-white/80">
+              <label className="inline-flex items-center gap-1.5 text-xs text-black dark:text-white/80">
                 <input type="checkbox" checked={ocrOnlyReview} onChange={(e) => setOcrOnlyReview(e.target.checked)} />
                 Show only pages needing review / failed
               </label>
@@ -1059,17 +1059,17 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                 const text = p.correctedText ?? p.extractedText;
                 const isEditing = editingPageNum === p.pageNumber;
                 return (
-                  <div key={p.pageNumber} className="rounded-xl border border-[#080925]/10 bg-white p-3.5 dark:border-white/10 dark:bg-[#0C0F2A]">
+                  <div key={p.pageNumber} className="rounded-xl border border-black/10 bg-white p-3.5 dark:border-white/10 dark:bg-black">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px]">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#080925] dark:text-white">Page {p.pageNumber}</span>
-                        <span className="rounded bg-[#080925]/8 px-2 py-0.5 dark:bg-white/10">{p.method}</span>
-                        <span className="tabular-nums text-[#282828]/70 dark:text-white/65">
+                        <span className="font-semibold text-black dark:text-white">Page {p.pageNumber}</span>
+                        <span className="rounded bg-black/8 px-2 py-0.5 dark:bg-white/10">{p.method}</span>
+                        <span className="tabular-nums text-black/70 dark:text-white/65">
                           Confidence: {Math.round(p.confidence * 100)}%
                         </span>
-                        {p.failed && <span className="rounded bg-red-100 px-2 py-0.5 text-red-700">Failed</span>}
+                        {p.failed && <span className="rounded bg-black/5 px-2 py-0.5 text-black">Failed</span>}
                         {p.needsReview && !p.failed && (
-                          <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-800">Needs Review</span>
+                          <span className="rounded bg-black/5 px-2 py-0.5 text-black">Needs Review</span>
                         )}
                       </div>
                       <button
@@ -1081,7 +1081,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                             setEditPageText(text);
                           }
                         }}
-                        className="rounded border border-[#080925]/15 px-2 py-0.5 text-[11px] hover:bg-[#080925]/5 dark:border-white/15"
+                        className="rounded border border-black/15 px-2 py-0.5 text-[11px] hover:bg-black/5 dark:border-white/15"
                       >
                         {isEditing ? 'Cancel' : 'Correct Text'}
                       </button>
@@ -1115,7 +1115,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                     ) : (
                       <pre
                         dir={containsUrdu(text) ? 'rtl' : 'ltr'}
-                        className={`max-h-40 overflow-y-auto whitespace-pre-wrap rounded bg-[#F8F8FA] p-2.5 text-[11.5px] text-[#282828] dark:bg-[#080925] dark:text-white/80 ${
+                        className={`max-h-40 overflow-y-auto whitespace-pre-wrap rounded bg-white p-2.5 text-[11.5px] text-black dark:bg-black dark:text-white/80 ${
                           containsUrdu(text) ? 'font-urdu' : 'font-sans'
                         }`}
                       >
@@ -1126,7 +1126,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                 );
               })}
               {ocrBookId && ocrPages.length === 0 && (
-                <div className="rounded-xl border border-dashed border-[#080925]/15 p-6 text-center text-xs text-[#282828]/60 dark:border-white/15">
+                <div className="rounded-xl border border-dashed border-black/15 p-6 text-center text-xs text-black/60 dark:border-white/15">
                   No pages match this filter.
                 </div>
               )}
@@ -1137,17 +1137,17 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
 
       {/* Import Catalog HTML Modal */}
       {showHtmlModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080925]/65 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-lg rounded-xl border border-[#080925]/15 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-[#0C0F2A]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-lg rounded-xl border border-black/15 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-black">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+              <h3 className="font-display text-base font-semibold text-black dark:text-white">
                 Import Saved Catalog HTML
               </h3>
-              <button type="button" onClick={() => setShowHtmlModal(false)} className="p-1 text-[#282828]/60 hover:text-[#080925] dark:text-white/60">
+              <button type="button" onClick={() => setShowHtmlModal(false)} className="p-1 text-black/60 hover:text-black dark:text-white/60">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1.5 text-xs text-[#282828]/70 dark:text-white/65">
+            <p className="mt-1.5 text-xs text-black/70 dark:text-white/65">
               Save the HTML source of <code>https://literaria.edu.pk/pctb-e-books/</code> from your browser and paste it below to extract all listed PDF/Google Drive textbook links.
             </p>
             <input
@@ -1175,13 +1175,13 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
 
       {/* Upload PDF Modal */}
       {showUploadModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080925]/65 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-xl border border-[#080925]/15 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-[#0C0F2A]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-xl border border-black/15 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-black">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-semibold text-[#080925] dark:text-white">
+              <h3 className="font-display text-base font-semibold text-black dark:text-white">
                 Upload Textbook PDF
               </h3>
-              <button type="button" onClick={() => setShowUploadModal(false)} className="p-1 text-[#282828]/60 hover:text-[#080925] dark:text-white/60">
+              <button type="button" onClick={() => setShowUploadModal(false)} className="p-1 text-black/60 hover:text-black dark:text-white/60">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1227,7 +1227,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
                 type="file"
                 accept="application/pdf"
                 onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-                className="w-full text-xs text-[#282828] dark:text-white/80"
+                className="w-full text-xs text-black dark:text-white/80"
               />
             </div>
             <div className="mt-4 flex justify-end gap-2">

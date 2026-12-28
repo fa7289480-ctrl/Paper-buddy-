@@ -93,18 +93,18 @@ interface ChatWorkspaceProps {
 }
 
 const PROMPT_ICONS: Record<string, React.ReactNode> = {
-  ai_paper_generator: <FilePlus2 className="h-4 w-4 text-[#080925] dark:text-white" />,
-  mcq_generator: <ListChecks className="h-4 w-4 text-[#080925] dark:text-white" />,
-  chapter_test_tool: <BookMarked className="h-4 w-4 text-[#080925] dark:text-white" />,
-  short_q_generator: <PenTool className="h-4 w-4 text-[#080925] dark:text-white" />,
-  quality_checker_tool: <ShieldCheck className="h-4 w-4 text-[#080925] dark:text-white" />,
-  answer_key_tool: <KeyRound className="h-4 w-4 text-[#080925] dark:text-white" />,
-  writer: <PenTool className="h-4 w-4 text-[#080925] dark:text-white" />,
-  study_assistant: <BookOpen className="h-4 w-4 text-[#080925] dark:text-white" />,
-  pdf_analyzer: <FileText className="h-4 w-4 text-[#080925] dark:text-white" />,
-  image_gen: <ImageIcon className="h-4 w-4 text-[#080925] dark:text-white" />,
-  code_assistant: <Code2 className="h-4 w-4 text-[#080925] dark:text-white" />,
-  brainstorm: <Lightbulb className="h-4 w-4 text-[#080925] dark:text-white" />,
+  ai_paper_generator: <FilePlus2 className="h-4 w-4 text-black dark:text-white" />,
+  mcq_generator: <ListChecks className="h-4 w-4 text-black dark:text-white" />,
+  chapter_test_tool: <BookMarked className="h-4 w-4 text-black dark:text-white" />,
+  short_q_generator: <PenTool className="h-4 w-4 text-black dark:text-white" />,
+  quality_checker_tool: <ShieldCheck className="h-4 w-4 text-black dark:text-white" />,
+  answer_key_tool: <KeyRound className="h-4 w-4 text-black dark:text-white" />,
+  writer: <PenTool className="h-4 w-4 text-black dark:text-white" />,
+  study_assistant: <BookOpen className="h-4 w-4 text-black dark:text-white" />,
+  pdf_analyzer: <FileText className="h-4 w-4 text-black dark:text-white" />,
+  image_gen: <ImageIcon className="h-4 w-4 text-black dark:text-white" />,
+  code_assistant: <Code2 className="h-4 w-4 text-black dark:text-white" />,
+  brainstorm: <Lightbulb className="h-4 w-4 text-black dark:text-white" />,
 };
 
 export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
@@ -277,14 +277,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const renderComposer = (centered: boolean) => (
     <div className={`w-full ${centered ? 'max-w-[760px]' : 'max-w-[820px]'} mx-auto`}>
       {activeTool && (
-        <div className="mb-2 flex items-center justify-between rounded-lg border border-[#080925]/15 bg-white px-3.5 py-2 text-xs text-[#080925] dark:border-white/15 dark:bg-[#10132C] dark:text-white">
+        <div className="mb-2 flex items-center justify-between rounded-lg border border-black/15 bg-white px-3.5 py-2 text-xs text-black dark:border-white/15 dark:bg-black dark:text-white">
           <span>
             Mode: <strong>{activeTool.name}</strong> · {activeTool.capability}
           </span>
           <button
             type="button"
             onClick={onClearTool}
-            className="rounded p-1 hover:bg-[#080925]/8 dark:hover:bg-white/10"
+            className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10"
             aria-label="Exit tool mode"
           >
             <X className="h-3.5 w-3.5" />
@@ -292,35 +292,35 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="rounded-xl border border-[#080925]/15 bg-white shadow-sm focus-within:border-[#080925] dark:border-white/15 dark:bg-[#10132C] dark:focus-within:border-white transition-colors">
+      <div className="rounded-xl border border-black/15 bg-white shadow-sm focus-within:border-black/15 dark:border-white/15 dark:bg-black dark:focus-within:border-white transition-colors">
         {pendingAttachments.length > 0 && (
           <div className="flex flex-wrap gap-2 px-4 pt-3.5">
             {pendingAttachments.map((att) => (
               <div
                 key={att.id}
-                className="flex items-center gap-2 rounded-lg border border-[#080925]/12 bg-[#F8F8FA] px-3 py-1.5 text-xs dark:border-white/12 dark:bg-[#080925]"
+                className="flex items-center gap-2 rounded-lg border border-black/12 bg-white px-3 py-1.5 text-xs dark:border-white/12 dark:bg-black"
               >
                 {att.file?.kind === 'csv' || att.file?.kind === 'xlsx' ? (
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#080925] dark:text-white" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-black dark:text-white" />
                 ) : att.file?.kind === 'image' ? (
-                  <ImageIcon className="h-3.5 w-3.5 text-[#080925] dark:text-white" />
+                  <ImageIcon className="h-3.5 w-3.5 text-black dark:text-white" />
                 ) : (
-                  <FileText className="h-3.5 w-3.5 text-[#080925] dark:text-white" />
+                  <FileText className="h-3.5 w-3.5 text-black dark:text-white" />
                 )}
-                <span className="max-w-[160px] truncate font-medium text-[#080925] dark:text-white">{att.name}</span>
+                <span className="max-w-[160px] truncate font-medium text-black dark:text-white">{att.name}</span>
                 {att.error ? (
-                  <span className="text-[#991B1B] dark:text-[#FCA5A5]">Failed</span>
+                  <span className="text-black dark:text-white">Failed</span>
                 ) : att.progress < 100 ? (
-                  <span className="font-mono tabular-nums text-[#080925] dark:text-white">{att.progress}%</span>
+                  <span className="font-mono tabular-nums text-black dark:text-white">{att.progress}%</span>
                 ) : att.file ? (
-                  <span className="font-mono tabular-nums text-[#282828]/65 dark:text-white/55">
+                  <span className="font-mono tabular-nums text-black/65 dark:text-white/55">
                     {formatBytes(att.file.sizeBytes)}
                   </span>
                 ) : null}
                 <button
                   type="button"
                   onClick={() => onRemoveAttachment(att.id)}
-                  className="rounded p-0.5 text-[#282828]/60 hover:text-[#991B1B] dark:text-white/55 dark:hover:text-[#FCA5A5]"
+                  className="rounded p-0.5 text-black/60 hover:text-black dark:text-white/55 dark:hover:text-white"
                   aria-label="Remove attachment"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -351,7 +351,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               ? `Ask ${activeTool.name}...`
               : 'Describe the exam paper, MCQs, chapter test, or question you want to draft (English or Urdu)...'
           }
-          className={`w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[15px] leading-relaxed text-[#080925] placeholder:text-[#282828]/50 focus:outline-none dark:text-white dark:placeholder:text-white/45 ${
+          className={`w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[15px] leading-relaxed text-black placeholder:text-black/50 focus:outline-none dark:text-white dark:placeholder:text-white/45 ${
             draftIsUrdu ? 'font-urdu text-right' : ''
           }`}
         />
@@ -374,7 +374,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#282828]/75 hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-black/75 hover:bg-black/5 hover:text-black dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
               title="Attach PDF, DOCX, XLSX, CSV, TXT, or image"
               aria-label="Attach file"
             >
@@ -383,7 +383,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             <button
               type="button"
               onClick={onOpenImageStudio}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#282828]/75 hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-black/75 hover:bg-black/5 hover:text-black dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
               title="Open Diagram Studio"
               aria-label="Open Diagram Studio"
             >
@@ -394,7 +394,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setModelMenuOpen((o) => !o)}
-                className="flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:text-white dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                className="flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
               >
                 {activeModel?.shortLabel || 'Helium'}
                 <ChevronDown className="h-3.5 w-3.5 opacity-60" />
@@ -402,7 +402,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               {modelMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-20" onClick={() => setModelMenuOpen(false)} />
-                  <div className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-xl border border-[#080925]/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-[#10132C]">
+                  <div className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
                     {textModels.map((m) => {
                       const selected = m.id === selectedModel;
                       return (
@@ -415,8 +415,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           }}
                           className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
                             selected
-                              ? 'bg-[#080925] text-white dark:bg-white dark:text-[#080925]'
-                              : 'hover:bg-[#080925]/6 text-[#282828] dark:text-white/85 dark:hover:bg-white/10'
+                              ? 'bg-black text-white dark:bg-white dark:text-black'
+                              : 'hover:bg-black/5 text-black dark:text-white/85 dark:hover:bg-white/10'
                           }`}
                         >
                           <div className="flex items-center justify-between">
@@ -425,7 +425,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           </div>
                           <p
                             className={`mt-0.5 text-[11px] leading-snug ${
-                              selected ? 'text-white/80 dark:text-[#080925]/75' : 'text-[#282828]/65 dark:text-white/60'
+                              selected ? 'text-white/80 dark:text-black/75' : 'text-black/65 dark:text-white/60'
                             }`}
                           >
                             {m.description}
@@ -445,8 +445,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               onClick={toggleVoiceInput}
               className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
                 isListening
-                  ? 'bg-[#991B1B] text-white'
-                  : 'text-[#282828]/75 hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white'
+                  ? 'bg-black text-white'
+                  : 'text-black/75 hover:bg-black/5 hover:text-black dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white'
               }`}
               title={isListening ? 'Stop voice input' : 'Voice input'}
               aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
@@ -458,7 +458,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={onStop}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#080925] text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] dark:hover:bg-white/90 transition-colors"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 dark:bg-white dark:text-black dark:hover:bg-white/90 transition-colors"
                 title="Stop generating"
                 aria-label="Stop generating"
               >
@@ -469,7 +469,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 type="button"
                 onClick={onSend}
                 disabled={!canSend}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#080925] text-white hover:bg-[#171B45] disabled:opacity-35 dark:bg-white dark:text-[#080925] dark:hover:bg-white/90 transition-colors"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 disabled:opacity-35 dark:bg-white dark:text-black dark:hover:bg-white/90 transition-colors"
                 title="Send message"
                 aria-label="Send message"
               >
@@ -480,7 +480,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         </div>
       </div>
 
-      <p className="mt-2 text-center text-[11px] text-[#282828]/60 dark:text-white/50">
+      <p className="mt-2 text-center text-[11px] text-black/60 dark:text-white/50">
         AI drafts may contain errors. Review syllabus alignment and answers before printing.
       </p>
     </div>
@@ -495,13 +495,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         key={c.id}
         className={`group flex min-h-[38px] items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
           isActive
-            ? 'bg-[#080925]/10 text-[#080925] font-semibold dark:bg-white/14 dark:text-white'
-            : 'text-[#282828] hover:bg-[#080925]/5 dark:text-white/80 dark:hover:bg-white/8'
+            ? 'bg-black/10 text-black font-semibold dark:bg-white/14 dark:text-white'
+            : 'text-black hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/8'
         }`}
       >
         <MessageSquare
           className={`h-3.5 w-3.5 shrink-0 ${
-            isActive ? 'text-[#080925] dark:text-white' : 'text-[#282828]/55 dark:text-white/50'
+            isActive ? 'text-black dark:text-white' : 'text-black/55 dark:text-white/50'
           }`}
         />
 
@@ -517,12 +517,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 if (e.key === 'Enter') void commitRenameConv();
                 if (e.key === 'Escape') setRenamingConvId(null);
               }}
-              className="w-full min-w-0 rounded border border-[#080925] bg-white px-1.5 py-0.5 text-xs text-[#080925] focus:outline-none dark:border-white dark:bg-[#080925] dark:text-white"
+              className="w-full min-w-0 rounded border border-black/15 bg-white px-1.5 py-0.5 text-xs text-black focus:outline-none dark:border-white dark:bg-black dark:text-white"
             />
             <button
               type="button"
               onClick={() => void commitRenameConv()}
-              className="rounded p-1 text-[#080925] hover:bg-[#080925]/10 dark:text-white"
+              className="rounded p-1 text-black hover:bg-black/5 dark:text-white"
               aria-label="Save title"
             >
               <Check className="h-3.5 w-3.5" />
@@ -530,7 +530,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setRenamingConvId(null)}
-              className="rounded p-1 text-[#282828]/65 hover:bg-[#080925]/10 dark:text-white/65"
+              className="rounded p-1 text-black/65 hover:bg-black/5 dark:text-white/65"
               aria-label="Cancel rename"
             >
               <X className="h-3.5 w-3.5" />
@@ -553,7 +553,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => void onTogglePinConversation(c.id, !c.pinned)}
-                className="flex h-7 w-7 items-center justify-center rounded text-[#282828]/65 hover:bg-[#080925]/10 hover:text-[#080925] dark:text-white/60 dark:hover:bg-white/12 dark:hover:text-white"
+                className="flex h-7 w-7 items-center justify-center rounded text-black/65 hover:bg-black/5 hover:text-black dark:text-white/60 dark:hover:bg-white/12 dark:hover:text-white"
                 title={c.pinned ? 'Unpin conversation' : 'Pin conversation'}
                 aria-label={c.pinned ? 'Unpin conversation' : 'Pin conversation'}
               >
@@ -562,7 +562,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => startRenameConv(c)}
-                className="flex h-7 w-7 items-center justify-center rounded text-[#282828]/65 hover:bg-[#080925]/10 hover:text-[#080925] dark:text-white/60 dark:hover:bg-white/12 dark:hover:text-white"
+                className="flex h-7 w-7 items-center justify-center rounded text-black/65 hover:bg-black/5 hover:text-black dark:text-white/60 dark:hover:bg-white/12 dark:hover:text-white"
                 title="Rename conversation"
                 aria-label="Rename conversation"
               >
@@ -571,7 +571,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => void onDeleteConversation(c.id)}
-                className="flex h-7 w-7 items-center justify-center rounded text-[#282828]/65 hover:bg-[#991B1B]/10 hover:text-[#991B1B] dark:text-white/60 dark:hover:text-[#FCA5A5]"
+                className="flex h-7 w-7 items-center justify-center rounded text-black/65 hover:bg-black/5 hover:text-black dark:text-white/60 dark:hover:text-white"
                 title="Delete conversation"
                 aria-label="Delete conversation"
               >
@@ -585,7 +585,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   };
 
   const renderAssistantToolbar = () => (
-    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-[#080925]/8 bg-white/80 px-4 py-2 dark:border-white/8 dark:bg-[#0C0F2A]/80 sm:px-6">
+    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-black/8 bg-white/80 px-4 py-2 dark:border-white/8 dark:bg-black/80 sm:px-6">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -593,8 +593,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           aria-expanded={historyOpen}
           className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
             historyOpen
-              ? 'border-[#080925] bg-[#080925] text-white dark:border-white dark:bg-white dark:text-[#080925]'
-              : 'border-[#080925]/15 bg-[#F8F8FA] text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:bg-white/6 dark:text-white dark:hover:bg-white/12'
+              ? 'border-black/15 bg-black text-white dark:border-white dark:bg-white dark:text-black'
+              : 'border-black/15 bg-white text-black hover:bg-black/5 dark:border-white/15 dark:bg-white/6 dark:text-white dark:hover:bg-white/12'
           }`}
         >
           <History className="h-3.5 w-3.5" />
@@ -610,7 +610,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             onNewChat();
             if (window.innerWidth < 1024) setHistoryOpen(false);
           }}
-          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#080925]/15 bg-white px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:bg-[#10132C] dark:text-white dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 bg-white px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:bg-black dark:text-white dark:hover:bg-white/10 transition-colors whitespace-nowrap"
         >
           <Plus className="h-3.5 w-3.5" />
           New Chat
@@ -624,22 +624,22 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     return (
       <>
         <div
-          className="fixed inset-0 z-20 bg-[#080925]/35 lg:hidden"
+          className="fixed inset-0 z-20 bg-black/35 lg:hidden"
           onClick={() => setHistoryOpen(false)}
           aria-hidden="true"
         />
         <aside
           aria-label="Conversation history"
-          className="absolute inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] flex-col border-r border-[#080925]/10 bg-white shadow-xl lg:static lg:z-auto lg:shadow-none dark:border-white/10 dark:bg-[#0C0F2A]"
+          className="absolute inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] flex-col border-r border-black/10 bg-white shadow-xl lg:static lg:z-auto lg:shadow-none dark:border-white/10 dark:bg-black"
         >
-          <div className="flex items-center justify-between border-b border-[#080925]/8 px-3.5 py-2.5 dark:border-white/8">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#282828]/70 dark:text-white/65">
+          <div className="flex items-center justify-between border-b border-black/8 px-3.5 py-2.5 dark:border-white/8">
+            <span className="text-xs font-semibold uppercase tracking-wide text-black/70 dark:text-white/65">
               Recent Chats
             </span>
             <button
               type="button"
               onClick={() => setHistoryOpen(false)}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#282828]/65 hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-black/65 hover:bg-black/5 hover:text-black dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
               aria-label="Close conversation history"
             >
               <X className="h-3.5 w-3.5" />
@@ -653,7 +653,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 onNewChat();
                 if (window.innerWidth < 1024) setHistoryOpen(false);
               }}
-              className="w-full min-h-[36px] flex items-center justify-center gap-1.5 rounded-lg bg-[#080925] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] dark:hover:bg-white/90 transition-colors"
+              className="w-full min-h-[36px] flex items-center justify-center gap-1.5 rounded-lg bg-black px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black dark:hover:bg-white/90 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               New Chat
@@ -663,14 +663,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               <label htmlFor="assistant-chat-search" className="sr-only">
                 Search chats
               </label>
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#282828]/50 dark:text-white/45" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-black/50 dark:text-white/45" />
               <input
                 id="assistant-chat-search"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search chats"
-                className="w-full min-h-[34px] rounded-lg border border-[#080925]/12 bg-[#F8F8FA] py-1.5 pl-8 pr-2.5 text-xs text-[#080925] placeholder:text-[#282828]/50 focus:border-[#080925] focus:bg-white focus:outline-none dark:border-white/12 dark:bg-[#080925] dark:text-white dark:placeholder:text-white/45 dark:focus:border-white"
+                className="w-full min-h-[34px] rounded-lg border border-black/12 bg-white py-1.5 pl-8 pr-2.5 text-xs text-black placeholder:text-black/50 focus:border-black/15 focus:bg-white focus:outline-none dark:border-white/12 dark:bg-black dark:text-white dark:placeholder:text-white/45 dark:focus:border-white"
               />
             </div>
           </div>
@@ -678,7 +678,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-4">
             {pinnedConversations.length > 0 && (
               <div>
-                <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-wide text-[#282828]/55 dark:text-white/50">
+                <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-wide text-black/55 dark:text-white/50">
                   Pinned
                 </p>
                 <div className="space-y-0.5">{pinnedConversations.map(renderConvRow)}</div>
@@ -686,11 +686,11 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             )}
 
             <div>
-              <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-wide text-[#282828]/55 dark:text-white/50">
+              <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-wide text-black/55 dark:text-white/50">
                 Recent
               </p>
               {recentConversations.length === 0 && pinnedConversations.length === 0 ? (
-                <p className="px-2 py-2 text-xs text-[#282828]/60 dark:text-white/55">
+                <p className="px-2 py-2 text-xs text-black/60 dark:text-white/55">
                   {searchQuery ? 'No matching chats.' : 'Start a conversation to save history here.'}
                 </p>
               ) : (
@@ -715,12 +715,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 <BrandLogo variant="mark" size={60} />
               </div>
               <h1
-                className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#080925] dark:text-white"
+                className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-black dark:text-white"
                 style={{ textWrap: 'balance' }}
               >
                 What paper shall we draft?
               </h1>
-              <p className="mt-2 text-sm sm:text-base text-[#282828]/75 dark:text-white/65">
+              <p className="mt-2 text-sm sm:text-base text-black/75 dark:text-white/65">
                 Draft MCQs, short questions, Urdu items, and marking schemes for your classes.
               </p>
 
@@ -732,13 +732,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                     key={item.title}
                     type="button"
                     onClick={() => onSelectSuggestedPrompt(item.prompt, item.toolId, item.action)}
-                    className="group rounded-xl border border-[#080925]/10 bg-white p-3.5 hover:border-[#080925]/35 hover:bg-[#F8F8FA] dark:border-white/10 dark:bg-[#10132C] dark:hover:border-white/30 dark:hover:bg-[#161A3D] transition-all"
+                    className="group rounded-xl border border-black/10 bg-white p-3.5 hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
                   >
                     <div className="flex items-center gap-2">
                       {PROMPT_ICONS[item.toolId]}
-                      <span className="text-sm font-semibold text-[#080925] dark:text-white">{item.title}</span>
+                      <span className="text-sm font-semibold text-black dark:text-white">{item.title}</span>
                     </div>
-                    <p className="mt-1 text-xs text-[#282828]/70 dark:text-white/60">{item.subtitle}</p>
+                    <p className="mt-1 text-xs text-black/70 dark:text-white/60">{item.subtitle}</p>
                   </button>
                 ))}
               </div>
@@ -764,10 +764,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             <div className="space-y-4 py-8">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex gap-3 animate-pulse">
-                  <div className="h-8 w-8 rounded-full bg-[#080925]/10 dark:bg-white/10" />
+                  <div className="h-8 w-8 rounded-full bg-black/10 dark:bg-white/10" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-4 w-1/3 rounded bg-[#080925]/10 dark:bg-white/10" />
-                    <div className="h-4 w-3/4 rounded bg-[#080925]/10 dark:bg-white/10" />
+                    <div className="h-4 w-1/3 rounded bg-black/10 dark:bg-white/10" />
+                    <div className="h-4 w-3/4 rounded bg-black/10 dark:bg-white/10" />
                   </div>
                 </div>
               ))}
@@ -784,7 +784,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                     <div
                       dir={isUrdu ? 'rtl' : 'ltr'}
                       lang={isUrdu ? 'ur' : 'en'}
-                      className={`max-w-[88%] sm:max-w-[78%] rounded-xl bg-[#080925] px-4 py-3 text-white dark:bg-white dark:text-[#080925] ${
+                      className={`max-w-[88%] sm:max-w-[78%] rounded-xl bg-black px-4 py-3 text-white dark:bg-white dark:text-black ${
                         isUrdu ? 'font-urdu text-right' : ''
                       }`}
                     >
@@ -793,7 +793,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           {msg.attachments.map((att) => (
                             <span
                               key={att.id}
-                              className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-xs text-white dark:bg-[#080925]/10 dark:text-[#080925]"
+                              className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-xs text-white dark:bg-black/10 dark:text-black"
                             >
                               <FileText className="h-3.5 w-3.5" />
                               <span className="max-w-[180px] truncate">{att.originalName}</span>
@@ -809,13 +809,13 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                             value={editingText}
                             autoFocus
                             onChange={(e) => setEditingText(e.target.value)}
-                            className="w-full rounded-lg bg-white/15 px-3 py-2 text-sm text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/40 dark:bg-[#080925]/10 dark:text-[#080925]"
+                            className="w-full rounded-lg bg-white/15 px-3 py-2 text-sm text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/40 dark:bg-black/10 dark:text-black"
                           />
                           <div className="flex justify-end gap-2">
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="min-h-[32px] rounded-lg bg-white/15 px-3 py-1 text-xs font-medium hover:bg-white/25 dark:bg-[#080925]/10"
+                              className="min-h-[32px] rounded-lg bg-white/15 px-3 py-1 text-xs font-medium hover:bg-white/25 dark:bg-black/10"
                             >
                               Cancel
                             </button>
@@ -826,7 +826,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                                 setEditingId(null);
                                 if (trimmed) onEditMessage(msg.id, trimmed);
                               }}
-                              className="min-h-[32px] rounded-lg bg-white px-3 py-1 text-xs font-semibold text-[#080925] hover:bg-white/90 dark:bg-[#080925] dark:text-white"
+                              className="min-h-[32px] rounded-lg bg-white px-3 py-1 text-xs font-semibold text-black hover:bg-white/90 dark:bg-black dark:text-white"
                             >
                               Save &amp; Resend
                             </button>
@@ -838,12 +838,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                     </div>
 
                     {!isEditing && (
-                      <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[#282828]/55 dark:text-white/50">
+                      <div className="mt-1.5 flex items-center gap-2 text-[11px] text-black/55 dark:text-white/50">
                         <span className="tabular-nums">{formatTime(msg.createdAt)}</span>
                         <button
                           type="button"
                           onClick={() => void handleCopy(msg.id, msg.content)}
-                          className="rounded p-1 hover:bg-[#080925]/6 hover:text-[#080925] dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                          className="rounded p-1 hover:bg-black/5 hover:text-black dark:hover:bg-white/10 dark:hover:text-white transition-colors"
                           title="Copy message"
                           aria-label="Copy message"
                         >
@@ -856,7 +856,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                               setEditingId(msg.id);
                               setEditingText(msg.content);
                             }}
-                            className="rounded p-1 hover:bg-[#080925]/6 hover:text-[#080925] dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                            className="rounded p-1 hover:bg-black/5 hover:text-black dark:hover:bg-white/10 dark:hover:text-white transition-colors"
                             title="Edit message"
                             aria-label="Edit message"
                           >
@@ -876,7 +876,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     {msg.error ? (
-                      <div className="rounded-xl border border-[#991B1B]/25 bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B] dark:border-[#FCA5A5]/30 dark:bg-[#991B1B]/20 dark:text-[#FECACA]">
+                      <div className="rounded-xl border border-black/25 bg-white px-4 py-3 text-sm text-black dark:border-white/30 dark:bg-white/10 dark:text-white">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                           <div className="flex-1">
@@ -884,7 +884,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                             <button
                               type="button"
                               onClick={() => onRegenerate(msg.id)}
-                              className="mt-2 inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[#991B1B]/30 bg-white px-3 py-1 text-xs font-medium text-[#991B1B] hover:bg-[#FEF2F2] dark:bg-transparent dark:text-[#FECACA]"
+                              className="mt-2 inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-black/30 bg-white px-3 py-1 text-xs font-medium text-black hover:bg-black/5 dark:bg-transparent dark:text-white"
                             >
                               <RotateCcw className="h-3 w-3" /> Retry
                             </button>
@@ -892,22 +892,22 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                         </div>
                       </div>
                     ) : msg.streaming && !msg.content ? (
-                      <div className="flex items-center gap-2 py-2 text-sm text-[#282828]/75 dark:text-white/70">
-                        <Loader2 className="h-4 w-4 animate-spin text-[#080925] dark:text-white" />
+                      <div className="flex items-center gap-2 py-2 text-sm text-black/75 dark:text-white/70">
+                        <Loader2 className="h-4 w-4 animate-spin text-black dark:text-white" />
                         <span>Drafting response...</span>
                       </div>
                     ) : (
-                      <div className={`text-[#080925] dark:text-[#F8F8FA] ${fontClass}`}>
+                      <div className={`text-black dark:text-white ${fontClass}`}>
                         <MarkdownRenderer content={msg.content} />
                       </div>
                     )}
 
                     {!msg.streaming && !msg.error && (
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[#282828]/55 dark:text-white/50">
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-black/55 dark:text-white/50">
                         <button
                           type="button"
                           onClick={() => void handleCopy(msg.id, msg.content)}
-                          className="inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-1 hover:bg-[#080925]/6 hover:text-[#080925] dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                          className="inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-1 hover:bg-black/5 hover:text-black dark:hover:bg-white/10 dark:hover:text-white transition-colors"
                           title="Copy response"
                         >
                           {copiedId === msg.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -916,7 +916,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => onRegenerate(msg.id)}
-                          className="inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-1 hover:bg-[#080925]/6 hover:text-[#080925] dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                          className="inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-1 hover:bg-black/5 hover:text-black dark:hover:bg-white/10 dark:hover:text-white transition-colors"
                           title="Regenerate response"
                         >
                           <RotateCcw className="h-3 w-3" />
@@ -925,7 +925,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => onBranchFrom(msg.id)}
-                          className="inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-1 hover:bg-[#080925]/6 hover:text-[#080925] dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                          className="inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-1 hover:bg-black/5 hover:text-black dark:hover:bg-white/10 dark:hover:text-white transition-colors"
                           title="Branch conversation from here"
                         >
                           <GitBranch className="h-3 w-3" />
@@ -955,14 +955,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         <button
           type="button"
           onClick={scrollToBottom}
-          className="absolute bottom-[148px] left-1/2 -translate-x-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#080925]/15 bg-white text-[#080925] shadow-md hover:bg-[#F8F8FA] dark:border-white/15 dark:bg-[#10132C] dark:text-white transition-colors"
+          className="absolute bottom-[148px] left-1/2 -translate-x-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-black/15 bg-white text-black shadow-md hover:bg-black/5 dark:border-white/15 dark:bg-black dark:text-white transition-colors"
           aria-label="Scroll to bottom"
         >
           <ArrowDown className="h-4 w-4" />
         </button>
       )}
 
-      <div className="shrink-0 border-t border-[#080925]/8 bg-[#F8F8FA] dark:border-white/8 dark:bg-[#080925] px-4 pb-4 pt-3 sm:px-6">
+      <div className="shrink-0 border-t border-black/8 bg-white dark:border-white/8 dark:bg-black px-4 pb-4 pt-3 sm:px-6">
         {renderComposer(false)}
       </div>
       </div>

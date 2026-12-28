@@ -115,7 +115,7 @@ export async function exportPaperToPdf(paper: ExamPaper, includeAnswerKey = fals
     );
   }
 
-  // Client-side monochrome Navy/Black/Charcoal jsPDF fallback for English-only papers
+  // Client-side monochrome jsPDF fallback for English-only papers
   exportEnglishPaperJsPdf(paper, includeAnswerKey);
   logActivity(
     'paper_exported',
@@ -180,23 +180,23 @@ function exportEnglishPaperJsPdf(paper: ExamPaper, includeAnswerKey: boolean): v
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15.5);
-  doc.setTextColor(8, 9, 37);
+  doc.setTextColor(0, 0, 0);
   doc.text(paper.schoolName || 'School Name', pageWidth / 2, y + 3, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(58, 62, 76);
+  doc.setTextColor(0, 0, 0);
   if (paper.schoolTagline) {
     doc.text(paper.schoolTagline, pageWidth / 2, y + 8, { align: 'center' });
   }
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
-  doc.setTextColor(8, 9, 37);
+  doc.setTextColor(0, 0, 0);
   doc.text(paper.examTitle || 'Examination Paper', pageWidth / 2, y + 14.2, { align: 'center' });
 
   y += 19.5;
-  doc.setDrawColor(8, 9, 37);
+  doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.6);
   doc.line(margin, y, pageWidth - margin, y);
   doc.setLineWidth(0.2);
@@ -206,7 +206,7 @@ function exportEnglishPaperJsPdf(paper: ExamPaper, includeAnswerKey: boolean): v
   const totalMarks = calculatePaperTotalMarks(paper);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.2);
-  doc.setTextColor(17, 19, 39);
+  doc.setTextColor(0, 0, 0);
 
   doc.text(`Class: ${paper.className}`, margin, y);
   doc.text(`Subject: ${paper.subject}`, margin + 54, y);
@@ -227,7 +227,7 @@ function exportEnglishPaperJsPdf(paper: ExamPaper, includeAnswerKey: boolean): v
     y += 6;
   }
 
-  doc.setDrawColor(180, 184, 194);
+  doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.25);
   doc.line(margin, y, pageWidth - margin, y);
   y += 7;
@@ -236,14 +236,14 @@ function exportEnglishPaperJsPdf(paper: ExamPaper, includeAnswerKey: boolean): v
     const secMarks = sec.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
     ensureSpace(16);
 
-    doc.setFillColor(242, 243, 245);
+    doc.setFillColor(255, 255, 255);
     doc.rect(margin, y - 4, contentWidth, 8, 'F');
-    doc.setDrawColor(8, 9, 37);
+    doc.setDrawColor(0, 0, 0);
     doc.setLineWidth(0.3);
     doc.line(margin, y - 4, pageWidth - margin, y - 4);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.2);
-    doc.setTextColor(8, 9, 37);
+    doc.setTextColor(0, 0, 0);
     doc.text(sec.title, margin + 2.5, y + 1.2);
     doc.text(`(${secMarks} Marks)`, pageWidth - margin - 2.5, y + 1.2, { align: 'right' });
     y += 7.2;
@@ -251,7 +251,7 @@ function exportEnglishPaperJsPdf(paper: ExamPaper, includeAnswerKey: boolean): v
     if (sec.instructions) {
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(8.5);
-      doc.setTextColor(65, 68, 78);
+      doc.setTextColor(0, 0, 0);
       const instrLines = doc.splitTextToSize(sec.instructions, contentWidth);
       doc.text(instrLines, margin, y);
       y += instrLines.length * 4 + 2;
@@ -260,7 +260,7 @@ function exportEnglishPaperJsPdf(paper: ExamPaper, includeAnswerKey: boolean): v
     sec.questions.forEach((q, idx) => {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.8);
-      doc.setTextColor(17, 19, 39);
+      doc.setTextColor(0, 0, 0);
 
       const qLabel = `Q${idx + 1}. ${q.text}`;
       const lines = doc.splitTextToSize(qLabel, contentWidth - 18);
@@ -288,14 +288,14 @@ function exportEnglishPaperJsPdf(paper: ExamPaper, includeAnswerKey: boolean): v
       doc.text(lines, margin, y);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
-      doc.setTextColor(8, 9, 37);
+      doc.setTextColor(0, 0, 0);
       doc.text(`[${q.marks}]`, pageWidth - margin, y, { align: 'right' });
       y += lines.length * 4.8 + 1.2;
 
       if (optionRows.length > 0) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9.1);
-        doc.setTextColor(40, 40, 40);
+        doc.setTextColor(0, 0, 0);
         optionRows.forEach((row) => {
           doc.text(row.left, margin + 5, y);
           if (row.right.length > 0) {
@@ -339,16 +339,16 @@ function renderAnswerKeyPages(
   const totalMarks = calculatePaperTotalMarks(paper);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14.5);
-  doc.setTextColor(8, 9, 37);
+  doc.setTextColor(0, 0, 0);
   doc.text(paper.schoolName || 'School Name', pageWidth / 2, y, { align: 'center' });
   y += 6;
   doc.setFontSize(11.5);
-  doc.setTextColor(40, 40, 40);
+  doc.setTextColor(0, 0, 0);
   doc.text('ANSWER KEY & MARKING SCHEME (TEACHER COPY)', pageWidth / 2, y, { align: 'center' });
   y += 6;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.setTextColor(65, 68, 78);
+  doc.setTextColor(0, 0, 0);
   doc.text(
     `${paper.examTitle} · ${paper.className} ${paper.subject} · ${paper.board} · Total Marks: ${totalMarks}`,
     pageWidth / 2,
@@ -356,7 +356,7 @@ function renderAnswerKeyPages(
     { align: 'center' },
   );
   y += 5;
-  doc.setDrawColor(8, 9, 37);
+  doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.5);
   doc.line(margin, y, pageWidth - margin, y);
   y += 8;
@@ -364,11 +364,11 @@ function renderAnswerKeyPages(
   paper.sections.forEach((sec) => {
     const secMarks = sec.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
     ensureSpace(16);
-    doc.setFillColor(242, 243, 245);
+    doc.setFillColor(255, 255, 255);
     doc.rect(margin, y - 4, contentWidth, 7.5, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.setTextColor(8, 9, 37);
+    doc.setTextColor(0, 0, 0);
     doc.text(sec.title, margin + 2.5, y + 1);
     doc.text(`(${secMarks} Marks)`, pageWidth - margin - 2.5, y + 1, { align: 'right' });
     y += 7;
@@ -383,7 +383,7 @@ function renderAnswerKeyPages(
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.5);
-      doc.setTextColor(8, 9, 37);
+      doc.setTextColor(0, 0, 0);
       const qHead = doc.splitTextToSize(`Q${idx + 1}. ${q.text}`, contentWidth - 18);
       doc.text(qHead, margin, y);
       doc.text(`[${q.marks}m]`, pageWidth - margin, y, { align: 'right' });
@@ -392,7 +392,7 @@ function renderAnswerKeyPages(
       if (answerLine) {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(9);
-        doc.setTextColor(8, 9, 37);
+        doc.setTextColor(0, 0, 0);
         const aWrapped = doc.splitTextToSize(answerLine, contentWidth - 6);
         doc.text(aWrapped, margin + 4, y);
         y += aWrapped.length * 4.2 + 0.5;
@@ -401,7 +401,7 @@ function renderAnswerKeyPages(
       if (notesLine) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8.8);
-        doc.setTextColor(40, 40, 40);
+        doc.setTextColor(0, 0, 0);
         const nWrapped = doc.splitTextToSize(notesLine, contentWidth - 6);
         doc.text(nWrapped, margin + 4, y);
         y += nWrapped.length * 4.2 + 0.5;
@@ -410,7 +410,7 @@ function renderAnswerKeyPages(
       if (mpLines.length > 0) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8.5);
-        doc.setTextColor(65, 68, 78);
+        doc.setTextColor(0, 0, 0);
         mpLines.forEach((line) => {
           ensureSpace(5);
           const wrapped = doc.splitTextToSize(line, contentWidth - 8);
@@ -422,7 +422,7 @@ function renderAnswerKeyPages(
       if (!answerLine && !notesLine && mpLines.length === 0) {
         doc.setFont('helvetica', 'italic');
         doc.setFontSize(8.5);
-        doc.setTextColor(100, 104, 118);
+        doc.setTextColor(0, 0, 0);
         doc.text('No answer key note added yet.', margin + 4, y);
         y += 4.5;
       }
@@ -446,7 +446,7 @@ function addPageFooters(
     doc.setPage(p);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    doc.setTextColor(95, 99, 112);
+    doc.setTextColor(0, 0, 0);
     doc.text(label, margin, pageHeight - 8);
     doc.text(`Page ${p} of ${pages}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
   }

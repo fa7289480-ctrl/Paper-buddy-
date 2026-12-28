@@ -63,7 +63,7 @@ const STEPS = [
 ];
 
 const inputCls =
-  'w-full min-h-[40px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-2 text-sm text-[#080925] focus:border-[#080925] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#080925] dark:text-white dark:focus:border-white';
+  'w-full min-h-[40px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm text-black focus:border-black/15 focus:bg-white focus:outline-none dark:border-white/15 dark:bg-black dark:text-white dark:focus:border-white';
 
 export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
   schoolSettings,
@@ -411,14 +411,14 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
       <div className="mx-auto max-w-5xl space-y-6 pb-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-[#080925] dark:text-white">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-black dark:text-white">
               Create New Paper
             </h1>
-            <p className="mt-1 text-sm text-[#282828]/75 dark:text-white/65">
+            <p className="mt-1 text-sm text-black/75 dark:text-white/65">
               Build English or Urdu examination papers using Gemini AI generation or your saved Question Bank.
             </p>
           </div>
-          <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-[#080925] dark:text-white">
+          <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-black dark:text-white">
             <span>{totalQuestions} Qs</span>
             <span className="opacity-35">|</span>
             <span className="font-bold">{totalMarks} Marks</span>
@@ -441,10 +441,10 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 aria-current={active ? 'step' : undefined}
                 className={`min-h-[42px] flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors ${
                   active
-                    ? 'border-[#080925] bg-[#080925] text-white dark:border-white dark:bg-white dark:text-[#080925]'
+                    ? 'border-black/15 bg-black text-white dark:border-white dark:bg-white dark:text-black'
                     : done
-                      ? 'border-[#080925]/30 bg-white text-[#080925] dark:border-white/30 dark:bg-[#10132C] dark:text-white'
-                      : 'border-[#080925]/10 bg-white text-[#282828]/70 dark:border-white/10 dark:bg-[#10132C] dark:text-white/60'
+                      ? 'border-black/30 bg-white text-black dark:border-white/30 dark:bg-black dark:text-white'
+                      : 'border-black/10 bg-white text-black/70 dark:border-white/10 dark:bg-black dark:text-white/60'
                 }`}
               >
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-bold">
@@ -459,7 +459,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-lg border border-[#991B1B]/25 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B] dark:border-[#FCA5A5]/30 dark:bg-[#991B1B]/20 dark:text-[#FECACA]"
+            className="rounded-lg border border-black/25 bg-white px-4 py-3 text-xs font-medium text-black dark:border-white/30 dark:bg-white/10 dark:text-white"
           >
             {errorMsg}
           </div>
@@ -467,14 +467,14 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
 
         {/* STEP 1: BASIC INFO */}
         {step === 1 && (
-          <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-5">
-            <h2 className="font-display text-lg font-semibold text-[#080925] dark:text-white">
+          <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-5">
+            <h2 className="font-display text-lg font-semibold text-black dark:text-white">
               Step 1 — Basic Information
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="pg-title">
+                <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="pg-title">
                   Saved paper title (optional)
                 </label>
                 <input
@@ -487,7 +487,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5" htmlFor="pg-exam">
+                <label className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5" htmlFor="pg-exam">
                   Examination title
                 </label>
                 <input
@@ -502,7 +502,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label htmlFor="pg-board" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-board" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Board Profile
                 </label>
                 <select
@@ -517,7 +517,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="pg-class" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-class" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Class (1–12)
                 </label>
                 <select
@@ -535,7 +535,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="pg-subject" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-subject" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Subject
                 </label>
                 <select
@@ -556,7 +556,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label htmlFor="pg-type" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-type" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Paper Type
                 </label>
                 <select
@@ -575,7 +575,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="pg-session" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-session" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Academic Session
                 </label>
                 <input
@@ -588,8 +588,8 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 />
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">Language / Medium</p>
-                <div className="flex rounded-lg border border-[#080925]/15 bg-[#F8F8FA] p-1 dark:border-white/15 dark:bg-[#080925]">
+                <p className="text-xs font-semibold text-black dark:text-white/90 mb-1.5">Language / Medium</p>
+                <div className="flex rounded-lg border border-black/15 bg-white p-1 dark:border-white/15 dark:bg-black">
                   {(['English', 'Urdu'] as PaperMedium[]).map((m) => (
                     <button
                       key={m}
@@ -597,8 +597,8 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                       onClick={() => setMedium(m)}
                       className={`flex-1 min-h-[30px] rounded-md py-1 text-xs font-semibold transition-colors ${
                         medium === m
-                          ? 'bg-[#080925] text-white dark:bg-white dark:text-[#080925]'
-                          : 'text-[#282828]/80 dark:text-white/70'
+                          ? 'bg-black text-white dark:bg-white dark:text-black'
+                          : 'text-black/80 dark:text-white/70'
                       }`}
                     >
                       {m === 'Urdu' ? 'Urdu (اردو)' : 'English'}
@@ -614,7 +614,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 onClick={() => {
                   if (validateStep(1)) setStep(2);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#080925] px-5 py-2 text-sm font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-black px-5 py-2 text-sm font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
               >
                 Next: Book &amp; Chapters <ArrowRight className="h-4 w-4" />
               </button>
@@ -624,9 +624,9 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
 
         {/* STEP 2: BOOK & CHAPTERS */}
         {step === 2 && (
-          <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-5">
+          <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-semibold text-[#080925] dark:text-white">
+              <h2 className="font-display text-lg font-semibold text-black dark:text-white">
                 Step 2 — Book Outline &amp; Chapters
               </h2>
               {activeBook && (
@@ -634,14 +634,14 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                   <button
                     type="button"
                     onClick={selectFullBook}
-                    className="min-h-[34px] rounded-lg border border-[#080925]/25 px-3 py-1 font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/25 dark:text-white"
+                    className="min-h-[34px] rounded-lg border border-black/25 px-3 py-1 font-medium text-black hover:bg-black/5 dark:border-white/25 dark:text-white"
                   >
                     Select Full Book
                   </button>
                   <button
                     type="button"
                     onClick={clearChapters}
-                    className="min-h-[34px] rounded-lg border border-[#080925]/15 px-3 py-1 text-[#282828] dark:border-white/15 dark:text-white/75"
+                    className="min-h-[34px] rounded-lg border border-black/15 px-3 py-1 text-black dark:border-white/15 dark:text-white/75"
                   >
                     Clear
                   </button>
@@ -651,7 +651,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="pg-book" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-book" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Book Outline (editable reference)
                 </label>
                 <select
@@ -674,7 +674,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="pg-pages" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-pages" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Page Scope (optional)
                 </label>
                 <input
@@ -692,7 +692,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
               <div className="space-y-3">
                 <div className="relative">
                   <label htmlFor="pg-ch-search" className="sr-only">Search chapters</label>
-                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#282828]/55 dark:text-white/50" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-black/55 dark:text-white/50" />
                   <input
                     id="pg-ch-search"
                     type="search"
@@ -712,8 +712,8 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                         onClick={() => toggleChapter(ch.title)}
                         className={`min-h-[38px] flex items-center justify-between rounded-lg border px-3.5 py-2 text-left text-xs transition-colors ${
                           active
-                            ? 'border-[#080925] bg-[#080925] text-white dark:border-white dark:bg-white dark:text-[#080925]'
-                            : 'border-[#080925]/12 text-[#282828] hover:border-[#080925]/40 dark:border-white/12 dark:text-white/80'
+                            ? 'border-black/15 bg-black text-white dark:border-white dark:bg-white dark:text-black'
+                            : 'border-black/12 text-black hover:border-black/40 dark:border-white/12 dark:text-white/80'
                         }`}
                       >
                         <span className="truncate font-medium">
@@ -748,7 +748,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
               <button
                 type="button"
                 onClick={addCustomChapter}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#080925]/18 px-4 py-2 text-xs font-semibold text-[#080925] hover:bg-[#080925]/6 dark:border-white/18 dark:text-white shrink-0"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-black/18 px-4 py-2 text-xs font-semibold text-black hover:bg-black/5 dark:border-white/18 dark:text-white shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
@@ -759,7 +759,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 {chapters.map((ch) => (
                   <span
                     key={ch}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#080925]/20 bg-[#F8F8FA] px-2.5 py-1 text-xs font-medium text-[#080925] dark:border-white/20 dark:bg-white/10 dark:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-black/20 bg-white px-2.5 py-1 text-xs font-medium text-black dark:border-white/20 dark:bg-white/10 dark:text-white"
                   >
                     {ch}
                     <button type="button" onClick={() => toggleChapter(ch)} aria-label={`Remove ${ch}`}>
@@ -774,14 +774,14 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-4 py-2 text-xs font-medium text-[#080925] dark:border-white/15 dark:text-white"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-black/15 px-4 py-2 text-xs font-medium text-black dark:border-white/15 dark:text-white"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Back
               </button>
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#080925] px-5 py-2 text-sm font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-black px-5 py-2 text-sm font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
               >
                 Next: Configuration <ArrowRight className="h-4 w-4" />
               </button>
@@ -791,14 +791,14 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
 
         {/* STEP 3: PAPER CONFIGURATION */}
         {step === 3 && (
-          <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-5">
-            <h2 className="font-display text-lg font-semibold text-[#080925] dark:text-white">
+          <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-5">
+            <h2 className="font-display text-lg font-semibold text-black dark:text-white">
               Step 3 — Blueprint &amp; Marks Configuration
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label htmlFor="pg-duration" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-duration" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Duration
                 </label>
                 <select
@@ -813,7 +813,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 </select>
               </div>
               <div>
-                <p className="text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">Difficulty</p>
+                <p className="text-xs font-semibold text-black dark:text-white/90 mb-1.5">Difficulty</p>
                 <div className="grid grid-cols-4 gap-1">
                   {(['Easy', 'Medium', 'Hard', 'Mixed'] as PaperDifficulty[]).map((d) => (
                     <button
@@ -822,8 +822,8 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                       onClick={() => setDifficulty(d)}
                       className={`min-h-[40px] rounded-lg border py-1.5 text-[11px] font-semibold transition-colors ${
                         difficulty === d
-                          ? 'border-[#080925] bg-[#080925] text-white dark:border-white dark:bg-white dark:text-[#080925]'
-                          : 'border-[#080925]/15 text-[#282828] dark:border-white/15 dark:text-white/80'
+                          ? 'border-black/15 bg-black text-white dark:border-white dark:bg-white dark:text-black'
+                          : 'border-black/15 text-black dark:border-white/15 dark:text-white/80'
                       }`}
                     >
                       {d}
@@ -832,7 +832,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 </div>
               </div>
               <div>
-                <label htmlFor="pg-dist" className="block text-xs font-semibold text-[#080925] dark:text-white/90 mb-1.5">
+                <label htmlFor="pg-dist" className="block text-xs font-semibold text-black dark:text-white/90 mb-1.5">
                   Chapter Distribution
                 </label>
                 <select
@@ -847,23 +847,23 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
               </div>
             </div>
 
-            <div className="divide-y divide-[#080925]/10 dark:divide-white/10 border-t border-[#080925]/10 dark:border-white/10">
+            <div className="divide-y divide-black/10 dark:divide-white/10 border-t border-black/10 dark:border-white/10">
               {(Object.keys(QUESTION_TYPE_LABELS) as QuestionType[]).map((type) => {
                 const cfg = questionTypes[type];
                 const secMarks = cfg.enabled ? cfg.count * cfg.marksEach : 0;
                 return (
                   <div key={type} className="py-3.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2.5 text-sm font-semibold text-[#080925] dark:text-white cursor-pointer">
+                      <label className="flex items-center gap-2.5 text-sm font-semibold text-black dark:text-white cursor-pointer">
                         <input
                           type="checkbox"
                           checked={cfg.enabled}
                           onChange={(e) => updateQuestionType(type, { enabled: e.target.checked })}
-                          className="h-4 w-4 accent-[#080925]"
+                          className="h-4 w-4 accent-black"
                         />
                         {QUESTION_TYPE_LABELS[type]}
                       </label>
-                      <span className="font-mono text-xs font-bold tabular-nums text-[#080925] dark:text-white">
+                      <span className="font-mono text-xs font-bold tabular-nums text-black dark:text-white">
                         {secMarks} marks
                       </span>
                     </div>
@@ -871,7 +871,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                     {cfg.enabled && (
                       <div className="grid grid-cols-3 gap-3 pl-6">
                         <div>
-                          <label htmlFor={`pg-cnt-${type}`} className="block text-[11px] text-[#282828]/70 dark:text-white/60 mb-1">
+                          <label htmlFor={`pg-cnt-${type}`} className="block text-[11px] text-black/70 dark:text-white/60 mb-1">
                             Total Qs
                           </label>
                           <input
@@ -881,11 +881,11 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                             max={50}
                             value={cfg.count}
                             onChange={(e) => updateQuestionType(type, { count: Math.max(1, Number(e.target.value) || 1) })}
-                            className="w-full min-h-[36px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2.5 py-1 text-xs font-mono tabular-nums dark:border-white/15 dark:bg-[#080925] dark:text-white"
+                            className="w-full min-h-[36px] rounded-lg border border-black/15 bg-white px-2.5 py-1 text-xs font-mono tabular-nums dark:border-white/15 dark:bg-black dark:text-white"
                           />
                         </div>
                         <div>
-                          <label htmlFor={`pg-mk-${type}`} className="block text-[11px] text-[#282828]/70 dark:text-white/60 mb-1">
+                          <label htmlFor={`pg-mk-${type}`} className="block text-[11px] text-black/70 dark:text-white/60 mb-1">
                             Marks each
                           </label>
                           <input
@@ -895,11 +895,11 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                             max={25}
                             value={cfg.marksEach}
                             onChange={(e) => updateQuestionType(type, { marksEach: Math.max(1, Number(e.target.value) || 1) })}
-                            className="w-full min-h-[36px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2.5 py-1 text-xs font-mono tabular-nums dark:border-white/15 dark:bg-[#080925] dark:text-white"
+                            className="w-full min-h-[36px] rounded-lg border border-black/15 bg-white px-2.5 py-1 text-xs font-mono tabular-nums dark:border-white/15 dark:bg-black dark:text-white"
                           />
                         </div>
                         <div>
-                          <label htmlFor={`pg-opt-${type}`} className="block text-[11px] text-[#282828]/70 dark:text-white/60 mb-1">
+                          <label htmlFor={`pg-opt-${type}`} className="block text-[11px] text-black/70 dark:text-white/60 mb-1">
                             Optional choice
                           </label>
                           <input
@@ -909,7 +909,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                             max={Math.max(0, cfg.count - 1)}
                             value={cfg.optionalCount || 0}
                             onChange={(e) => updateQuestionType(type, { optionalCount: Math.max(0, Number(e.target.value) || 0) })}
-                            className="w-full min-h-[36px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-2.5 py-1 text-xs font-mono tabular-nums dark:border-white/15 dark:bg-[#080925] dark:text-white"
+                            className="w-full min-h-[36px] rounded-lg border border-black/15 bg-white px-2.5 py-1 text-xs font-mono tabular-nums dark:border-white/15 dark:bg-black dark:text-white"
                           />
                         </div>
                       </div>
@@ -920,30 +920,30 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
             </div>
 
             {/* Preloaded Knowledge Base Grounding Toggle */}
-            <div className="rounded-lg border border-[#6426F5]/20 bg-[#6426F5]/[0.04] px-4 py-3 text-xs dark:border-violet-500/30 dark:bg-violet-950/20 space-y-2">
+            <div className="rounded-lg border border-black/20 bg-black/[0.04] px-4 py-3 text-xs dark:border-white/30 dark:bg-white/10 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 font-semibold text-[#080925] dark:text-white">
+                <label className="inline-flex items-center gap-2 font-semibold text-black dark:text-white">
                   <input
                     type="checkbox"
                     checked={useKnowledgeBase}
                     onChange={(e) => setUseKnowledgeBase(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#6426F5]"
+                    className="h-3.5 w-3.5 accent-black"
                   />
                   Prioritize Preloaded PCTB Question Database
                 </label>
-                <span className="font-mono text-[11px] text-[#6426F5] dark:text-violet-300 tabular-nums">
+                <span className="font-mono text-[11px] text-black dark:text-white tabular-nums">
                   {kbAvailability && kbAvailability.totalQuestions > 0
                     ? `${kbAvailability.totalQuestions} available (${kbAvailability.originalCount} textbook · ${kbAvailability.aiCount} AI practice)`
                     : 'No indexed questions yet for this class/subject (AI will generate)'}
                 </span>
               </div>
               {useKnowledgeBase && (
-                <label className="inline-flex items-center gap-2 pl-5 text-[11.5px] text-[#282828]/80 dark:text-white/75">
+                <label className="inline-flex items-center gap-2 pl-5 text-[11.5px] text-black/80 dark:text-white/75">
                   <input
                     type="checkbox"
                     checked={includeAiKbQuestions}
                     onChange={(e) => setIncludeAiKbQuestions(e.target.checked)}
-                    className="h-3 w-3 accent-[#6426F5]"
+                    className="h-3 w-3 accent-black"
                   />
                   Include AI-generated practice questions from textbook chapters (clearly labeled separately)
                 </label>
@@ -951,20 +951,20 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
             </div>
 
             {/* Summary Strip */}
-            <div className="rounded-lg border border-[#080925]/12 bg-[#F8F8FA] px-4 py-3 text-xs text-[#282828] dark:border-white/12 dark:bg-[#080925] dark:text-white/85 flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <div className="rounded-lg border border-black/12 bg-white px-4 py-3 text-xs text-black dark:border-white/12 dark:bg-black dark:text-white/85 flex flex-wrap items-center justify-between gap-2 tabular-nums">
               <span>
                 <strong>{className} {subject}</strong> · {medium} · {board} · {duration} · {chapters.length || 1} chapter(s)
               </span>
-              <span className="font-mono font-bold text-[#080925] dark:text-white">
+              <span className="font-mono font-bold text-black dark:text-white">
                 {totalQuestions} Questions · {totalMarks} Marks
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#080925]/10 pt-4 dark:border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-black/10 pt-4 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-4 py-2 text-xs font-medium text-[#080925] dark:border-white/15 dark:text-white self-start"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-black/15 px-4 py-2 text-xs font-medium text-black dark:border-white/15 dark:text-white self-start"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Back
               </button>
@@ -972,7 +972,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 <button
                   type="button"
                   onClick={runLocalBankDraft}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#080925]/25 px-4 py-2 text-xs font-semibold text-[#080925] hover:bg-[#080925]/6 dark:border-white/25 dark:text-white"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-black/25 px-4 py-2 text-xs font-semibold text-black hover:bg-black/5 dark:border-white/25 dark:text-white"
                 >
                   <Database className="h-4 w-4" />
                   Draft from Question Bank
@@ -980,7 +980,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void runAiGeneration()}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#080925] px-5 py-2 text-sm font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-black px-5 py-2 text-sm font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
                 >
                   <Wand2 className="h-4 w-4" />
                   Generate with AI
@@ -992,37 +992,37 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
 
         {/* STEP 4: GENERATE & PREVIEW */}
         {step === 4 && (
-          <section className="rounded-xl border border-[#080925]/10 bg-white p-6 dark:border-white/10 dark:bg-[#10132C] space-y-5">
+          <section className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-black space-y-5">
             {isGenerating ? (
               <div className="py-12 flex flex-col items-center text-center space-y-4">
-                <Loader2 className="h-8 w-8 animate-spin text-[#080925] dark:text-white" />
+                <Loader2 className="h-8 w-8 animate-spin text-black dark:text-white" />
                 <div>
-                  <h2 className="font-display text-lg font-bold text-[#080925] dark:text-white">
+                  <h2 className="font-display text-lg font-bold text-black dark:text-white">
                     Generating {medium} examination paper with Gemini...
                   </h2>
-                  <p className="mt-1 text-xs text-[#282828]/70 dark:text-white/60">
+                  <p className="mt-1 text-xs text-black/70 dark:text-white/60">
                     Drafting unique {totalQuestions} questions totaling {totalMarks} marks along with answer keys.
                   </p>
                 </div>
               </div>
             ) : generatedPaper ? (
               <>
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#080925]/10 pb-4 dark:border-white/10">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-black/10 pb-4 dark:border-white/10">
                   <div>
-                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#080925] dark:text-white">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-black dark:text-white">
                       <CheckCircle2 className="h-4 w-4" /> {generatedSourceLabel}
                     </p>
-                    <h2 className="mt-1 font-display text-xl font-bold text-[#080925] dark:text-white">
+                    <h2 className="mt-1 font-display text-xl font-bold text-black dark:text-white">
                       {generatedPaper.title}
                     </h2>
-                    <p className="mt-1 text-xs text-[#282828]/70 dark:text-white/60 tabular-nums">
+                    <p className="mt-1 text-xs text-black/70 dark:text-white/60 tabular-nums">
                       {generatedPaper.board} · {generatedPaper.className} {generatedPaper.subject} · {generatedPaper.medium} · {generatedPaper.duration} · {calculatePaperTotalMarks(generatedPaper)} Marks
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => (generationMode === 'ai' ? void runAiGeneration() : runLocalBankDraft())}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-3 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-black/15 px-3 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
                   >
                     <RotateCcw className="h-3.5 w-3.5" /> Regenerate
                   </button>
@@ -1036,17 +1036,17 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                       <div
                         key={sec.id}
                         dir={secUrdu ? 'rtl' : 'ltr'}
-                        className={`rounded-lg border border-[#080925]/12 bg-[#F8F8FA] p-4 dark:border-white/12 dark:bg-[#080925] space-y-2 ${
+                        className={`rounded-lg border border-black/12 bg-white p-4 dark:border-white/12 dark:bg-black space-y-2 ${
                           secUrdu ? 'font-urdu text-right' : 'text-left'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-xs font-bold text-[#080925] dark:text-white">
+                        <div className="flex items-center justify-between text-xs font-bold text-black dark:text-white">
                           <span>{sec.title}</span>
                           <span className="font-mono tabular-nums">
                             {sec.questions.length} Qs · {sec.questions.reduce((s, q) => s + q.marks, 0)} marks
                           </span>
                         </div>
-                        <ul className="space-y-1 text-xs text-[#282828] dark:text-white/80">
+                        <ul className="space-y-1 text-xs text-black dark:text-white/80">
                           {sec.questions.slice(0, 3).map((q, idx) => (
                             <li key={q.id} className="flex items-center gap-1.5 min-w-0">
                               <strong className="shrink-0">Q{idx + 1}.</strong>
@@ -1055,10 +1055,10 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                                 <span
                                   className={`shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-medium ${
                                     q.sourceOrigin === 'original'
-                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
+                                      ? 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
                                       : q.sourceOrigin === 'ai_kb'
-                                        ? 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200'
-                                        : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+                                        ? 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
+                                        : 'bg-black/5 text-black dark:bg-white/10 dark:text-white'
                                   }`}
                                 >
                                   {q.sourceOrigin === 'original'
@@ -1085,7 +1085,7 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-4 py-2 text-xs font-medium text-[#080925] dark:border-white/15 dark:text-white"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-black/15 px-4 py-2 text-xs font-medium text-black dark:border-white/15 dark:text-white"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" /> Adjust Blueprint
                   </button>
@@ -1093,21 +1093,21 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenQualityChecker(generatedPaper)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-3.5 py-2 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" /> Quality Check
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenAnswerKey(generatedPaper)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-3.5 py-2 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white"
                     >
                       <KeyRound className="h-3.5 w-3.5" /> Answer Key
                     </button>
                     <button
                       type="button"
                       onClick={() => onPaperGenerated(generatedPaper, true)}
-                      className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-[#080925] px-5 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                      className="inline-flex min-h-[38px] items-center gap-2 rounded-lg bg-black px-5 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
                     >
                       Open in A4 Editor <ArrowRight className="h-3.5 w-3.5" />
                     </button>
@@ -1116,21 +1116,21 @@ export const PaperGeneratorView: React.FC<PaperGeneratorViewProps> = ({
               </>
             ) : (
               <div className="py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className="text-sm text-[#282828]/75 dark:text-white/70">
+                <p className="text-sm text-black/75 dark:text-white/70">
                   Go back to adjust settings or draft directly from your local Question Bank.
                 </p>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="min-h-[38px] rounded-lg border border-[#080925]/15 px-4 py-2 text-xs font-medium text-[#080925] dark:border-white/15 dark:text-white"
+                    className="min-h-[38px] rounded-lg border border-black/15 px-4 py-2 text-xs font-medium text-black dark:border-white/15 dark:text-white"
                   >
                     Back
                   </button>
                   <button
                     type="button"
                     onClick={runLocalBankDraft}
-                    className="min-h-[38px] rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-[#080925]"
+                    className="min-h-[38px] rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-black"
                   >
                     Draft from Bank
                   </button>

@@ -118,25 +118,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-current={active ? 'page' : undefined}
         aria-label={collapsed ? item.label : undefined}
         title={collapsed ? item.label : undefined}
-        className={`group relative flex w-full items-center rounded-lg text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5] ${
+        className={`group relative flex w-full items-center rounded-lg text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15 ${
           collapsed
             ? 'h-10 justify-center px-0'
             : 'min-h-[40px] gap-3 px-3 py-2 text-left whitespace-nowrap'
         } ${
           active
-            ? 'bg-[#191936] text-[#F5F5FA] font-medium'
-            : 'text-[#A5A5C2] hover:bg-[#191936]/60 hover:text-[#F5F5FA]'
+            ? 'bg-black text-black font-medium'
+            : 'text-black hover:bg-black/5 hover:text-black'
         }`}
       >
         <span
           aria-hidden="true"
-          className={`absolute left-0 top-1/2 -translate-y-1/2 rounded-r-full bg-[#6426F5] transition-all duration-150 ${
+          className={`absolute left-0 top-1/2 -translate-y-1/2 rounded-r-full bg-black transition-all duration-150 ${
             active ? 'h-5 w-[3px] opacity-100' : 'h-0 w-[3px] opacity-0'
           }`}
         />
         <Icon
           className={`h-[17px] w-[17px] shrink-0 transition-colors duration-150 ${
-            active ? 'text-[#F5F5FA]' : 'text-[#A5A5C2] group-hover:text-[#F5F5FA]'
+            active ? 'text-black' : 'text-black group-hover:text-black'
           }`}
         />
         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -158,25 +158,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-current={active ? 'page' : undefined}
         aria-label={collapsed ? label : undefined}
         title={collapsed ? label : undefined}
-        className={`group relative flex w-full items-center rounded-lg text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5] ${
+        className={`group relative flex w-full items-center rounded-lg text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15 ${
           collapsed
             ? 'h-10 justify-center px-0'
             : 'min-h-[40px] gap-3 px-3 py-2 text-left whitespace-nowrap'
         } ${
           active
-            ? 'bg-[#191936] text-[#F5F5FA] font-medium'
-            : 'text-[#A5A5C2] hover:bg-[#191936]/60 hover:text-[#F5F5FA]'
+            ? 'bg-black text-black font-medium'
+            : 'text-black hover:bg-black/5 hover:text-black'
         }`}
       >
         <span
           aria-hidden="true"
-          className={`absolute left-0 top-1/2 -translate-y-1/2 rounded-r-full bg-[#6426F5] transition-all duration-150 ${
+          className={`absolute left-0 top-1/2 -translate-y-1/2 rounded-r-full bg-black transition-all duration-150 ${
             active ? 'h-5 w-[3px] opacity-100' : 'h-0 w-[3px] opacity-0'
           }`}
         />
         <Icon
           className={`h-[17px] w-[17px] shrink-0 transition-colors duration-150 ${
-            active ? 'text-[#F5F5FA]' : 'text-[#A5A5C2] group-hover:text-[#F5F5FA]'
+            active ? 'text-black' : 'text-black group-hover:text-black'
           }`}
         />
         {!collapsed && <span className="truncate">{label}</span>}
@@ -187,13 +187,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderSidebarInner = (collapsed: boolean, isMobileDrawer: boolean) => (
     <aside
       aria-label="Main navigation"
-      className={`flex h-full flex-col bg-[#0B0B27] text-[#F5F5FA] border-r border-[#1E1E3F] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-[width] duration-200 ease-out ${
+      className={`flex h-full flex-col bg-black text-black border-r border-black/15 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-[width] duration-200 ease-out ${
         isMobileDrawer ? 'w-[272px] max-w-[85vw]' : collapsed ? 'w-[68px]' : 'w-64'
       }`}
     >
       {/* BRAND */}
       <div
-        className={`flex h-14 shrink-0 items-center border-b border-[#1A1A3A] ${
+        className={`flex h-14 shrink-0 items-center border-b border-black/15 ${
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleNav('dashboard')}
-            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5]"
+            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15"
             aria-label="Paper Buddy Dashboard"
           >
             <BrandLogo variant="wordmark" tone="dark" size={28} />
@@ -212,7 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#A5A5C2] hover:bg-[#191936] hover:text-[#F5F5FA] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15"
             aria-label="Close navigation menu"
             title="Close menu"
           >
@@ -222,7 +222,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggleDesktop}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#A5A5C2] hover:bg-[#191936] hover:text-[#F5F5FA] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15"
             aria-label="Expand sidebar"
             title="Expand sidebar"
           >
@@ -232,7 +232,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggleDesktop}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A5A5C2] hover:bg-[#191936] hover:text-[#F5F5FA] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5]"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15"
             aria-label="Collapse sidebar"
             title="Collapse sidebar"
           >
@@ -247,7 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleNav('dashboard')}
-            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5]"
+            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15"
             aria-label="Paper Buddy Dashboard"
             title="Paper Buddy"
           >
@@ -267,7 +267,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-current={activeView === 'paper_generator' ? 'page' : undefined}
           aria-label={collapsed ? 'Create New Paper' : undefined}
           title={collapsed ? 'Create New Paper' : undefined}
-          className={`flex w-full items-center justify-center rounded-lg bg-[#6426F5] text-[#F5F5FA] font-medium hover:bg-[#551CE0] active:bg-[#4915C7] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5F5FA] ${
+          className={`flex w-full items-center justify-center rounded-lg bg-black text-black font-medium hover:bg-black/5 active:bg-black/5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15 ${
             collapsed
               ? 'h-10 px-0'
               : 'min-h-[40px] gap-2 px-3.5 py-2 text-[13.5px] whitespace-nowrap'
@@ -283,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* WORKSPACE */}
         <nav aria-label="Workspace">
           {!collapsed && (
-            <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#A5A5C2]/70">
+            <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-black/70">
               Workspace
             </p>
           )}
@@ -292,12 +292,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </nav>
 
-        {collapsed && <div className="mx-2 border-t border-[#1A1A3A]" aria-hidden="true" />}
+        {collapsed && <div className="mx-2 border-t border-black/15" aria-hidden="true" />}
 
         {/* AI & RESOURCES */}
         <nav aria-label="AI and Resources">
           {!collapsed && (
-            <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#A5A5C2]/70">
+            <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-black/70">
               AI &amp; Resources
             </p>
           )}
@@ -308,7 +308,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* BOTTOM NAVIGATION */}
-      <div className={`shrink-0 border-t border-[#1A1A3A] ${collapsed ? 'px-2.5 py-3 space-y-1' : 'px-3 py-3 space-y-0.5'}`}>
+      <div className={`shrink-0 border-t border-black/15 ${collapsed ? 'px-2.5 py-3 space-y-1' : 'px-3 py-3 space-y-0.5'}`}>
         {!pwa.isInstalled && (pwa.isInstallable || pwa.isIOS) && (
           <button
             type="button"
@@ -318,7 +318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
             aria-label={collapsed ? 'Install App' : undefined}
             title={collapsed ? 'Install App' : undefined}
-            className={`flex w-full items-center rounded-lg text-[13.5px] font-medium text-[#A5A5C2] hover:bg-[#191936]/60 hover:text-[#F5F5FA] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5] ${
+            className={`flex w-full items-center rounded-lg text-[13.5px] font-medium text-black hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15 ${
               collapsed ? 'h-10 justify-center px-0' : 'min-h-[38px] gap-3 px-3 py-2 whitespace-nowrap'
             }`}
           >
@@ -332,7 +332,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* User profile & logout */}
         <div
-          className={`mt-2 pt-2.5 border-t border-[#1A1A3A] ${
+          className={`mt-2 pt-2.5 border-t border-black/15 ${
             collapsed ? 'flex flex-col items-center gap-2' : 'flex items-center gap-2.5 px-1.5'
           }`}
         >
@@ -341,15 +341,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => handleNav('settings')}
             title={`${user.name} (${user.email})`}
             aria-label={`Account settings for ${user.name}`}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#191936] border border-[#2C2C54] text-xs font-semibold text-[#F5F5FA] hover:border-[#6426F5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black border border-black/15 text-xs font-semibold text-black hover:border-black/15 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15"
           >
             {user.name.slice(0, 1).toUpperCase()}
           </button>
 
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium leading-tight text-[#F5F5FA]">{user.name}</p>
-              <p className="truncate text-[11px] leading-tight text-[#A5A5C2] mt-0.5">{user.email}</p>
+              <p className="truncate text-[13px] font-medium leading-tight text-black">{user.name}</p>
+              <p className="truncate text-[11px] leading-tight text-black mt-0.5">{user.email}</p>
             </div>
           )}
 
@@ -361,7 +361,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
             title="Sign out"
             aria-label="Sign out"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#A5A5C2] hover:bg-[#191936] hover:text-[#F5F5FA] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6426F5]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/15"
           >
             <LogOut className="h-[16px] w-[16px]" />
           </button>
@@ -370,23 +370,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {showIOSGuide && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#080925]/65 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="ios-install-title"
         >
-          <div className="w-full max-w-sm rounded-xl border border-[#1E1E3F] bg-[#0B0B27] p-6 text-[#F5F5FA] shadow-2xl">
-            <h3 id="ios-install-title" className="font-display text-lg font-semibold text-[#F5F5FA]">
+          <div className="w-full max-w-sm rounded-xl border border-black/15 bg-black p-6 text-black shadow-2xl">
+            <h3 id="ios-install-title" className="font-display text-lg font-semibold text-black">
               Install Paper Buddy on iOS
             </h3>
-            <p className="mt-2 text-sm text-[#A5A5C2] leading-relaxed">
-              1. Tap the <strong className="text-[#F5F5FA]">Share</strong> button in Safari&apos;s toolbar.<br />
-              2. Scroll down and select <strong className="text-[#F5F5FA]">Add to Home Screen</strong>.
+            <p className="mt-2 text-sm text-black leading-relaxed">
+              1. Tap the <strong className="text-black">Share</strong> button in Safari&apos;s toolbar.<br />
+              2. Scroll down and select <strong className="text-black">Add to Home Screen</strong>.
             </p>
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              className="mt-5 w-full min-h-[40px] rounded-lg bg-[#6426F5] py-2.5 text-sm font-semibold text-[#F5F5FA] hover:bg-[#551CE0] transition-colors"
+              className="mt-5 w-full min-h-[40px] rounded-lg bg-black py-2.5 text-sm font-semibold text-black hover:bg-black/5 transition-colors"
             >
               Close
             </button>
@@ -407,7 +407,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {mobileOpen && (
         <div className="no-print md:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-[#080925]/60 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[1px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

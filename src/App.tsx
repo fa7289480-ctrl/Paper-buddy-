@@ -974,7 +974,7 @@ export default function App() {
   const headerTitle = headerTitles[activeView] || 'Paper Buddy';
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#F8F8FA] text-[#080925] dark:bg-[#080925] dark:text-[#F8F8FA]">
+    <div className="flex h-screen w-full overflow-hidden bg-white text-black dark:bg-black dark:text-white">
       <Sidebar
         user={user}
         activeView={activeView}
@@ -989,12 +989,12 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col h-full">
         {/* Top Navigation Bar */}
-        <header className="no-print shrink-0 h-14 border-b border-[#080925]/10 bg-white dark:border-white/10 dark:bg-[#0C0F2A] px-3 sm:px-5 flex items-center justify-between gap-3">
+        <header className="no-print shrink-0 h-14 border-b border-black/10 bg-white dark:border-white/10 dark:bg-black px-3 sm:px-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#282828] hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
               aria-label="Open navigation menu"
             >
               <PanelLeftOpen className="h-4.5 w-4.5" />
@@ -1007,7 +1007,7 @@ export default function App() {
             >
               <BrandLogo variant="mark" size={28} />
             </button>
-            <span className="truncate font-display text-sm sm:text-[15px] font-semibold text-[#080925] dark:text-white">
+            <span className="truncate font-display text-sm sm:text-[15px] font-semibold text-black dark:text-white">
               {headerTitle}
             </span>
           </div>
@@ -1019,7 +1019,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setHeaderModelOpen((o) => !o)}
-                  className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-1.5 text-xs font-medium text-[#080925] hover:border-[#080925]/40 dark:border-white/15 dark:bg-[#10132C] dark:text-white transition-colors whitespace-nowrap shrink-0"
+                  className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs font-medium text-black hover:border-black/40 dark:border-white/15 dark:bg-black dark:text-white transition-colors whitespace-nowrap shrink-0"
                 >
                   {currentModelObj?.shortLabel || 'Helium'}
                   <ChevronDown className="h-3.5 w-3.5 opacity-60" />
@@ -1027,7 +1027,7 @@ export default function App() {
                 {headerModelOpen && (
                   <>
                     <div className="fixed inset-0 z-20" onClick={() => setHeaderModelOpen(false)} />
-                    <div className="absolute right-0 top-full z-30 mt-1.5 w-72 rounded-xl border border-[#080925]/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-[#10132C]">
+                    <div className="absolute right-0 top-full z-30 mt-1.5 w-72 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
                       {textModels.map((m) => (
                         <button
                           key={m.id}
@@ -1038,8 +1038,8 @@ export default function App() {
                           }}
                           className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
                             m.id === selectedModel
-                              ? 'bg-[#080925] text-white dark:bg-white dark:text-[#080925]'
-                              : 'hover:bg-[#080925]/6 text-[#282828] dark:text-white/85 dark:hover:bg-white/10'
+                              ? 'bg-black text-white dark:bg-white dark:text-black'
+                              : 'hover:bg-black/5 text-black dark:text-white/85 dark:hover:bg-white/10'
                           }`}
                         >
                           <div className="flex items-center justify-between">
@@ -1048,7 +1048,7 @@ export default function App() {
                           </div>
                           <p
                             className={`mt-0.5 text-[11px] ${
-                              m.id === selectedModel ? 'text-white/80 dark:text-[#080925]/75' : 'text-[#282828]/65 dark:text-white/60'
+                              m.id === selectedModel ? 'text-white/80 dark:text-black/75' : 'text-black/65 dark:text-white/60'
                             }`}
                           >
                             {m.description}
@@ -1065,7 +1065,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void handleShareCurrent()}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#080925]/15 px-2.5 py-1.5 text-xs font-medium text-[#080925] hover:bg-[#080925]/6 dark:border-white/15 dark:text-white dark:hover:bg-white/10 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10 whitespace-nowrap shrink-0"
                 title="Share conversation"
               >
                 <Share2 className="h-3.5 w-3.5" />
@@ -1077,7 +1077,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => openGeneratorWith(null)}
-              className="sm:hidden flex h-9 w-9 items-center justify-center rounded-lg bg-[#080925] text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+              className="sm:hidden flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 dark:bg-white dark:text-black"
               aria-label="Create new paper"
               title="Create new paper"
             >
@@ -1087,7 +1087,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleQuickToggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#282828] hover:bg-[#080925]/6 dark:text-white/80 dark:hover:bg-white/10 transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/10 transition-colors"
               aria-label="Toggle color theme"
               title="Toggle light/dark mode"
             >
@@ -1100,7 +1100,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setProfileMenuOpen((o) => !o)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#080925] text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] transition-colors"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black transition-colors"
                 aria-label="Account menu"
               >
                 {user.name.slice(0, 1).toUpperCase()}
@@ -1108,10 +1108,10 @@ export default function App() {
               {profileMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-20" onClick={() => setProfileMenuOpen(false)} />
-                  <div className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl border border-[#080925]/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-[#10132C]">
-                    <div className="border-b border-[#080925]/10 px-3 py-2 dark:border-white/10">
-                      <p className="truncate text-xs font-semibold text-[#080925] dark:text-white">{user.name}</p>
-                      <p className="truncate text-[11px] text-[#282828]/65 dark:text-white/55">{user.email}</p>
+                  <div className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
+                    <div className="border-b border-black/10 px-3 py-2 dark:border-white/10">
+                      <p className="truncate text-xs font-semibold text-black dark:text-white">{user.name}</p>
+                      <p className="truncate text-[11px] text-black/65 dark:text-white/55">{user.email}</p>
                     </div>
                     <button
                       type="button"
@@ -1119,14 +1119,14 @@ export default function App() {
                         setProfileMenuOpen(false);
                         setActiveView('settings');
                       }}
-                      className="mt-1 flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[#080925] hover:bg-[#080925]/6 dark:text-white dark:hover:bg-white/10"
+                      className="mt-1 flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                     >
                       <Settings className="h-3.5 w-3.5" /> Settings
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[#991B1B] hover:bg-[#FEF2F2] dark:text-[#FCA5A5] dark:hover:bg-[#991B1B]/20"
+                      className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                     >
                       <LogOut className="h-3.5 w-3.5" /> Sign Out
                     </button>
@@ -1418,24 +1418,24 @@ export default function App() {
       {/* Share modal */}
       {pendingEditorNavigation && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#080925]/60 p-4"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="unsaved-editor-title"
           aria-describedby="unsaved-editor-description"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#080925]/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-[#10132C]">
-            <h2 id="unsaved-editor-title" className="font-display text-lg font-semibold text-[#080925] dark:text-white">
+          <div className="w-full max-w-md rounded-xl border border-black/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-black">
+            <h2 id="unsaved-editor-title" className="font-display text-lg font-semibold text-black dark:text-white">
               Unsaved paper changes
             </h2>
-            <p id="unsaved-editor-description" className="mt-2 text-sm text-[#282828]/75 dark:text-white/65">
+            <p id="unsaved-editor-description" className="mt-2 text-sm text-black/75 dark:text-white/65">
               Save your latest edits before leaving, discard them, or continue editing.
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => resolveEditorNavigation('discard')}
-                className="min-h-[40px] rounded-lg border border-[#080925]/15 px-4 py-2 text-sm font-medium text-[#080925] hover:bg-[#080925]/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-[40px] rounded-lg border border-black/15 px-4 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               >
                 Discard changes
               </button>
@@ -1446,14 +1446,14 @@ export default function App() {
                   setPendingEditorLogout(false);
                   resumeEditorAutosaveRef.current();
                 }}
-                className="min-h-[40px] rounded-lg border border-[#080925]/15 px-4 py-2 text-sm font-medium text-[#080925] hover:bg-[#080925]/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-[40px] rounded-lg border border-black/15 px-4 py-2 text-sm font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               >
                 Continue editing
               </button>
               <button
                 type="button"
                 onClick={() => resolveEditorNavigation('save')}
-                className="min-h-[40px] rounded-lg bg-[#080925] px-4 py-2 text-sm font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925]"
+                className="min-h-[40px] rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black"
               >
                 Save and leave
               </button>
@@ -1464,26 +1464,26 @@ export default function App() {
 
       {shareModal && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#080925]/60 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-modal-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#080925]/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-[#10132C]">
+          <div className="w-full max-w-md rounded-xl border border-black/12 bg-white p-6 shadow-xl dark:border-white/12 dark:bg-black">
             <div className="flex items-center justify-between">
-              <h2 id="share-modal-title" className="font-display text-lg font-semibold text-[#080925] dark:text-white">
+              <h2 id="share-modal-title" className="font-display text-lg font-semibold text-black dark:text-white">
                 Share conversation
               </h2>
               <button
                 type="button"
                 onClick={() => setShareModal(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#282828]/70 hover:bg-[#080925]/6 hover:text-[#080925] dark:text-white/65 dark:hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-black/70 hover:bg-black/5 hover:text-black dark:text-white/65 dark:hover:text-white"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-2 text-xs text-[#282828]/75 dark:text-white/65">
+            <p className="mt-2 text-xs text-black/75 dark:text-white/65">
               Anyone with this link can view a read-only snapshot of this conversation.
             </p>
             <div className="mt-4 flex items-center gap-2">
@@ -1492,7 +1492,7 @@ export default function App() {
                 readOnly
                 aria-label="Share link URL"
                 value={shareModal.url}
-                className="flex-1 min-h-[38px] rounded-lg border border-[#080925]/15 bg-[#F8F8FA] px-3 py-2 text-xs font-mono text-[#080925] dark:border-white/15 dark:bg-[#080925] dark:text-white"
+                className="flex-1 min-h-[38px] rounded-lg border border-black/15 bg-white px-3 py-2 text-xs font-mono text-black dark:border-white/15 dark:bg-black dark:text-white"
               />
               <button
                 type="button"
@@ -1505,7 +1505,7 @@ export default function App() {
                     notify('Could not copy link.', 'error');
                   }
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#080925] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171B45] dark:bg-white dark:text-[#080925] whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-black px-4 py-2 text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black whitespace-nowrap"
               >
                 {copiedShare ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copiedShare ? 'Copied' : 'Copy'}
@@ -1523,14 +1523,14 @@ export default function App() {
                     notify('Failed to revoke link.', 'error');
                   }
                 }}
-                className="text-xs font-medium text-[#991B1B] hover:underline dark:text-[#FCA5A5]"
+                className="text-xs font-medium text-black hover:underline dark:text-white"
               >
                 Revoke link
               </button>
               <button
                 type="button"
                 onClick={() => setShareModal(null)}
-                className="text-xs font-medium text-[#282828]/80 hover:text-[#080925] dark:text-white/75 dark:hover:text-white"
+                className="text-xs font-medium text-black/80 hover:text-black dark:text-white/75 dark:hover:text-white"
               >
                 Done
               </button>
@@ -1541,7 +1541,7 @@ export default function App() {
 
       {/* Offline indicator */}
       {!isOnline && (
-        <div className="fixed bottom-4 left-4 z-[80] flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-medium text-white shadow-lg">
+        <div className="fixed bottom-4 left-4 z-[80] flex items-center gap-2 rounded-xl bg-black px-3.5 py-2 text-xs font-medium text-white shadow-lg">
           <WifiOff className="h-3.5 w-3.5" />
           You are offline. Cached views are still available.
         </div>

@@ -17,30 +17,30 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   const [failed, setFailed] = useState(false);
 
-  // Use the approved monochrome Deep Navy-on-white mascot mark everywhere to stay strictly on-brand
+  // Use the monochrome mascot mark throughout the interface.
   const src = '/assets/paper-buddy/logo-light-mark.png';
 
   const imgBorderClass =
     tone === 'dark'
       ? 'border-white/15'
       : tone === 'light'
-        ? 'border-[#080925]/10'
-        : 'border-[#080925]/10 dark:border-white/15';
+        ? 'border-black/10 dark:border-white/15'
+        : 'border-black/10 dark:border-white/15';
 
   const textToneClass =
     tone === 'dark'
-      ? 'text-[#F5F5FA]'
+      ? 'text-white'
       : tone === 'light'
-        ? 'text-[#080925]'
-        : 'text-[#080925] dark:text-white';
+        ? 'text-black dark:text-white'
+        : 'text-black dark:text-white';
 
   const imgEl = failed ? (
     <div
       style={{ width: size, height: size }}
       className={`flex shrink-0 items-center justify-center rounded-lg font-display font-bold text-xs ${
         tone === 'dark'
-          ? 'bg-white text-[#0B0B27]'
-          : 'bg-[#080925] text-white dark:bg-white dark:text-[#080925]'
+          ? 'bg-white text-black'
+          : 'bg-black text-white dark:bg-white dark:text-black'
       }`}
       aria-label="Paper Buddy"
     >

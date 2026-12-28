@@ -279,7 +279,7 @@ function drawMixedLine(
     color?: ReturnType<typeof rgb>;
   },
 ): void {
-  const color = options.color ?? rgb(0.04, 0.04, 0.04);
+  const color = options.color ?? rgb(0, 0, 0);
   const { size, latinFont, urduHandle, baseRtl, align } = options;
   const totalWidth = measureMixedWidth(text, size, latinFont, urduHandle, baseRtl);
 
@@ -351,10 +351,10 @@ export async function renderPaperPdfWorker(
     0,
   );
 
-  const black = rgb(0.03, 0.03, 0.03);
-  const muted = rgb(0.32, 0.32, 0.32);
-  const rule = rgb(0.15, 0.15, 0.15);
-  const lightFill = rgb(0.95, 0.95, 0.95);
+  const black = rgb(0, 0, 0);
+  const muted = rgb(0, 0, 0);
+  const rule = rgb(0, 0, 0);
+  const lightFill = rgb(1, 1, 1);
 
   const pages: PDFPage[] = [];
   let page = doc.addPage([A4_W, A4_H]);

@@ -191,7 +191,7 @@ export const BOOK_CATALOG: BookEntry[] = [
     board: 'Other',
     medium: 'English',
     publisherNote: 'Original planning outline; confirm topics against your current official syllabus.',
-    coverGradient: 'from-emerald-600 to-green-800',
+    coverClassName: 'bg-black',
     totalPages: 120,
     chapters: [
       { number: 1, title: 'Number Systems and Operations', pages: '1–18' },
@@ -208,7 +208,7 @@ export const BOOK_CATALOG: BookEntry[] = [
     board: 'Other',
     medium: 'English',
     publisherNote: 'Original planning outline; confirm topics against your current official syllabus.',
-    coverGradient: 'from-teal-600 to-emerald-800',
+    coverClassName: 'bg-black',
     totalPages: 110,
     chapters: [
       { number: 1, title: 'Measurement and Scientific Notation', pages: '1–16' },
@@ -225,7 +225,7 @@ export const BOOK_CATALOG: BookEntry[] = [
     board: 'Other',
     medium: 'English',
     publisherNote: 'Original planning outline; confirm topics against your current official syllabus.',
-    coverGradient: 'from-lime-600 to-green-800',
+    coverClassName: 'bg-black',
     totalPages: 115,
     chapters: [
       { number: 1, title: 'Cells and Organization', pages: '1–24' },

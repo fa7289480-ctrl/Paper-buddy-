@@ -27,18 +27,6 @@ interface AuthViewProps {
 }
 
 const AUTH_ANIMATION_CSS = `
-@keyframes pb-auth-dot-drift {
-  0% { background-position: 0 0; }
-  100% { background-position: 24px 24px; }
-}
-@keyframes pb-auth-glow-pulse {
-  0%, 100% { opacity: 0.14; transform: scale(1); }
-  50% { opacity: 0.28; transform: scale(1.12); }
-}
-@keyframes pb-auth-shine {
-  0% { background-position: 180% 50%; }
-  100% { background-position: -80% 50%; }
-}
 @keyframes pb-auth-float {
   0%, 100% { transform: rotate(-1.5deg) translateY(0px); }
   50% { transform: rotate(-1deg) translateY(-7px); }
@@ -52,29 +40,8 @@ const AUTH_ANIMATION_CSS = `
   100% { opacity: 1; transform: translateY(0); }
 }
 
-.pb-auth-dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.24) 1px, transparent 1px);
-  background-size: 24px 24px;
-  animation: pb-auth-dot-drift 10s linear infinite;
-}
-.pb-auth-glow {
-  animation: pb-auth-glow-pulse 5.5s ease-in-out infinite;
-}
-.pb-auth-shine-text {
-  background: linear-gradient(
-    110deg,
-    #d4d4d4 0%,
-    #ffffff 32%,
-    #ffffff 48%,
-    #737373 56%,
-    #ffffff 66%,
-    #d4d4d4 100%
-  );
-  background-size: 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: pb-auth-shine 5.5s linear infinite;
+.pb-auth-heading {
+  color: #ffffff;
 }
 .pb-auth-float {
   transform: rotate(-1.5deg);
@@ -95,30 +62,92 @@ const AUTH_ANIMATION_CSS = `
 .pb-auth-delay-6 { animation-delay: 340ms; }
 .pb-auth-delay-7 { animation-delay: 400ms; }
 
-/* Lock strict light-grey + black autofill on AuthView even when .dark is on <html> */
+/* Keep authentication autofill monochrome even when .dark is on <html>. */
 .pb-auth-input:-webkit-autofill,
 .pb-auth-input:-webkit-autofill:hover,
 .pb-auth-input:-webkit-autofill:focus,
 .pb-auth-input:-webkit-autofill:active {
   -webkit-text-fill-color: #000000 !important;
-  -webkit-box-shadow: 0 0 0 1000px #f3f4f6 inset !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
   transition: background-color 9999s ease-in-out 0s;
   caret-color: #000000 !important;
 }
 
+.dark .pb-auth-page {
+  background: #000000 !important;
+  color: #FFFFFF !important;
+}
+.dark .pb-auth-card {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.dark .pb-auth-form {
+  background: #000000;
+  color: #FFFFFF;
+}
+.dark .pb-auth-form [class~="text-black"] {
+  color: #FFFFFF !important;
+}
+.dark .pb-auth-form [class*="border-black"] {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+.dark .pb-auth-form [class*="bg-white"] {
+  background: #000000 !important;
+}
+.dark .pb-auth-form .pb-auth-input,
+.dark .pb-auth-form .pb-auth-input:-webkit-autofill,
+.dark .pb-auth-form .pb-auth-input:-webkit-autofill:hover,
+.dark .pb-auth-form .pb-auth-input:-webkit-autofill:focus,
+.dark .pb-auth-form .pb-auth-input:-webkit-autofill:active {
+  background: #000000 !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  -webkit-box-shadow: 0 0 0 1000px #000000 inset !important;
+  caret-color: #FFFFFF !important;
+}
+.dark .pb-auth-form .pb-auth-mode-switcher {
+  background: #000000 !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+.dark .pb-auth-form .pb-auth-tab[aria-selected="true"] {
+  background: #FFFFFF !important;
+  color: #000000 !important;
+}
+.dark .pb-auth-form .pb-auth-submit {
+  background: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 4px 0 rgba(255, 255, 255, 0.3);
+  color: #000000 !important;
+}
+.dark .pb-auth-form .pb-auth-secondary {
+  background: #000000 !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 4px 0 rgba(255, 255, 255, 0.3);
+  color: #FFFFFF !important;
+}
+.dark .pb-auth-form .pb-auth-feedback {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+.dark .pb-auth-form .pb-auth-divider {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+.dark .pb-auth-form button:hover:not(.pb-auth-submit):not([aria-selected="true"]) {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #FFFFFF !important;
+}
+.dark .pb-auth-form .pb-auth-tab[aria-selected="true"]:hover {
+  background: #FFFFFF !important;
+  color: #000000 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pb-auth-dot-grid,
-  .pb-auth-glow,
-  .pb-auth-shine-text,
   .pb-auth-float,
   .pb-auth-badge-pulse,
   .pb-auth-fade-up {
     animation: none !important;
     opacity: 1 !important;
-  }
-  .pb-auth-shine-text {
-    color: #ffffff;
-    background: none;
   }
   .pb-auth-float {
     transform: rotate(-1.5deg);
@@ -198,10 +227,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
   };
 
   const inputBase =
-    'pb-auth-input w-full min-h-[44px] rounded-xl border border-neutral-300 bg-[#F3F4F6] py-2.5 pl-10 pr-4 text-sm text-black placeholder:text-neutral-500 transition-colors duration-150 focus:border-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-black';
+    'pb-auth-input w-full min-h-[44px] rounded-xl border border-black/15 bg-white py-2.5 pl-10 pr-4 text-sm text-black placeholder:text-black/50 transition-colors duration-150 focus:border-black focus:bg-white focus:outline-none focus:ring-2 focus:ring-black dark:border-white/25 dark:bg-black dark:text-white dark:placeholder:text-white/50 dark:focus:border-white dark:focus:ring-white';
 
   const iconBase =
-    'pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[17px] w-[17px] text-neutral-500 transition-colors peer-focus:text-black';
+    'pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-[17px] w-[17px] text-black/50 transition-colors peer-focus:text-black dark:text-white/50 dark:peer-focus:text-white';
 
   const headingText =
     mode === 'login'
@@ -222,30 +251,22 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
           : 'Enter your reset token and choose a new password.';
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#F4F4F5] px-4 py-8 sm:p-6 text-black">
+    <div className="pb-auth-page min-h-screen w-full flex flex-col items-center justify-center bg-white px-4 py-8 sm:p-6 text-black dark:bg-black dark:text-white">
       <style>{AUTH_ANIMATION_CSS}</style>
 
-      <div className="pb-auth-fade-up pb-auth-delay-1 w-full max-w-[1000px] grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl border-2 border-black bg-white shadow-[8px_8px_0_#000000]">
+      <div className="pb-auth-card pb-auth-fade-up pb-auth-delay-1 w-full max-w-[1000px] grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl border-2 border-black bg-white shadow-[8px_8px_0_#000000] dark:border-white/20 dark:bg-black">
         {/* Left brand panel (strict black, hidden on mobile) */}
         <section className="relative lg:col-span-5 hidden lg:flex flex-col justify-between overflow-hidden bg-black p-9 text-white">
-          {/* Faint moving dot grid */}
-          <div aria-hidden="true" className="pb-auth-dot-grid pointer-events-none absolute inset-0" />
-          {/* Soft pulsing white glow */}
-          <div
-            aria-hidden="true"
-            className="pb-auth-glow pointer-events-none -top-24 -right-20 absolute h-72 w-72 rounded-full bg-white blur-3xl"
-          />
-
           <div className="relative z-10 pb-auth-fade-up pb-auth-delay-1">
             <BrandLogo variant="wordmark" tone="dark" size={32} />
           </div>
 
           <div className="relative z-10 my-8 space-y-7">
             <div className="pb-auth-fade-up pb-auth-delay-2">
-              <h2 className="pb-auth-shine-text font-display text-[1.8rem] font-bold leading-[1.18] tracking-tight">
+              <h2 className="pb-auth-heading font-display text-[1.8rem] font-bold leading-[1.18] tracking-tight">
                 Examination papers built for Pakistani schools.
               </h2>
-              <p className="mt-3 text-[13.5px] leading-relaxed text-neutral-300">
+              <p className="mt-3 text-[13.5px] leading-relaxed text-white/75">
                 Draft balanced assessments in English and Urdu, maintain a reusable question bank, and export print-ready A4 papers.
               </p>
             </div>
@@ -256,13 +277,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                 <div className="flex items-center justify-between border-b border-white/25 pb-2.5">
                   <div>
                     <p className="text-[11px] font-bold tracking-wide text-white">Midterm Examination</p>
-                    <p className="text-[10px] text-neutral-300">Class 9 · Physics · A4 Print Ready</p>
+                    <p className="text-[10px] text-white/70">Class 9 · Physics · A4 Print Ready</p>
                   </div>
                   <span className="pb-auth-badge-pulse rounded-md border border-white bg-white px-2 py-0.5 text-[10px] font-bold text-black tracking-wide">
                     PDF / DOCX
                   </span>
                 </div>
-                <div className="space-y-1.5 text-[10.5px] text-neutral-300">
+                <div className="space-y-1.5 text-[10.5px] text-white/75">
                   <div className="flex items-center justify-between">
                     <span>Section A · Objective MCQs</span>
                     <span className="font-mono font-semibold text-white">12 marks</span>
@@ -273,35 +294,35 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                   </div>
                   <div className="flex items-center justify-between border-t border-white/25 pt-1.5" dir="rtl" lang="ur">
                     <span className="font-urdu text-[11px] leading-relaxed text-white">اردو اور انگریزی پرچہ سازی</span>
-                    <span className="font-mono text-[10px] text-neutral-300" dir="ltr">RTL + LTR</span>
+                    <span className="font-mono text-[10px] text-white/70" dir="ltr">RTL + LTR</span>
                   </div>
                 </div>
               </div>
             </div>
 
             <div className="pb-auth-fade-up pb-auth-delay-4 space-y-2.5 pt-1">
-              <div className="flex items-center gap-2.5 text-xs text-neutral-200">
+              <div className="flex items-center gap-2.5 text-xs text-white/80">
                 <Languages className="h-4 w-4 shrink-0 text-white" />
                 <span>English LTR &amp; Urdu Nastaliq RTL editing</span>
               </div>
-              <div className="flex items-center gap-2.5 text-xs text-neutral-200">
+              <div className="flex items-center gap-2.5 text-xs text-white/80">
                 <FileCheck2 className="h-4 w-4 shrink-0 text-white" />
                 <span>Duplicate checks, marks validation &amp; answer keys</span>
               </div>
-              <div className="flex items-center gap-2.5 text-xs text-neutral-200">
+              <div className="flex items-center gap-2.5 text-xs text-white/80">
                 <Printer className="h-4 w-4 shrink-0 text-white" />
                 <span>Crisp A4 PDF &amp; editable Word DOCX export</span>
               </div>
             </div>
           </div>
 
-          <p className="relative z-10 text-xs text-neutral-400">
+          <p className="relative z-10 text-xs text-white/70">
             Paper Buddy · Examination Paper Studio
           </p>
         </section>
 
-        {/* Right authentication form (strict white, same in light & dark mode) */}
-        <section className="lg:col-span-7 flex flex-col justify-center bg-white p-6 sm:p-10 lg:px-14 lg:py-12 text-black">
+        {/* Right authentication form */}
+        <section className="pb-auth-form lg:col-span-7 flex flex-col justify-center bg-white p-6 sm:p-10 lg:px-14 lg:py-12 text-black dark:bg-black dark:text-white">
           {/* Mobile-only logo */}
           <div className="mb-6 lg:hidden pb-auth-fade-up pb-auth-delay-1">
             <BrandLogo variant="wordmark" tone="light" size={32} />
@@ -312,7 +333,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
               <h1 className="font-display text-2xl sm:text-[1.85rem] font-bold tracking-tight text-black">
                 {headingText}
               </h1>
-              <p className="mt-1.5 text-sm text-neutral-600">
+              <p className="mt-1.5 text-sm text-black">
                 {subHeadingText}
               </p>
             </div>
@@ -322,17 +343,17 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                className="pb-auth-fade-up pb-auth-delay-2 mb-6 grid grid-cols-2 rounded-xl border-2 border-black bg-[#F3F4F6] p-1"
+                className="pb-auth-mode-switcher pb-auth-fade-up pb-auth-delay-2 mb-6 grid grid-cols-2 rounded-xl border-2 border-black bg-white p-1"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={mode === 'login'}
                   onClick={() => switchMode('login')}
-                  className={`min-h-[38px] rounded-lg text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
+                  className={`pb-auth-tab min-h-[38px] rounded-lg text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
                     mode === 'login'
                       ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      : 'text-black hover:text-black'
                   }`}
                 >
                   Sign In
@@ -342,10 +363,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                   role="tab"
                   aria-selected={mode === 'signup'}
                   onClick={() => switchMode('signup')}
-                  className={`min-h-[38px] rounded-lg text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
+                  className={`pb-auth-tab min-h-[38px] rounded-lg text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
                     mode === 'signup'
                       ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      : 'text-black hover:text-black'
                   }`}
                 >
                   Create Account
@@ -356,9 +377,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
             {error && (
               <div
                 role="alert"
-                className="pb-auth-fade-up pb-auth-delay-2 mb-5 flex items-start gap-2.5 rounded-xl border border-red-600/40 bg-red-50 px-3.5 py-3 text-[13px] font-medium text-red-700"
+                className="pb-auth-feedback pb-auth-fade-up pb-auth-delay-2 mb-5 flex items-start gap-2.5 rounded-xl border border-black/40 bg-black/5 px-3.5 py-3 text-[13px] font-medium text-black"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-black" />
                 <span>{error}</span>
               </div>
             )}
@@ -366,7 +387,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
             {infoMsg && (
               <div
                 role="status"
-                className="pb-auth-fade-up pb-auth-delay-2 mb-5 flex items-start gap-2.5 rounded-xl border-2 border-black bg-neutral-100 px-3.5 py-3 text-[13px] font-medium text-black"
+                className="pb-auth-feedback pb-auth-fade-up pb-auth-delay-2 mb-5 flex items-start gap-2.5 rounded-xl border-2 border-black bg-black/5 px-3.5 py-3 text-[13px] font-medium text-black"
               >
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-black" />
                 <span>{infoMsg}</span>
@@ -436,7 +457,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                       <button
                         type="button"
                         onClick={() => switchMode('forgot')}
-                        className="text-xs font-semibold text-black underline underline-offset-2 hover:text-neutral-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded"
+                        className="text-xs font-semibold text-black underline underline-offset-2 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded"
                       >
                         Forgot password?
                       </button>
@@ -458,7 +479,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-neutral-600 hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
@@ -511,7 +532,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                       <button
                         type="button"
                         onClick={() => setShowPassword((s) => !s)}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-neutral-600 hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
@@ -525,7 +546,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-black px-5 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#737373] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_0_#737373] active:translate-y-1 active:shadow-[0_0px_0_#737373] disabled:opacity-60 disabled:translate-y-0 disabled:shadow-[0_4px_0_#737373] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  className="pb-auth-submit w-full min-h-[46px] flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-black px-5 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_#000000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_0_#000000] active:translate-y-1 active:shadow-[0_0px_0_#000000] disabled:opacity-60 disabled:translate-y-0 disabled:shadow-[0_4px_0_#000000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
                   {loading ? (
                     <>
@@ -554,11 +575,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
             {(mode === 'login' || mode === 'signup') && (
               <div className="pb-auth-fade-up pb-auth-delay-6 mt-6 space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="h-px flex-1 border-t border-dashed border-neutral-400" />
-                  <span className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
+                  <div className="pb-auth-divider h-px flex-1 border-t border-dashed border-black/15" />
+                  <span className="text-xs font-semibold uppercase tracking-widest text-black">
                     or
                   </span>
-                  <div className="h-px flex-1 border-t border-dashed border-neutral-400" />
+                  <div className="pb-auth-divider h-px flex-1 border-t border-dashed border-black/15" />
                 </div>
 
                 <button
@@ -567,7 +588,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                     setError('');
                     setInfoMsg('Google sign-in is not set up yet.');
                   }}
-                  className="w-full min-h-[46px] flex items-center justify-center gap-2.5 rounded-xl border-2 border-black bg-white px-5 py-2.5 text-sm font-bold text-black shadow-[4px_4px_0_#000000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-neutral-50 hover:shadow-[5px_5px_0_#000000] active:translate-y-0.5 active:translate-x-0.5 active:shadow-[1px_1px_0_#000000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  className="pb-auth-secondary w-full min-h-[46px] flex items-center justify-center gap-2.5 rounded-xl border-2 border-black bg-white px-5 py-2.5 text-sm font-bold text-black shadow-[4px_4px_0_#000000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-black/5 hover:shadow-[5px_5px_0_#000000] active:translate-y-0.5 active:translate-x-0.5 active:shadow-[1px_1px_0_#000000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-black text-xs font-bold leading-none text-black">
                     G
@@ -583,7 +604,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
                   <button
                     type="button"
                     onClick={() => switchMode('reset')}
-                    className="text-xs font-semibold text-black underline underline-offset-2 hover:text-neutral-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded"
+                    className="text-xs font-semibold text-black underline underline-offset-2 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black rounded"
                   >
                     Already have a reset token?
                   </button>
@@ -601,7 +622,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
         </section>
       </div>
 
-      <p className="pb-auth-fade-up pb-auth-delay-7 mt-6 text-center text-xs text-neutral-600">
+      <p className="pb-auth-fade-up pb-auth-delay-7 mt-6 text-center text-xs text-black dark:text-white">
         Paper Buddy · English &amp; Urdu Examination Paper Platform
       </p>
     </div>

@@ -141,7 +141,7 @@ export interface BookEntry {
   board: ExamBoard;
   medium: PaperMedium;
   publisherNote: string;
-  coverGradient: string;
+  coverClassName: string;
   totalPages: number;
   chapters: BookChapter[];
 }
