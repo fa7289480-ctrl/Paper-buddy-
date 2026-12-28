@@ -388,6 +388,24 @@ async function main() {
     assert.equal(pr.status, 201);
     assert.equal((await req(env, 'DELETE', '/api/papers/ppr_owner_test', { token: tokenB })).status, 404);
 
+    // User B cannot replace or overwrite an existing record belonging to User A
+    const collision = await req(env, 'POST', '/api/papers', {
+      token: tokenB,
+      body: { id: 'ppr_owner_test', title: 'Overwritten by User B', className: 'Class 9', subject: 'Physics' },
+    });
+    assert.equal(collision.status, 409);
+
+    const qbr = await req(env, 'POST', '/api/question-bank', {
+      token: tokenA,
+      body: { id: 'qbi_owner_test', className: 'Class 9', subject: 'Physics', type: 'short', difficulty: 'Medium' },
+    });
+    assert.equal(qbr.status, 201);
+    const qbCollision = await req(env, 'POST', '/api/question-bank', {
+      token: tokenB,
+      body: { id: 'qbi_owner_test', className: 'Class 9', subject: 'Physics', type: 'mcq', difficulty: 'Hard' },
+    });
+    assert.equal(qbCollision.status, 409);
+
     // R2 key traversal rejected
     assert.throws(() => assertR2KeyOwnership('uploads/usr_other/../../secret.pdf', userAId, 'uploads'));
     assert.throws(() => assertR2KeyOwnership('uploads/usr_other/file.pdf', userAId, 'uploads'));

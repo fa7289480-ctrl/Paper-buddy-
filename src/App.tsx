@@ -162,10 +162,10 @@ export default function App() {
 
   // Educational Paper Buddy workspace state (localStorage persisted)
   const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>(() => loadSchoolSettings());
-  const [savedPapers, setSavedPapers] = useState<ExamPaper[]>(() => loadSavedPapers());
-  const [questionBank, setQuestionBank] = useState<QuestionBankItem[]>(() => loadQuestionBank());
-  const [activityLog, setActivityLog] = useState<ActivityItem[]>(() => loadActivityLog());
-  const [activePaper, setActivePaper] = useState<ExamPaper | null>(() => loadSavedPapers()[0] ?? null);
+  const [savedPapers, setSavedPapers] = useState<ExamPaper[]>([]);
+  const [questionBank, setQuestionBank] = useState<QuestionBankItem[]>([]);
+  const [activityLog, setActivityLog] = useState<ActivityItem[]>([]);
+  const [activePaper, setActivePaper] = useState<ExamPaper | null>(null);
   const [generatorPrefill, setGeneratorPrefill] = useState<Partial<PaperGeneratorConfig> | null>(null);
   const [generatorKey, setGeneratorKey] = useState(0);
 
@@ -189,8 +189,25 @@ export default function App() {
   };
 
   const refreshPaperActivity = useCallback(() => {
-    setActivityLog(loadActivityLog());
-  }, []);
+    setActivityLog(loadActivityLog(user?.id));
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) {
+      setSchoolSettings(loadSchoolSettings());
+      setSavedPapers([]);
+      setQuestionBank([]);
+      setActivityLog([]);
+      setActivePaper(null);
+      return;
+    }
+    const papers = loadSavedPapers(user.id);
+    setSchoolSettings(loadSchoolSettings(user.id));
+    setSavedPapers(papers);
+    setQuestionBank(loadQuestionBank(user.id));
+    setActivityLog(loadActivityLog(user.id));
+    setActivePaper(papers[0] ?? null);
+  }, [user?.id]);
 
   const handleEditorDirtyChange = useCallback(
     (
@@ -365,6 +382,12 @@ export default function App() {
     setSettings(null);
     setConversations([]);
     setMessages([]);
+    setSavedPapers([]);
+    setQuestionBank([]);
+    setActivityLog([]);
+    setActivePaper(null);
+    setSchoolSettings(loadSchoolSettings());
+    setActiveViewState('dashboard');
     setActiveConversationId(null);
     setPendingAttachments([]);
     setDraftPrompt('');
@@ -729,7 +752,7 @@ export default function App() {
   const handleSavePaperRecord = useCallback(
     (paper: ExamPaper): boolean => {
       try {
-        const next = savePaper(paper);
+        const next = savePaper(paper, user?.id);
         setSavedPapers(next);
         setActivePaper(paper);
         refreshPaperActivity();
@@ -761,7 +784,7 @@ export default function App() {
   };
 
   const handleDuplicatePaperRecord = (id: string) => {
-    const { papers, copy } = duplicatePaperById(id);
+    const { papers, copy } = duplicatePaperById(id, user?.id);
     setSavedPapers(papers);
     if (copy) {
       setActivePaper(copy);
@@ -771,7 +794,7 @@ export default function App() {
   };
 
   const handleDeletePaperRecord = (id: string) => {
-    const next = deletePaperById(id);
+    const next = deletePaperById(id, user?.id);
     setSavedPapers(next);
     if (activePaper?.id === id) {
       setActivePaper(next[0] ?? null);
@@ -781,12 +804,12 @@ export default function App() {
   };
 
   const handleSaveQuestionItem = (item: QuestionBankItem) => {
-    setQuestionBank(saveQuestionBankItem(item));
+    setQuestionBank(saveQuestionBankItem(item, user?.id));
     refreshPaperActivity();
   };
 
   const handleDeleteQuestionItem = (id: string) => {
-    setQuestionBank(deleteQuestionBankItem(id));
+    setQuestionBank(deleteQuestionBankItem(id, user?.id));
   };
 
   const handleAddQuestionsToPaper = (items: QuestionBankItem[]) => {
@@ -853,7 +876,7 @@ export default function App() {
 
   const handleSchoolSettingsUpdate = (next: SchoolSettings) => {
     setSchoolSettings(next);
-    saveSchoolSettings(next);
+    saveSchoolSettings(next, user?.id);
   };
 
   const handleLaunchTool = (tool: AIToolItem) => {

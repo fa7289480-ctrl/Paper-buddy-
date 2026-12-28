@@ -1792,25 +1792,48 @@ app.post('/api/papers', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : newId('ppr');
   const now = new Date().toISOString();
-  await c.env.DB.prepare(
-    `INSERT OR REPLACE INTO saved_papers (id, user_id, title, class_name, subject, board, medium, payload_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM saved_papers WHERE id = ? AND user_id = ?), ?), ?)`,
-  )
-    .bind(
-      id,
-      userId,
-      String(body.title || 'Untitled Paper').slice(0, 180),
-      String(body.className || 'Class 9').slice(0, 40),
-      String(body.subject || 'General').slice(0, 60),
-      String(body.board || 'Punjab').slice(0, 40),
-      String(body.medium || 'English').slice(0, 20),
-      JSON.stringify(body),
-      id,
-      userId,
-      now,
-      now,
+  const existing = await c.env.DB.prepare(`SELECT user_id, created_at FROM saved_papers WHERE id = ?`)
+    .bind(id)
+    .first<{ user_id: string; created_at: string }>();
+  if (existing && existing.user_id !== userId) {
+    return c.json({ error: 'A paper with this ID belongs to another account.' }, 409);
+  }
+  if (existing) {
+    await c.env.DB.prepare(
+      `UPDATE saved_papers SET title = ?, class_name = ?, subject = ?, board = ?, medium = ?, payload_json = ?, updated_at = ?
+       WHERE id = ? AND user_id = ?`,
     )
-    .run();
+      .bind(
+        String(body.title || 'Untitled Paper').slice(0, 180),
+        String(body.className || 'Class 9').slice(0, 40),
+        String(body.subject || 'General').slice(0, 60),
+        String(body.board || 'Punjab').slice(0, 40),
+        String(body.medium || 'English').slice(0, 20),
+        JSON.stringify(body),
+        now,
+        id,
+        userId,
+      )
+      .run();
+  } else {
+    await c.env.DB.prepare(
+      `INSERT INTO saved_papers (id, user_id, title, class_name, subject, board, medium, payload_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        id,
+        userId,
+        String(body.title || 'Untitled Paper').slice(0, 180),
+        String(body.className || 'Class 9').slice(0, 40),
+        String(body.subject || 'General').slice(0, 60),
+        String(body.board || 'Punjab').slice(0, 40),
+        String(body.medium || 'English').slice(0, 20),
+        JSON.stringify(body),
+        now,
+        now,
+      )
+      .run();
+  }
   return c.json({ id, ok: true, updatedAt: now }, 201);
 });
 
@@ -1840,25 +1863,48 @@ app.post('/api/question-bank', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim().slice(0, 80) : newId('qbi');
   const now = new Date().toISOString();
-  await c.env.DB.prepare(
-    `INSERT OR REPLACE INTO question_bank_items (id, user_id, class_name, subject, board, type, difficulty, payload_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM question_bank_items WHERE id = ? AND user_id = ?), ?), ?)`,
-  )
-    .bind(
-      id,
-      userId,
-      String(body.className || 'Class 9'),
-      String(body.subject || 'General'),
-      String(body.board || 'Punjab'),
-      String(body.type || 'short'),
-      String(body.difficulty || 'Medium'),
-      JSON.stringify({ ...body, id }),
-      id,
-      userId,
-      now,
-      now,
+  const existing = await c.env.DB.prepare(`SELECT user_id FROM question_bank_items WHERE id = ?`)
+    .bind(id)
+    .first<{ user_id: string }>();
+  if (existing && existing.user_id !== userId) {
+    return c.json({ error: 'A question-bank item with this ID belongs to another account.' }, 409);
+  }
+  if (existing) {
+    await c.env.DB.prepare(
+      `UPDATE question_bank_items SET class_name = ?, subject = ?, board = ?, type = ?, difficulty = ?, payload_json = ?, updated_at = ?
+       WHERE id = ? AND user_id = ?`,
     )
-    .run();
+      .bind(
+        String(body.className || 'Class 9'),
+        String(body.subject || 'General'),
+        String(body.board || 'Punjab'),
+        String(body.type || 'short'),
+        String(body.difficulty || 'Medium'),
+        JSON.stringify({ ...body, id }),
+        now,
+        id,
+        userId,
+      )
+      .run();
+  } else {
+    await c.env.DB.prepare(
+      `INSERT INTO question_bank_items (id, user_id, class_name, subject, board, type, difficulty, payload_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        id,
+        userId,
+        String(body.className || 'Class 9'),
+        String(body.subject || 'General'),
+        String(body.board || 'Punjab'),
+        String(body.type || 'short'),
+        String(body.difficulty || 'Medium'),
+        JSON.stringify({ ...body, id }),
+        now,
+        now,
+      )
+      .run();
+  }
   return c.json({ id, ok: true }, 201);
 });
 

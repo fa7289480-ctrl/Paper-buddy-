@@ -21,6 +21,10 @@ const SCHOOL_KEY = 'pb_school_settings_v1';
 const QUESTION_BANK_KEY = 'pb_question_bank_v1';
 const ACTIVITY_KEY = 'pb_activity_log_v1';
 
+function scopedKey(base: string, ownerId?: string | null): string {
+  return ownerId ? `${base}:${ownerId}` : base;
+}
+
 export function calculatePaperTotalMarks(paper: ExamPaper): number {
   return paper.sections.reduce((sum, sec) => {
     const qSum = sec.questions.reduce((acc, q) => acc + (Number(q.marks) || 0), 0);
@@ -30,9 +34,11 @@ export function calculatePaperTotalMarks(paper: ExamPaper): number {
 
 // ---------- Activity Log ----------
 
-export function loadActivityLog(): ActivityItem[] {
+export function loadActivityLog(ownerId?: string | null): ActivityItem[] {
+  if (!ownerId) return [];
+  const key = scopedKey(ACTIVITY_KEY, ownerId);
   try {
-    const raw = window.localStorage.getItem(ACTIVITY_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       const seed: ActivityItem[] = [
         {
@@ -50,7 +56,7 @@ export function loadActivityLog(): ActivityItem[] {
           timestamp: '2026-12-20T09:30:00.000Z',
         },
       ];
-      window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(seed));
+      window.localStorage.setItem(key, JSON.stringify(seed));
       return seed;
     }
     const parsed = JSON.parse(raw);
@@ -64,6 +70,7 @@ export function logActivity(
   action: ActivityItem['action'],
   title: string,
   detail: string,
+  ownerId?: string | null,
 ): ActivityItem[] {
   const item: ActivityItem = {
     id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
@@ -72,9 +79,9 @@ export function logActivity(
     detail,
     timestamp: new Date().toISOString(),
   };
-  const next = [item, ...loadActivityLog()].slice(0, 25);
+  const next = [item, ...loadActivityLog(ownerId)].slice(0, 25);
   try {
-    window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next));
+    window.localStorage.setItem(scopedKey(ACTIVITY_KEY, ownerId), JSON.stringify(next));
   } catch {
     // ignore storage errors
   }
@@ -83,11 +90,13 @@ export function logActivity(
 
 // ---------- Saved Papers ----------
 
-export function loadSavedPapers(): ExamPaper[] {
+export function loadSavedPapers(ownerId?: string | null): ExamPaper[] {
+  if (!ownerId) return [];
+  const key = scopedKey(PAPERS_KEY, ownerId);
   try {
-    const raw = window.localStorage.getItem(PAPERS_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
-      window.localStorage.setItem(PAPERS_KEY, JSON.stringify(SEEDED_PAPERS));
+      window.localStorage.setItem(key, JSON.stringify(SEEDED_PAPERS));
       return SEEDED_PAPERS;
     }
     const parsed = JSON.parse(raw);
@@ -97,44 +106,45 @@ export function loadSavedPapers(): ExamPaper[] {
   }
 }
 
-export function persistPapers(papers: ExamPaper[]): boolean {
+export function persistPapers(papers: ExamPaper[], ownerId?: string | null): boolean {
   try {
-    window.localStorage.setItem(PAPERS_KEY, JSON.stringify(papers));
+    window.localStorage.setItem(scopedKey(PAPERS_KEY, ownerId), JSON.stringify(papers));
     return true;
   } catch {
     return false;
   }
 }
 
-export function savePaper(paper: ExamPaper): ExamPaper[] {
-  const existing = loadSavedPapers();
+export function savePaper(paper: ExamPaper, ownerId?: string | null): ExamPaper[] {
+  const existing = loadSavedPapers(ownerId);
   const updated: ExamPaper = { ...paper, updatedAt: new Date().toISOString() };
   const idx = existing.findIndex((p) => p.id === paper.id);
   const next = idx >= 0 ? existing.map((p) => (p.id === paper.id ? updated : p)) : [updated, ...existing];
-  if (!persistPapers(next)) {
+  if (!persistPapers(next, ownerId)) {
     throw new Error('Could not save paper. Browser storage may be full or unavailable.');
   }
   logActivity(
     idx >= 0 ? 'paper_updated' : 'paper_created',
     updated.title,
     `${updated.className} ${updated.subject} · ${calculatePaperTotalMarks(updated)} marks`,
+    ownerId,
   );
   return next;
 }
 
-export function deletePaperById(id: string): ExamPaper[] {
-  const existing = loadSavedPapers();
+export function deletePaperById(id: string, ownerId?: string | null): ExamPaper[] {
+  const existing = loadSavedPapers(ownerId);
   const target = existing.find((p) => p.id === id);
   const next = existing.filter((p) => p.id !== id);
-  persistPapers(next);
+  persistPapers(next, ownerId);
   if (target) {
-    logActivity('paper_deleted', target.title, 'Removed from My Papers');
+    logActivity('paper_deleted', target.title, 'Removed from My Papers', ownerId);
   }
   return next;
 }
 
-export function duplicatePaperById(id: string): { papers: ExamPaper[]; copy?: ExamPaper } {
-  const existing = loadSavedPapers();
+export function duplicatePaperById(id: string, ownerId?: string | null): { papers: ExamPaper[]; copy?: ExamPaper } {
+  const existing = loadSavedPapers(ownerId);
   const target = existing.find((p) => p.id === id);
   if (!target) return { papers: existing };
   const now = new Date().toISOString();
@@ -146,18 +156,20 @@ export function duplicatePaperById(id: string): { papers: ExamPaper[]; copy?: Ex
     updatedAt: now,
   };
   const next = [copy, ...existing];
-  persistPapers(next);
-  logActivity('paper_duplicated', copy.title, `${copy.className} ${copy.subject}`);
+  persistPapers(next, ownerId);
+  logActivity('paper_duplicated', copy.title, `${copy.className} ${copy.subject}`, ownerId);
   return { papers: next, copy };
 }
 
 // ---------- Question Bank ----------
 
-export function loadQuestionBank(): QuestionBankItem[] {
+export function loadQuestionBank(ownerId?: string | null): QuestionBankItem[] {
+  if (!ownerId) return [];
+  const key = scopedKey(QUESTION_BANK_KEY, ownerId);
   try {
-    const raw = window.localStorage.getItem(QUESTION_BANK_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
-      window.localStorage.setItem(QUESTION_BANK_KEY, JSON.stringify(SEEDED_QUESTIONS));
+      window.localStorage.setItem(key, JSON.stringify(SEEDED_QUESTIONS));
       return SEEDED_QUESTIONS;
     }
     const parsed = JSON.parse(raw);
@@ -167,36 +179,37 @@ export function loadQuestionBank(): QuestionBankItem[] {
   }
 }
 
-export function persistQuestionBank(items: QuestionBankItem[]): void {
+export function persistQuestionBank(items: QuestionBankItem[], ownerId?: string | null): void {
   try {
-    window.localStorage.setItem(QUESTION_BANK_KEY, JSON.stringify(items));
+    window.localStorage.setItem(scopedKey(QUESTION_BANK_KEY, ownerId), JSON.stringify(items));
   } catch {
     // ignore storage quota errors
   }
 }
 
-export function saveQuestionBankItem(item: QuestionBankItem): QuestionBankItem[] {
-  const existing = loadQuestionBank();
+export function saveQuestionBankItem(item: QuestionBankItem, ownerId?: string | null): QuestionBankItem[] {
+  const existing = loadQuestionBank(ownerId);
   const idx = existing.findIndex((q) => q.id === item.id);
   const next = idx >= 0 ? existing.map((q) => (q.id === item.id ? item : q)) : [item, ...existing];
-  persistQuestionBank(next);
+  persistQuestionBank(next, ownerId);
   if (idx < 0) {
-    logActivity('question_added', `${item.className} ${item.subject}`, `Added ${QUESTION_TYPE_LABELS[item.type]} to Question Bank`);
+    logActivity('question_added', `${item.className} ${item.subject}`, `Added ${QUESTION_TYPE_LABELS[item.type]} to Question Bank`, ownerId);
   }
   return next;
 }
 
-export function deleteQuestionBankItem(id: string): QuestionBankItem[] {
-  const next = loadQuestionBank().filter((q) => q.id !== id);
-  persistQuestionBank(next);
+export function deleteQuestionBankItem(id: string, ownerId?: string | null): QuestionBankItem[] {
+  const next = loadQuestionBank(ownerId).filter((q) => q.id !== id);
+  persistQuestionBank(next, ownerId);
   return next;
 }
 
 // ---------- School & Teacher Settings ----------
 
-export function loadSchoolSettings(): SchoolSettings {
+export function loadSchoolSettings(ownerId?: string | null): SchoolSettings {
+  if (!ownerId) return DEFAULT_SCHOOL_SETTINGS;
   try {
-    const raw = window.localStorage.getItem(SCHOOL_KEY);
+    const raw = window.localStorage.getItem(scopedKey(SCHOOL_KEY, ownerId));
     if (!raw) return DEFAULT_SCHOOL_SETTINGS;
     return { ...DEFAULT_SCHOOL_SETTINGS, ...(JSON.parse(raw) as Partial<SchoolSettings>) };
   } catch {
@@ -204,9 +217,9 @@ export function loadSchoolSettings(): SchoolSettings {
   }
 }
 
-export function saveSchoolSettings(settings: SchoolSettings): void {
+export function saveSchoolSettings(settings: SchoolSettings, ownerId?: string | null): void {
   try {
-    window.localStorage.setItem(SCHOOL_KEY, JSON.stringify(settings));
+    window.localStorage.setItem(scopedKey(SCHOOL_KEY, ownerId), JSON.stringify(settings));
   } catch {
     // ignore storage errors
   }
