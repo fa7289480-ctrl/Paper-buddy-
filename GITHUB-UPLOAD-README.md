@@ -1,17 +1,17 @@
-# Paper Buddy — Cloudflare Workers Deploy Fix
+# Paper Buddy — Corrective Branch and Cloudflare Deploy Guide
 
 ## Package contents
 
-This archive is a **complete source tree** of Paper Buddy with the Cloudflare Workers Git-deploy fix applied.
+The source ZIP is a clean export of the complete repository at the corrective branch. The repository history is preserved in the Git branch and patch; the ZIP itself does not contain `.git`.
 
 | Item | Value |
 |------|--------|
-| **Branch name** | `fix/cloudflare-workers-deploy` |
-| **Commit SHA** | `9c420c3e381bd194e3cf4fe7e137eb85864c2a91` |
-| **Parent (main)** | `72f7b460f815032d36867e5a1f61db6dab269b98` |
+| **Base branch** | `fix/cloudflare-workers-deploy` |
+| **Corrective branch** | `fix/cloudflare-workers-deploy-corrective` |
+| **Base commit** | `8cadb403070e71519a8e4dce6c7bdcb689600d5e` |
 | **Remote** | https://github.com/fa7289480-ctrl/Paper-buddy-.git |
 
-> Note: An earlier local commit was reported as `d3b9219`. That SHA never reached GitHub (no push credentials in the build environment). This package recreates the **same fix** as a new commit (`9c420c3`) on top of current `main`.
+The corrective branch is local and has not been pushed. No deployment was performed.
 
 ## What was wrong
 
@@ -23,11 +23,11 @@ Vite build succeeded; deploy failed. Paper Buddy is a **hybrid** app (Vite SPA +
 
 ## What this fix does
 
-1. Adds **root** `wrangler.toml` so Workers Builds finds config at repo root.
-2. Worker name `paper-buddy`, entry `cloudflare/src/index.ts`, assets from `dist/`.
-3. Documents dashboard setting: **Framework preset = None**.
-4. Repairs merge-corrupted Express/auth/files syntax on `main`.
-5. Restores `ADMIN_EMAILS` RBAC; optional malware scan when unbound.
+1. Moves the application out of the nested `Paper-buddy-cloudflare-deploy-fix/` directory to the Git root.
+2. Uses one root `wrangler.toml` for the Hono Worker, `dist/` assets, D1, R2, and Workers AI.
+3. Adds deployment preflight checks that refuse placeholder resources and unsafe environment settings.
+4. Fixes session persistence, token hashing/revocation, affected callers/tests, and `BookEntry` typing.
+5. Reconciles Bun/npm locks and records the unresolved signup-to-admin security finding.
 
 ## Manual GitHub upload / push (no token paste required)
 
@@ -37,83 +37,57 @@ Vite build succeeded; deploy failed. Paper Buddy is a **hybrid** app (Vite SPA +
 2. Click **Add file → Upload files**
 3. Prefer Option 2 or 3 below for a proper branch (web UI uploads to one branch only and is awkward for full trees).
 
-### Option 2 — Recommended: new branch via Git CLI on any machine
+### Option 2 — Push this corrective branch and open a PR
 
 ```bash
-# 1) Extract this ZIP
-unzip Paper-buddy-cloudflare-deploy-fix.zip
-cd Paper-buddy-cloudflare-deploy-fix
-
-# 2) Init git and commit (ZIP has no .git — intentional, clean source)
-git init
-git checkout -b fix/cloudflare-workers-deploy
-git add .
-git commit -m "fix(cloudflare): root wrangler config for Workers Git deploy"
-
-# 3) Push to GitHub (browser login or credential helper)
-git remote add origin https://github.com/fa7289480-ctrl/Paper-buddy-.git
 git fetch origin
-# Optional: rebase onto latest main if main moved
-# git rebase origin/main
-git push -u origin fix/cloudflare-workers-deploy
+git switch fix/cloudflare-workers-deploy-corrective
+git push -u origin fix/cloudflare-workers-deploy-corrective
+gh pr create --base fix/cloudflare-workers-deploy --head fix/cloudflare-workers-deploy-corrective
 ```
 
-### Option 3 — Apply the included patch onto a fresh clone
+### Option 3 — Apply the supplied patch to the base branch
 
 ```bash
 git clone https://github.com/fa7289480-ctrl/Paper-buddy-.git
 cd Paper-buddy-
-git checkout -b fix/cloudflare-workers-deploy
-git apply --index paper-buddy-deploy-fix.patch
-# if apply needs whitespace help:
-# git apply --reject --whitespace=fix paper-buddy-deploy-fix.patch
-git add -A
-git commit -m "fix(cloudflare): root wrangler config for Workers Git deploy"
-git push -u origin fix/cloudflare-workers-deploy
+git fetch origin
+git switch -c fix/cloudflare-workers-deploy-corrective origin/fix/cloudflare-workers-deploy
+git apply --index paper-buddy-corrective.patch
+git commit -m "fix: correct root layout, auth sessions, and Cloudflare deploy"
+git push -u origin fix/cloudflare-workers-deploy-corrective
+gh pr create --base fix/cloudflare-workers-deploy --head fix/cloudflare-workers-deploy-corrective
 ```
-
-Then open a Pull Request: `fix/cloudflare-workers-deploy` → `main`.
 
 ## Cloudflare dashboard (after branch is on GitHub)
 
 | Setting | Value |
 |---------|--------|
 | Framework preset | **None** (not Hono) |
-| Build command | `bun install --frozen-lockfile && bun run build` |
-| Deploy command | `npx wrangler deploy` |
+| Build command | `bun install --frozen-lockfile && bun run build && bun run cf:check:staging` |
+| Deploy command | `bun run deploy:staging` |
 | Root directory | `/` |
 | Config | `wrangler.toml` (repository root) |
 
-Replace staging D1 `database_id` and R2 `bucket_name` in `wrangler.toml` before a real deploy. Set secrets with `wrangler secret put RESEND_API_KEY`.
+Use root directory `/`, Framework preset **None**, build command `bun install --frozen-lockfile && bun run build && bun run cf:check:staging`, and deploy command `bun run deploy:staging`. Replace staging D1 `database_id` and R2 `bucket_name` and set exact HTTPS `ALLOWED_ORIGINS` in root `wrangler.toml`; the deploy script fails closed until those values are valid. Keep `ADMIN_EMAILS` empty and provision admins through a trusted operator until the finding in `SECURITY-REVIEW.md` is fixed. Set secrets with `wrangler secret put RESEND_API_KEY`.
 
-## Local verification already performed in this package’s source tree
+## Local verification
 
-- `npx tsc -p cloudflare/tsconfig.json --noEmit` — PASS
-- `npx vite build` — PASS
-- `npx tsx cloudflare/tests/run-all.ts` — **22/22 PASS**
-- `npx wrangler deploy --dry-run` — PASS (bindings: DB, STORAGE, AI, ASSETS)
-- `npx tsx cloudflare/scripts/check-config.ts` — 0 FAIL
+- `bun install --frozen-lockfile` — PASS
+- `bun run lint` — PASS
+- `bun run build` — PASS (Vite reports a large DOCX export chunk)
+- `bun run test` — 4/4 PASS
+- `bun run test:server-auth` — 1/1 PASS
+- `bun run cf:test` — 22/22 PASS
+- `bun run cf:check` — 0 FAIL / 0 WARN
+- `bun run cf:dry-run` — PASS (local bindings; no deploy)
+- Staging and production preflights — correctly blocked by placeholder IDs/buckets and missing HTTPS origins
 
-**GitHub push was not performed.** **Live Cloudflare deploy was not performed.**
+**No GitHub push or live Cloudflare deployment was performed.**
 
-## Files changed (vs main)
+## Changed files
 
-```
-.gitignore
-CLOUDFLARE-DEPLOY.md          (new)
-wrangler.toml                 (new)
-package.json
-package-lock.json             (new)
-cloudflare/wrangler.toml
-cloudflare/scripts/check-config.ts
-cloudflare/src/env.ts
-cloudflare/src/index.ts
-cloudflare/tests/run-all.ts
-server.ts
-server/auth.ts
-server/files.ts
-shared/malwareScan.ts
-```
+The complete rename-aware changed-file list and patch are supplied as separate deliverables.
 
 ## Excluded from this ZIP (on purpose)
 

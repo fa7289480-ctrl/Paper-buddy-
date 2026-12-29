@@ -31,13 +31,19 @@ In **Workers & Pages → your Worker → Settings → Build**:
 | Setting | Value |
 |---------|--------|
 | Framework preset | **None** (do **not** select Hono) |
-| Build command | `bun install --frozen-lockfile && bun run build` |
-| Deploy command | `npx wrangler deploy` |
+| Build command | `bun install --frozen-lockfile && bun run build && bun run cf:check:staging` |
+| Deploy command | `bun run deploy:staging` |
 | Root directory | `/` (repository root) |
 | Wrangler config | `wrangler.toml` (repo root; created by this fix) |
 | Worker name | `paper-buddy` (matches `name` in `wrangler.toml`) |
 
-Optional: use `npm ci` / `npm run build` if the build image has no Bun.
+If the build image has no Bun, `npm ci --ignore-scripts && npm run build && npm run cf:check:staging` is equivalent.
+
+The deploy scripts run the matching environment preflight first and refuse placeholder D1/R2 resources or invalid CORS origins. Do not configure a bare `wrangler deploy` command in Git integration.
+
+`bun install --frozen-lockfile` reports blocked lifecycle scripts for `@google/genai`, `protobufjs`, and `core-js`. Their blocked scripts are respectively a no-op, a compatibility-version warning, and an optional donation banner; none generates runtime files or is required for build, tests, or Workers deployment. Do not approve lifecycle scripts unless that package behavior changes and is reviewed.
+
+Keep `ADMIN_EMAILS` empty for all deployed environments. Public signup currently grants the admin role from an unverified email match; until that authorization issue is fixed, provision administrator roles only through a trusted operator.
 
 ## One-time resource setup (staging)
 
@@ -71,10 +77,10 @@ bun run cf:dry-run              # bundles worker; still needs real IDs for a liv
 ## Production
 
 Do **not** deploy production until staging smoke tests pass and you explicitly approve.
-Replace production placeholders in `wrangler.toml`, then:
+Replace production placeholders in `wrangler.toml`, then run `bun run cf:check:production`. Deploy only after explicit approval:
 
 ```bash
-npx wrangler deploy --env production
+bun run deploy:production
 ```
 
 ## What this fix does not do

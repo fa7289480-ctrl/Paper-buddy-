@@ -4,10 +4,10 @@
 If a newly deployed Worker version shows errors, high latency, or WASM/PDF issues:
 ```bash
 # List recent deployments for production (or --env staging)
-npx wrangler deployments list --env production --config cloudflare/wrangler.toml
+npx wrangler deployments list --env production
 
 # Roll back immediately to the last known-good version ID
-npx wrangler rollback <PREVIOUS_VERSION_ID> --env production --config cloudflare/wrangler.toml
+npx wrangler rollback <PREVIOUS_VERSION_ID> --env production
 ```
 
 ## 2. Origin / Traffic Fallback (Express + Vite Server)
@@ -32,13 +32,13 @@ Verified locally: exports all 19 tables with `0600` permissions, restores into a
 ### Emergency D1 Restore
 1. Prefer Cloudflare D1 **Time Travel** (point-in-time restore) when available:
    ```bash
-   npx wrangler d1 time-travel info paperbuddy-db-production --config cloudflare/wrangler.toml
-   npx wrangler d1 time-travel restore paperbuddy-db-production --timestamp=<ISO_TIMESTAMP> --config cloudflare/wrangler.toml
+   npx wrangler d1 time-travel info paperbuddy-db-production
+   npx wrangler d1 time-travel restore paperbuddy-db-production --timestamp=<ISO_TIMESTAMP>
    ```
 2. Or restore from your verified SQL export into a fresh recovery database before swapping the `database_id`:
    ```bash
    npx wrangler d1 create paperbuddy-db-recovery
-   npx wrangler d1 execute paperbuddy-db-recovery --remote --file=backup-prod-YYYYMMDD-HHMM.sql --config cloudflare/wrangler.toml
+   npx wrangler d1 execute paperbuddy-db-recovery --remote --file=backup-prod-YYYYMMDD-HHMM.sql
    ```
 3. Never run destructive `DROP TABLE` scripts during rollback.
 

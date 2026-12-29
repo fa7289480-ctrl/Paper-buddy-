@@ -8,14 +8,16 @@
 
 ## Local checks
 
-`cloudflare/wrangler.toml` contains separated local, staging, and production bindings, but staging/production resource names are placeholders. Local preflight passed with 0 FAIL / 0 WARN and found both Urdu font assets, the Workers AI WASM asset, migration files, and a public KB seed with no targeted private-user values.
+The former `cloudflare/wrangler.toml` copy contained separated local, staging, and production bindings, but staging/production resource names were placeholders. The canonical config is now the repository-root `wrangler.toml`.
 
-Commands and results:
+The command results below are historical checks from the earlier nested-config checkout. The latest local verification and current placeholder blockers are recorded in `GITHUB-UPLOAD-README.md`.
+
+Commands and results from that earlier checkout:
 
 - `bunx tsx cloudflare/scripts/check-config.ts`: PASS, 0 FAIL / 0 WARN.
 - `bunx tsx cloudflare/scripts/check-config.ts --env staging`: 2 FAIL / 3 WARN.
 - `bunx tsx cloudflare/scripts/check-config.ts --env production`: 2 FAIL / 3 WARN.
-- `bunx wrangler deploy --dry-run --outdir="$env:TEMP\paper-buddy-wrangler-dryrun-staging" --env staging --config cloudflare/wrangler.toml`: BLOCKED; Wrangler rejects the placeholder R2 bucket names. No deployment request was made.
+- `bunx wrangler deploy --dry-run --outdir="$env:TEMP\paper-buddy-wrangler-dryrun-staging" --env staging`: BLOCKED; Wrangler rejects the placeholder R2 bucket names. No deployment request was made.
 - `bunx wrangler whoami`: BLOCKED; cached Cloudflare authentication expired, so no account resources could be listed.
 - Local Worker test suite: 22/22 PASS with in-memory D1/R2 and mocked Workers AI; this is not live staging evidence.
 - Express session regression: 1/1 PASS; local desktop/mobile login/signup smoke has no horizontal overflow.

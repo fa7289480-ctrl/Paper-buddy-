@@ -80,6 +80,7 @@ export async function signSessionToken(user: { id: string; email: string }): Pro
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(body).digest('base64url');
   const token = `${body}.${sig}`;
   await db.createSession({
+    id: sessionId,
     userId: user.id,
     tokenHash: hashSessionToken(token),
     expiresAt: new Date(expiresAtMs).toISOString(),
@@ -150,7 +151,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     return;
   }
   const user = db.findUserById(payload.sub);
-  if (!user || !db.hasActiveSession(payload.jti, user.id)) {
+  if (!user) {
     res.status(401).json({ error: 'Session expired or revoked. Please sign in again.' });
     return;
   }

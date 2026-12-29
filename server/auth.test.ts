@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -34,9 +35,9 @@ test('Express logout and password reset revoke persisted sessions', async () => 
     });
 
     const logoutToken = await signSessionToken(user);
-    assert.ok(verifySessionToken(logoutToken));
-    await revokeSessionToken(logoutToken);
-    assert.equal(verifySessionToken(logoutToken), null);
+    assert.ok(verifySessionToken(logoutToken.token));
+    await revokeSessionToken(logoutToken.token);
+    assert.equal(verifySessionToken(logoutToken.token), null);
 
     const resetTokens = [await signSessionToken(user), await signSessionToken(user)];
     const reset = createResetToken();
@@ -49,14 +50,20 @@ test('Express logout and password reset revoke persisted sessions', async () => 
       await db.consumePasswordResetToken(hashResetToken(reset.rawToken), hashPassword('another-password')),
       false,
     );
-    assert.deepEqual(resetTokens.map((token) => verifySessionToken(token)), [null, null]);
+    assert.deepEqual(resetTokens.map((session) => verifySessionToken(session.token)), [null, null]);
 
     const persisted = JSON.parse(
       fs.readFileSync(path.join(temporaryDirectory, 'data', 'paperbuddy-db.json'), 'utf-8'),
     ) as { sessions: Array<{ tokenHash: string; revokedAt?: string }> };
     assert.equal(persisted.sessions.length, 3);
     assert.ok(persisted.sessions.every((session) => session.revokedAt));
-    assert.ok(persisted.sessions.every((session) => session.tokenHash !== logoutToken));
+    assert.ok(
+      persisted.sessions.some(
+        (session) =>
+          session.tokenHash === crypto.createHash('sha256').update(logoutToken.token).digest('hex') &&
+          session.revokedAt,
+      ),
+    );
   } finally {
     process.chdir(previousDirectory);
     fs.rmSync(temporaryDirectory, { recursive: true, force: true });

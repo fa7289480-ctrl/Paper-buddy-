@@ -7,16 +7,16 @@
 - Cloudflare **D1** (SQLite)
 - Cloudflare **R2** (uploads, generated images, Urdu fonts, KB PDFs)
 - Cloudflare **Workers AI** (`@cf/zai-org/glm-4.7-flash`, `@cf/black-forest-labs/flux-1-schnell`)
-- Static **Assets** binding (`../dist`)
+- Static **Assets** binding (`dist`)
 - Optional: **Resend** REST API for password-reset emails (`RESEND_API_KEY` + `EMAIL_FROM`)
 
-## 2. Environment Separation (`cloudflare/wrangler.toml`)
-`cloudflare/wrangler.toml` isolates `[env.staging]` (`paper-buddy-worker-staging`) and `[env.production]` (`paper-buddy-worker-production`) with separate `database_id`, `bucket_name`, and `APP_ENV` values. Run the pre-flight gate before every deploy:
+## 2. Environment Separation (`wrangler.toml`)
+The repository-root `wrangler.toml` isolates `[env.staging]` (`paper-buddy-staging`) and `[env.production]` (`paper-buddy-production`) with separate `database_id`, `bucket_name`, and `APP_ENV` values. Run the matching pre-flight gate before every deploy:
 ```bash
-npx tsx cloudflare/scripts/check-config.ts --env staging
-npx tsx cloudflare/scripts/check-config.ts --env production
+bun run cf:check:staging
+bun run cf:check:production
 ```
-The script exits `1` if any placeholder remains or if staging and production share a D1 ID or R2 bucket.
+The deployment scripts refuse placeholder resources, invalid HTTPS origins, or missing environment bindings.
 
 ## 3. Staging Deployment (`--env staging`)
 ```bash
@@ -27,25 +27,25 @@ npx wrangler login
 # Create isolated staging resources
 npx wrangler d1 create paperbuddy-db-staging
 npx wrangler r2 bucket create paperbuddy-storage-staging
-# Paste real database_id and bucket_name into [env.staging] in cloudflare/wrangler.toml
+# Paste real database_id and bucket_name into [env.staging] in root wrangler.toml
 
 # Apply public schema + public-only KB seed (0 personal accounts)
-npx wrangler d1 migrations apply paperbuddy-db-staging --remote --env staging --config cloudflare/wrangler.toml
+npx wrangler d1 migrations apply paperbuddy-db-staging --remote --env staging
 
 # Upload Urdu Nastaliq fonts to staging R2 (ASSETS fallback also exists in dist/fonts/)
 npx wrangler r2 object put paperbuddy-storage-staging/fonts/NotoNastaliqUrdu-Regular.ttf --file public/fonts/NotoNastaliqUrdu-Regular.ttf --remote
 npx wrangler r2 object put paperbuddy-storage-staging/fonts/NotoNastaliqUrdu-Bold.ttf --file public/fonts/NotoNastaliqUrdu-Bold.ttf --remote
 
-# Configure staging vars in cloudflare/wrangler.toml:
+# Configure staging vars in root wrangler.toml:
 #   ALLOWED_ORIGINS = "https://paper-buddy-worker-staging.<your-subdomain>.workers.dev"
 #   EMAIL_FROM      = "Paper Buddy <no-reply@<your-domain>>"
 # Set secret:
-npx wrangler secret put RESEND_API_KEY --env staging --config cloudflare/wrangler.toml
+npx wrangler secret put RESEND_API_KEY --env staging
 
 # Pre-flight + dry-run + deploy
-npx tsx cloudflare/scripts/check-config.ts --env staging
-npx wrangler deploy --dry-run --env staging --outdir=/tmp/pb-dry-staging --config cloudflare/wrangler.toml
-npx wrangler deploy --env staging --config cloudflare/wrangler.toml
+bun run cf:check:staging
+npx wrangler deploy --dry-run --env staging --outdir=/tmp/pb-dry-staging
+bun run deploy:staging
 ```
 
 Admin authorization is role-based. Verify an administrator's identity outside the signup flow, then have an authorized operator assign the role by the account's verified D1 user ID. Never grant admin rights from a public email claim or an email allowlist.
@@ -62,10 +62,10 @@ Production blocker: saved papers, the question bank, school settings, and activi
    npx wrangler d1 create paperbuddy-db-production
    npx wrangler r2 bucket create paperbuddy-storage-production
    ```
-4. Configure `[env.production]` in `cloudflare/wrangler.toml` with production `database_id`, `bucket_name`, `ALLOWED_ORIGINS` (exact HTTPS production domain), and `EMAIL_FROM`.
+4. Configure `[env.production]` in root `wrangler.toml` with production `database_id`, `bucket_name`, `ALLOWED_ORIGINS` (exact HTTPS production domain), and `EMAIL_FROM`.
 5. Set production secrets:
    ```bash
-   npx wrangler secret put RESEND_API_KEY --env production --config cloudflare/wrangler.toml
+   npx wrangler secret put RESEND_API_KEY --env production
    ```
 6. **Take a pre-migration D1 backup** (if DB already has data):
    ```bash
@@ -73,20 +73,20 @@ Production blocker: saved papers, the question bank, school settings, and activi
    ```
 7. Apply public schema + public KB seed:
    ```bash
-   npx wrangler d1 migrations apply paperbuddy-db-production --remote --env production --config cloudflare/wrangler.toml
+   npx wrangler d1 migrations apply paperbuddy-db-production --remote --env production
    ```
 8. *(Optional — only if migrating existing local accounts)* Export privately **outside the repo** with forced password reset, apply, then shred:
    ```bash
    npx tsx cloudflare/scripts/migrate-json-to-d1.ts --include-private-accounts --out /tmp/pb-private.sql --force-password-reset
-   npx wrangler d1 execute paperbuddy-db-production --remote --env production --file=/tmp/pb-private.sql --config cloudflare/wrangler.toml
+   npx wrangler d1 execute paperbuddy-db-production --remote --env production --file=/tmp/pb-private.sql
    shred -u /tmp/pb-private.sql || rm -f /tmp/pb-private.sql
    ```
 9. Upload Urdu Nastaliq fonts to `paperbuddy-storage-production`.
 10. Run pre-flight gate, dry-run, and deploy:
     ```bash
-    npx tsx cloudflare/scripts/check-config.ts --env production
-    npx wrangler deploy --dry-run --env production --outdir=/tmp/pb-dry-prod --config cloudflare/wrangler.toml
-    npx wrangler deploy --env production --config cloudflare/wrangler.toml
+    bun run cf:check:production
+    npx wrangler deploy --dry-run --env production --outdir=/tmp/pb-dry-prod
+    bun run deploy:production
     ```
 
 ## 5. Domain, DNS, SSL & Rate-Limiting Checklist
