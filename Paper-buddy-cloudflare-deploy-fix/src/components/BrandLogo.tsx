@@ -1,0 +1,78 @@
+import React, { useState } from 'react';
+
+interface BrandLogoProps {
+  variant?: 'mark' | 'avatar' | 'light' | 'wordmark';
+  size?: number;
+  className?: string;
+  animate?: boolean;
+  tone?: 'auto' | 'light' | 'dark';
+}
+
+export const BrandLogo: React.FC<BrandLogoProps> = ({
+  variant = 'mark',
+  size = 36,
+  className = '',
+  animate = false,
+  tone = 'auto',
+}) => {
+  const [failed, setFailed] = useState(false);
+
+  // Use the monochrome mascot mark throughout the interface.
+  const src = '/assets/paper-buddy/logo-light-mark.png';
+
+  const imgBorderClass =
+    tone === 'dark'
+      ? 'border-white/15'
+      : tone === 'light'
+        ? 'border-black/10 dark:border-white/15'
+        : 'border-black/10 dark:border-white/15';
+
+  const textToneClass =
+    tone === 'dark'
+      ? 'text-white'
+      : tone === 'light'
+        ? 'text-black dark:text-white'
+        : 'text-black dark:text-white';
+
+  const imgEl = failed ? (
+    <div
+      style={{ width: size, height: size }}
+      className={`flex shrink-0 items-center justify-center rounded-lg font-display font-bold text-xs ${
+        tone === 'dark'
+          ? 'bg-white text-black'
+          : 'bg-black text-white dark:bg-white dark:text-black'
+      }`}
+      aria-label="Paper Buddy"
+    >
+      PB
+    </div>
+  ) : (
+    <img
+      src={src}
+      alt="Paper Buddy logo"
+      width={size}
+      height={size}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      style={{ width: size, height: size }}
+      className={`shrink-0 object-contain select-none bg-white border ${imgBorderClass} ${
+        variant === 'avatar' ? 'rounded-full p-0.5' : 'rounded-lg p-0.5'
+      } ${animate ? 'animate-pb-bob' : ''} ${
+        variant === 'mark' || variant === 'avatar' ? className : ''
+      }`}
+    />
+  );
+
+  if (variant === 'wordmark') {
+    return (
+      <div className={`inline-flex items-center gap-2.5 shrink-0 whitespace-nowrap ${className}`}>
+        {imgEl}
+        <span className={`font-display font-bold tracking-tight text-[1.06rem] leading-none ${textToneClass}`}>
+          Paper Buddy
+        </span>
+      </div>
+    );
+  }
+
+  return imgEl;
+};

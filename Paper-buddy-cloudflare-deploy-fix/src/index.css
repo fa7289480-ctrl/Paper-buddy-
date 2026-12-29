@@ -1,0 +1,313 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Locally bundled SIL OFL Urdu fonts for offline reliability & accurate Nastaliq shaping */
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  src: url("/fonts/NotoNastaliqUrdu-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  src: url("/fonts/NotoNastaliqUrdu-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url("/fonts/NotoSansArabic-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url("/fonts/NotoSansArabic-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Noto Sans Arabic", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-pb-black: #000000;
+  --color-pb-white: #FFFFFF;
+  --color-pb-muted: rgba(0, 0, 0, 0.6);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  /* Accessible visible focus states for keyboard navigation */
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #000000;
+    outline-offset: 2px;
+  }
+
+  .dark button:focus-visible,
+  .dark a:focus-visible,
+  .dark select:focus-visible,
+  .dark input:focus-visible,
+  .dark textarea:focus-visible,
+  .dark [tabindex]:focus-visible {
+    outline: 2px solid #FFFFFF !important;
+    outline-offset: 2px;
+  }
+
+  /* Keep browser autofill harmonious in light and dark themes */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-text-fill-color: #000000;
+    -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset;
+    transition: background-color 9999s ease-in-out 0s;
+    caret-color: #000000;
+  }
+
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus,
+  .dark input:-webkit-autofill:active {
+    -webkit-text-fill-color: #FFFFFF;
+    -webkit-box-shadow: 0 0 0 1000px #000000 inset;
+    transition: background-color 9999s ease-in-out 0s;
+    caret-color: #FFFFFF;
+  }
+}
+
+/* Dedicated Urdu / Nastaliq reading typography */
+.font-urdu,
+[lang="ur"] {
+  font-family: var(--font-urdu);
+  letter-spacing: 0 !important;
+  line-height: 2.05;
+}
+
+.font-urdu input,
+.font-urdu textarea,
+.font-urdu select {
+  font-family: var(--font-urdu);
+  letter-spacing: 0 !important;
+  line-height: 2.0;
+}
+
+/* Subtle neutral scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 999px;
+}
+.dark *::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Gentle mascot animation reserved strictly for active AI streaming */
+@keyframes pb-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+.animate-pb-bob {
+  animation: pb-bob 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-pb-bob,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Monochrome Markdown and code highlighting. */
+.pb-prose {
+  line-height: 1.68;
+  word-wrap: break-word;
+}
+.pb-prose p + p {
+  margin-top: 0.75rem;
+}
+.pb-prose h1, .pb-prose h2, .pb-prose h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+.pb-prose h1 { font-size: 1.35rem; }
+.pb-prose h2 { font-size: 1.15rem; }
+.pb-prose h3 { font-size: 1.02rem; }
+.pb-prose ul, .pb-prose ol {
+  margin: 0.65rem 0;
+  padding-inline-start: 1.35rem;
+}
+.pb-prose ul { list-style: disc; }
+.pb-prose ol { list-style: decimal; }
+.pb-prose li + li { margin-top: 0.3rem; }
+.pb-prose blockquote {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.04);
+}
+.dark .pb-prose blockquote {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+.pb-prose a {
+  color: #000000;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .pb-prose a {
+  color: #FFFFFF;
+}
+.pb-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.pb-prose th, .pb-prose td {
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+.dark .pb-prose th, .dark .pb-prose td {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+.pb-prose th {
+  font-weight: 600;
+}
+.pb-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.14rem 0.38rem;
+  border-radius: 0.35rem;
+  background: rgba(0, 0, 0, 0.04);
+  color: #000000;
+}
+.dark .pb-prose :not(pre) > code {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
+/* Monochrome highlight.js theme */
+.hljs {
+  background: transparent !important;
+  color: #000000;
+}
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-built_in { color: #000000; font-weight: 600; }
+.hljs-string, .hljs-attr, .hljs-template-variable { color: rgba(0, 0, 0, 0.8); }
+.hljs-number, .hljs-symbol { color: rgba(0, 0, 0, 0.9); font-weight: 500; }
+.hljs-comment, .hljs-quote { color: rgba(0, 0, 0, 0.55); font-style: italic; }
+.hljs-title, .hljs-function, .hljs-section { color: #000000; font-weight: 600; }
+.hljs-type, .hljs-class { color: rgba(0, 0, 0, 0.8); font-weight: 600; }
+
+.dark .hljs { color: #FFFFFF; }
+.dark .hljs-keyword, .dark .hljs-selector-tag, .dark .hljs-literal, .dark .hljs-built_in { color: #FFFFFF; font-weight: 600; }
+.dark .hljs-string, .dark .hljs-attr, .dark .hljs-template-variable { color: rgba(255, 255, 255, 0.8); }
+.dark .hljs-number, .dark .hljs-symbol { color: rgba(255, 255, 255, 0.9); }
+.dark .hljs-comment, .dark .hljs-quote { color: rgba(255, 255, 255, 0.55); font-style: italic; }
+.dark .hljs-title, .dark .hljs-function, .dark .hljs-section { color: #FFFFFF; font-weight: 600; }
+.dark .hljs-type, .dark .hljs-class { color: rgba(255, 255, 255, 0.8); }
+
+/* A4 canvas page boundary on the desktop editor. */
+.a4-sheet-canvas {
+  min-height: 297mm;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+/* Authentic A4 print formatting for Student Papers & Teacher Answer Keys */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+
+  html, body, #root {
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  main,
+  .print-reset {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  #printable-exam-paper,
+  #printable-answer-key {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    transform: none !important;
+  }
+
+  #printable-exam-paper section,
+  #printable-answer-key section,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -1,0 +1,110 @@
+# Paper Buddy — Cloudflare Workers (repo root)
+# Canonical config for Git-connected Workers Builds and `npx wrangler deploy`.
+# Dashboard Worker name should match `name` below (paper-buddy).
+#
+# Architecture: Hono Worker API + Vite SPA static assets (ASSETS binding).
+# Do NOT use the Cloudflare "Hono" framework preset — it cannot configure this hybrid layout.
+# In the Cloudflare dashboard: Framework preset = None / Workers (wrangler).
+#
+# Secrets (never commit):
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put RESEND_API_KEY --env staging
+#   npx wrangler secret put RESEND_API_KEY --env production
+
+name = "paper-buddy"
+main = "cloudflare/src/index.ts"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Compile .wasm modules (harfbuzzjs OpenType Nastaliq shaper) at Worker upload time
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = true
+
+# Vite production build output (run `bun run build` or `npm run build` first)
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# Workers AI binding
+[ai]
+binding = "AI"
+
+# Default / local-dev placeholders (NOT production resources).
+# Replace database_id and bucket_name with real values before remote deploy.
+# Do NOT commit secrets — use `wrangler secret put`.
+[vars]
+DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+ALLOWED_ORIGINS = ""
+ADMIN_EMAILS = ""
+EMAIL_FROM = ""
+APP_ENV = "local"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "paperbuddy-db-local"
+database_id = "00000000-0000-4000-8000-000000000001"
+migrations_dir = "cloudflare/migrations"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "paperbuddy-storage-local-placeholder"
+
+# ==============================================================================
+# STAGING — npx wrangler deploy --env staging
+# Replace database_id and bucket_name with real staging resources before deploy.
+# ==============================================================================
+[env.staging]
+name = "paper-buddy-staging"
+
+[env.staging.vars]
+DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+ALLOWED_ORIGINS = ""
+ADMIN_EMAILS = ""
+EMAIL_FROM = ""
+APP_ENV = "staging"
+
+[env.staging.ai]
+binding = "AI"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "paperbuddy-db-staging"
+database_id = "00000000-0000-4000-8000-000000000002"
+migrations_dir = "cloudflare/migrations"
+
+[[env.staging.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "paperbuddy-storage-staging-placeholder"
+
+# ==============================================================================
+# PRODUCTION — only after staging PASS and explicit owner approval
+# npx wrangler deploy --env production
+# ==============================================================================
+[env.production]
+name = "paper-buddy-production"
+
+[env.production.vars]
+DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
+DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+ALLOWED_ORIGINS = ""
+ADMIN_EMAILS = ""
+EMAIL_FROM = ""
+APP_ENV = "production"
+
+[env.production.ai]
+binding = "AI"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "paperbuddy-db-production"
+database_id = "00000000-0000-4000-8000-000000000003"
+migrations_dir = "cloudflare/migrations"
+
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "paperbuddy-storage-production-placeholder"
