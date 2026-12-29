@@ -24,7 +24,7 @@ Commands and results from that earlier checkout:
 
 ## Required configuration and tests
 
-Owner must create distinct real staging D1/R2 resources, set their IDs and valid bucket names, configure an exact HTTPS `ALLOWED_ORIGINS`, trusted `ADMIN_EMAILS`, `EMAIL_FROM`, and Wrangler `RESEND_API_KEY` secret, then apply migrations, upload required fonts, and deploy staging. No values should be invented or committed as secrets.
+Owner must create distinct real staging D1/R2 resources, set their IDs and valid bucket names, configure an exact HTTPS `ALLOWED_ORIGINS`, `EMAIL_FROM`, and Wrangler `RESEND_API_KEY` secret, then apply migrations, upload required fonts, and deploy staging. Do not configure `ADMIN_EMAILS`; provision admin roles only through a trusted operator using persisted D1 roles after independently verifying account ownership. No values should be invented or committed as secrets.
 
 After deployment, verify auth/signup/login/logout/reset email, cross-account isolation, admin denials, D1 migrations, R2 upload/download/delete, Workers AI streaming/image generation, bilingual PDF/DOCX exports, CORS, rate limits, and desktop/mobile browser flows. Real Cloudflare credentials/resources and browser-based live checks were unavailable and are BLOCKED/NOT RUN.
 

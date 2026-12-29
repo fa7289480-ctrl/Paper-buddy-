@@ -191,9 +191,9 @@ if (targetEnv === 'staging' || targetEnv === 'production') {
   else fail(`[env.${targetEnv}] ALLOWED_ORIGINS must contain exact HTTPS origins before deployment`);
 
   if (!adminEmails.trim()) {
-    pass(`[env.${targetEnv}] ADMIN_EMAILS is empty; provision admin roles through a trusted operator`);
+    pass(`[env.${targetEnv}] admin authorization uses persisted D1 roles; no email allowlist configured`);
   } else {
-    fail(`[env.${targetEnv}] ADMIN_EMAILS must remain empty until public signup admin assignment is fixed`);
+    fail(`[env.${targetEnv}] ADMIN_EMAILS is unsupported; remove it and provision admins through a trusted D1 operator`);
   }
 
   if (emailFrom) pass(`[env.${targetEnv}] EMAIL_FROM configured`);

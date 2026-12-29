@@ -43,7 +43,7 @@ The deploy scripts run the matching environment preflight first and refuse place
 
 `bun install --frozen-lockfile` reports blocked lifecycle scripts for `@google/genai`, `protobufjs`, and `core-js`. Their blocked scripts are respectively a no-op, a compatibility-version warning, and an optional donation banner; none generates runtime files or is required for build, tests, or Workers deployment. Do not approve lifecycle scripts unless that package behavior changes and is reviewed.
 
-Keep `ADMIN_EMAILS` empty for all deployed environments. Public signup currently grants the admin role from an unverified email match; until that authorization issue is fixed, provision administrator roles only through a trusted operator.
+Do not configure `ADMIN_EMAILS`; administrator authorization is based only on the persisted D1 user role. Public signup always creates a regular user. Provision an administrator role through a trusted operator after independently verifying the account owner; the deployment preflight rejects an `ADMIN_EMAILS` variable.
 
 ## One-time resource setup (staging)
 

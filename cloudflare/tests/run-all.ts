@@ -254,12 +254,14 @@ async function main() {
   let tokenB = '';
 
   await test('Auth Flow', 'Signup creates account & duplicate email returns 409', async () => {
-    const r1 = await req(env, 'POST', '/api/auth/signup', {
+    const signupEnv = { ...env, ADMIN_EMAILS: 'amina@school.pk' };
+    const r1 = await req(signupEnv, 'POST', '/api/auth/signup', {
       body: { name: 'Amina Tariq', email: 'amina@school.pk', password: 'StrongPassword123!' },
     });
     assert.equal(r1.status, 201);
-    const d1 = (await r1.json()) as { token: string; user: { id: string } };
+    const d1 = (await r1.json()) as { token: string; user: { id: string; role: string } };
     assert.ok(d1.token.startsWith('pbs_'));
+    assert.equal(d1.user.role, 'user');
     tokenA = d1.token;
     userAId = d1.user.id;
 
@@ -665,7 +667,7 @@ async function main() {
   });
 
   // 11. KB Admin RBAC Enforcement
-  await test('Security RBAC', 'ADMIN_EMAILS restricts KB mutations to listed admins (403 for non-admin)', async () => {
+  await test('Security RBAC', 'only persisted admin roles can mutate KB; matching ADMIN_EMAILS cannot grant access', async () => {
     const bLogin = await req(env, 'POST', '/api/auth/login', {
       body: { email: 'bilal@school.pk', password: 'StrongPassword456!' },
     });
@@ -677,20 +679,20 @@ async function main() {
     });
     assert.equal(unconfigured.status, 403);
 
-    const rbacEnv: Env = { ...env, ADMIN_EMAILS: 'amina@school.pk' };
+    const rbacEnv = { ...env, ADMIN_EMAILS: 'amina@school.pk' };
+    const emailMatchOnly = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
+      token: tokenA,
+      body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
+    });
+    assert.equal(emailMatchOnly.status, 403);
     const nonAdmin = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
       token: tokenB,
       body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
     });
     assert.equal(nonAdmin.status, 403);
 
-    const forbidden = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
-      token: tokenB,
-      body: { html: '<a href="https://archive.org/download/pctb/math9.pdf">Class 9 Math</a>' },
-    });
-    assert.equal(forbidden.status, 403);
-
-    const allowed = await req(rbacEnv, 'POST', '/api/kb/catalog/import-html', {
+    sqlite.prepare(`UPDATE users SET role = 'admin' WHERE id = ?`).run(userAId);
+    const allowed = await req(env, 'POST', '/api/kb/catalog/import-html', {
       token: tokenA,
       body: {
         html: '<a href="https://archive.org/download/pctb/test-math9.pdf">Class 9 Math Sample</a>',

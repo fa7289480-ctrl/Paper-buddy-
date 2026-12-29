@@ -46,7 +46,6 @@ export interface Env {
   DEFAULT_TEXT_MODEL?: string;
   DEFAULT_IMAGE_MODEL?: string;
   ALLOWED_ORIGINS?: string;
-  ADMIN_EMAILS?: string;
   APP_ENV?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;

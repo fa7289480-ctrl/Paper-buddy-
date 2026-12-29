@@ -350,14 +350,7 @@ async function requireAuthUser(c: Context<{ Bindings: Env; Variables: Variables 
 
 function isKbAdmin(c: Context<{ Bindings: Env; Variables: Variables }>): boolean {
   const user = c.get('user');
-  if (!user) return false;
-  if (user.role === 'admin') return true;
-  const allowRaw = c.env.ADMIN_EMAILS?.trim();
-  if (!allowRaw) return false;
-  const allowed = new Set(
-    allowRaw.split(',').map((e: string) => e.trim().toLowerCase()).filter(Boolean),
-  );
-  return allowed.has(user.email.toLowerCase());
+  return user?.role === 'admin';
 }
 
 function checkLimit(
@@ -480,13 +473,7 @@ app.post('/api/auth/signup', async (c) => {
   const now = new Date().toISOString();
   const userId = newId('usr');
   const passwordHash = hashPassword(password);
-  const adminEmails = new Set(
-    (c.env.ADMIN_EMAILS || '')
-      .split(',')
-      .map((e: string) => e.trim().toLowerCase())
-      .filter(Boolean),
-  );
-  const role: 'user' | 'admin' = adminEmails.has(email) ? 'admin' : 'user';
+  const role: 'user' = 'user';
 
   await c.env.DB.batch([
     c.env.DB.prepare(

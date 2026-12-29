@@ -1177,21 +1177,11 @@ function requireKbAdmin(req: AuthRequest, res: Response, next: NextFunction): vo
     res.status(401).json({ error: 'Authentication required.' });
     return;
   }
-  if (req.user.role === 'admin') {
-    next();
-    return;
-  }
-  const allowRaw = process.env['ADMIN_EMAILS']?.trim();
-  if (!allowRaw) {
+  if (req.user.role !== 'admin') {
     res.status(403).json({ error: 'Administrator permission is required to modify the shared knowledge base.' });
     return;
   }
-  const allowed = new Set(allowRaw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
-  if (allowed.has(req.user.email.toLowerCase())) {
-    next();
-    return;
-  }
-  res.status(403).json({ error: 'Administrator permission is required to modify the shared knowledge base.' });
+  next();
 }
 
 const kbPdfUpload = multer({

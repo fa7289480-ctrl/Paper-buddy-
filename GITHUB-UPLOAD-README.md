@@ -69,7 +69,7 @@ gh pr create --base fix/cloudflare-workers-deploy --head fix/cloudflare-workers-
 | Root directory | `/` |
 | Config | `wrangler.toml` (repository root) |
 
-Use root directory `/`, Framework preset **None**, build command `bun install --frozen-lockfile && bun run build && bun run cf:check:staging`, and deploy command `bun run deploy:staging`. Replace staging D1 `database_id` and R2 `bucket_name` and set exact HTTPS `ALLOWED_ORIGINS` in root `wrangler.toml`; the deploy script fails closed until those values are valid. Keep `ADMIN_EMAILS` empty and provision admins through a trusted operator until the finding in `SECURITY-REVIEW.md` is fixed. Set secrets with `wrangler secret put RESEND_API_KEY`.
+Use root directory `/`, Framework preset **None**, build command `bun install --frozen-lockfile && bun run build && bun run cf:check:staging`, and deploy command `bun run deploy:staging`. Replace staging D1 `database_id` and R2 `bucket_name` and set exact HTTPS `ALLOWED_ORIGINS` in root `wrangler.toml`; the deploy script fails closed until those values are valid. Do not configure `ADMIN_EMAILS`; provision admin roles only through a trusted operator using persisted D1 roles after independently verifying account ownership. Set secrets with `wrangler secret put RESEND_API_KEY`.
 
 ## Local verification
 
