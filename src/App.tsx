@@ -1103,7 +1103,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => openGeneratorWith(null)}
-              className="sm:hidden flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 dark:bg-white dark:text-black"
+              className={`${activeView === 'chat' ? 'hidden' : 'flex sm:hidden'} h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 dark:bg-white dark:text-black`}
               aria-label="Create new paper"
               title="Create new paper"
             >

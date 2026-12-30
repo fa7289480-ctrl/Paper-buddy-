@@ -349,7 +349,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           placeholder={
             activeTool
               ? `Ask ${activeTool.name}...`
-              : 'Describe the exam paper, MCQs, chapter test, or question you want to draft (English or Urdu)...'
+              : 'Ask in English or Urdu...'
           }
           className={`w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[15px] leading-relaxed text-black placeholder:text-black/50 focus:outline-none dark:text-white dark:placeholder:text-white/45 ${
             draftIsUrdu ? 'font-urdu text-right' : ''
@@ -726,17 +726,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
 
               <div className="order-2 mt-3 w-full sm:order-none sm:mt-6">{renderComposer(true)}</div>
 
-              <div className="order-1 mt-auto flex w-full gap-2 overflow-x-auto pt-4 sm:order-none sm:mt-5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:pt-0">
+              <div className="order-1 mt-auto grid w-full grid-cols-2 gap-2 pt-4 sm:order-none sm:mt-5 sm:flex sm:flex-wrap sm:justify-center sm:pt-0">
                 {SUGGESTED_PROMPTS.map((item) => (
                   <button
                     key={item.title}
                     type="button"
                     onClick={() => onSelectSuggestedPrompt(item.prompt, item.toolId, item.action)}
                     title={item.subtitle}
-                    className="group flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/10 bg-white px-3.5 py-2 hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
+                    className="group flex min-w-0 items-center gap-2 text-left max-sm:[&:nth-child(n+5)]:hidden max-sm:rounded-xl rounded-full border border-black/10 bg-white px-3.5 py-2 hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
                   >
                     {PROMPT_ICONS[item.toolId]}
-                    <span className="text-sm font-medium text-black dark:text-white">{item.title}</span>
+                    <span className="text-xs sm:text-sm font-medium text-black dark:text-white">{item.title}</span>
                   </button>
                 ))}
               </div>
