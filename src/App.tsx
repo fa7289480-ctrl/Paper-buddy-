@@ -79,7 +79,7 @@ interface PendingAttachment {
 }
 
 const VIEW_PATHS: Record<AppView, string> = {
-  dashboard: '/',
+  dashboard: '/dashboard',
   my_papers: '/my-papers',
   library: '/library',
   knowledge_base: '/knowledge-base',
@@ -87,7 +87,7 @@ const VIEW_PATHS: Record<AppView, string> = {
   templates: '/templates',
   tools: '/tools',
   explore: '/explore',
-  chat: '/ai-assistant',
+  chat: '/',
   files: '/document-analysis',
   images: '/image-studio',
   paper_generator: '/create-paper',
@@ -103,9 +103,10 @@ const PATH_TO_VIEW = new Map<string, AppView>(
 );
 
 function parseRouteFromLocation(): { view: AppView; convId: string | null } {
-  if (typeof window === 'undefined') return { view: 'dashboard', convId: null };
+  if (typeof window === 'undefined') return { view: 'chat', convId: null };
   const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
-  const view = PATH_TO_VIEW.get(cleanPath) || 'dashboard';
+  const view =
+    cleanPath === '/ai-assistant' ? 'chat' : PATH_TO_VIEW.get(cleanPath) || 'chat';
   const params = new URLSearchParams(window.location.search);
   return { view, convId: view === 'chat' ? params.get('c') : null };
 }
@@ -387,7 +388,7 @@ export default function App() {
     setActivityLog([]);
     setActivePaper(null);
     setSchoolSettings(loadSchoolSettings());
-    setActiveViewState('dashboard');
+    setActiveViewState('chat');
     setActiveConversationId(null);
     setPendingAttachments([]);
     setDraftPrompt('');
