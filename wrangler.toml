@@ -13,8 +13,8 @@
 
 name = "paper-buddy"
 main = "cloudflare/src/index.ts"
-compatibility_date = "2025-05-01"
-compatibility_flags = ["nodejs_compat"]
+compatibility_date = "2025-05-05"
+compatibility_flags = ["nodejs_compat", "enable_weak_ref"]
 
 # Compile .wasm modules (harfbuzzjs OpenType Nastaliq shaper) at Worker upload time
 [[rules]]
