@@ -18,7 +18,7 @@
     "cf:check": "tsx cloudflare/scripts/check-config.ts",
     "cf:check:staging": "tsx cloudflare/scripts/check-config.ts --env staging",
     "cf:check:production": "tsx cloudflare/scripts/check-config.ts --env production",
-    "cf:test": "tsx cloudflare/tests/run-all.ts",
+    "cf:test": "tsx --import ./cloudflare/tests/register-wasm.mjs cloudflare/tests/run-all.ts",
     "cf:dry-run": "wrangler deploy --dry-run --env=\"\" --outdir=.wrangler-dry-run"
   },
   "dependencies": {
@@ -33,7 +33,7 @@
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "fflate": "^0.8.4",
-    "harfbuzzjs": "^1.6.4",
+    "harfbuzzjs": "0.3.6",
     "highlight.js": "^11.13.0",
     "hono": "^5.0.6",
     "jspdf": "^4.2.1",

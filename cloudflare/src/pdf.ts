@@ -1,8 +1,20 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from 'pdf-lib';
-import * as hb from 'harfbuzzjs';
+import hbjs from 'harfbuzzjs/hbjs.js';
+import hbWasm from 'harfbuzzjs/hb.wasm';
 import bidiFactory from 'bidi-js';
 
 const bidi = bidiFactory();
+
+// harfbuzzjs 0.3.x: precompiled WASM, no runtime code generation (Workers-safe).
+let hbApi: any;
+function getHb(): any {
+  if (!hbApi) {
+    const instance = new WebAssembly.Instance(hbWasm, {});
+    (instance.exports._initialize as (() => void) | undefined)?.();
+    hbApi = hbjs(instance);
+  }
+  return hbApi;
+}
 
 export interface WorkerPdfQuestion {
   type: string;
@@ -73,9 +85,9 @@ function decodeSafeLogoDataUrl(dataUrl?: string): { kind: 'png' | 'jpg'; bytes: 
 }
 
 interface HbFontHandle {
-  blob: hb.Blob;
-  face: hb.Face;
-  font: hb.Font;
+  blob: any;
+  face: any;
+  font: any;
   upem: number;
   pathCache: Map<number, string>;
 }
@@ -85,9 +97,10 @@ const fontHandleCache = new WeakMap<Uint8Array, HbFontHandle>();
 function getHbHandle(bytes: Uint8Array): HbFontHandle {
   const existing = fontHandleCache.get(bytes);
   if (existing) return existing;
-  const blob = new hb.Blob(bytes);
-  const face = new hb.Face(blob, 0);
-  const font = new hb.Font(face);
+  const hb = getHb();
+  const blob = hb.createBlob(bytes);
+  const face = hb.createFace(blob, 0);
+  const font = hb.createFont(face);
   const upem = face.upem || 1000;
   font.setScale(upem, upem);
   const handle: HbFontHandle = { blob, face, font, upem, pathCache: new Map() };
@@ -107,22 +120,21 @@ function shapeUrduRun(handle: HbFontHandle, text: string): {
   glyphs: Array<{ g: number; ax: number; ay: number; dx: number; dy: number }>;
   totalAdvance: number;
 } {
-  const buf = new hb.Buffer();
+  const hb = getHb();
+  const buf = hb.createBuffer();
   buf.addText(text);
-  buf.setDirection(hb.Direction.RTL);
+  buf.setDirection('rtl');
   buf.setScript('Arab');
   buf.setLanguage('ur');
   hb.shape(handle.font, buf);
-  const infos = buf.getGlyphInfosAndPositions();
   let totalAdvance = 0;
-  const glyphs = infos.map((item) => {
-    const ax = item.xAdvance ?? 0;
-    const ay = item.yAdvance ?? 0;
-    const dx = item.xOffset ?? 0;
-    const dy = item.yOffset ?? 0;
-    totalAdvance += ax;
-    return { g: item.codepoint, ax, ay, dx, dy };
-  });
+  const glyphs = (buf.json() as Array<{ g: number; ax: number; ay: number; dx: number; dy: number }>).map(
+    ({ g, ax, ay, dx, dy }) => {
+      totalAdvance += ax;
+      return { g, ax, ay, dx, dy };
+    },
+  );
+  buf.destroy();
   return { glyphs, totalAdvance };
 }
 
