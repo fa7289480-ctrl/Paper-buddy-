@@ -2316,6 +2316,52 @@ app.get('/api/textbooks/lookup', async (c) => {
   const byType = (re: RegExp) => items.filter((i) => re.test(i.type.toLowerCase()));
   const keyTopics = matchedChapter.key_topics_json ? JSON.parse(matchedChapter.key_topics_json) : [];
 
+  const transRows = await c.env.DB.prepare(
+    `SELECT paragraph_number, source_text, urdu_translation, origin, verification_status, source_page
+     FROM kb_chapter_translations
+     WHERE chapter_id = ? AND verification_status != 'rejected'
+     ORDER BY paragraph_number ASC`,
+  )
+    .bind(matchedChapter.id)
+    .all<{
+      paragraph_number: number;
+      source_text: string;
+      urdu_translation: string;
+      origin: string;
+      verification_status: string;
+      source_page: number | null;
+    }>();
+
+  const vocabRows = await c.env.DB.prepare(
+    `SELECT word, urdu_meaning, english_meaning, synonyms_json, antonyms_json, origin, verification_status, source_page
+     FROM kb_chapter_vocabulary
+     WHERE chapter_id = ? AND verification_status != 'rejected'
+     ORDER BY word ASC`,
+  )
+    .bind(matchedChapter.id)
+    .all<{
+      word: string;
+      urdu_meaning: string;
+      english_meaning: string;
+      synonyms_json: string;
+      antonyms_json: string;
+      origin: string;
+      verification_status: string;
+      source_page: number | null;
+    }>();
+
+  const questionVocab = byType(/vocab|word|meaning|synonym|antonym/);
+  const dbVocab = vocabRows.results.map((v) => ({
+    word: v.word,
+    urduMeaning: v.urdu_meaning,
+    englishMeaning: v.english_meaning,
+    synonyms: JSON.parse(v.synonyms_json || '[]'),
+    antonyms: JSON.parse(v.antonyms_json || '[]'),
+    origin: v.origin,
+    verificationStatus: v.verification_status,
+    sourcePage: v.source_page,
+  }));
+
   return c.json({
     found: true,
     metadata: {
@@ -2343,17 +2389,164 @@ app.get('/api/textbooks/lookup', async (c) => {
         keyTopics,
         content: matchedChapter.extracted_text,
       },
-      urduTranslation: { available: false, content: null, note: 'Verified Urdu translation not yet imported for this chapter.' },
+      urduTranslation:
+        transRows.results.length > 0
+          ? {
+              available: true,
+              paragraphs: transRows.results.map((t) => ({
+                paragraphNumber: t.paragraph_number,
+                sourceText: t.source_text,
+                urduTranslation: t.urdu_translation,
+                origin: t.origin,
+                verificationStatus: t.verification_status,
+                sourcePage: t.source_page,
+              })),
+            }
+          : { available: false, paragraphs: [], note: 'Verified Urdu translation not yet imported for this chapter.' },
       shortQuestions: byType(/short/),
       longQuestions: byType(/long|essay|descriptive/),
       mcqs: byType(/mcq|multiple/),
       fillInTheBlanks: byType(/blank|fill/),
-      vocabulary: byType(/vocab|word|meaning|synonym|antonym/),
+      vocabulary: [...dbVocab, ...questionVocab],
       grammar: byType(/grammar|tense|sentence|speech/),
       solvedExercises: items.filter((i) => i.answer?.origin === 'textbook_verified'),
       practiceTest: items,
     },
   });
+});
+
+app.post('/api/kb/chapters/:chapterId/translations', async (c) => {
+  const err = await requireAuthUser(c);
+  if (err) return err;
+  const user = c.get('user');
+  if (user.role !== 'admin') return c.json({ error: 'Admin access required.' }, 403);
+
+  const chapterId = c.req.param('chapterId');
+  const ch = await c.env.DB.prepare(`SELECT id, book_id FROM kb_chapters WHERE id = ?`)
+    .bind(chapterId)
+    .first<{ id: string; book_id: string }>();
+  if (!ch) return c.json({ error: 'Chapter not found.' }, 404);
+
+  const body = (await c.req.json()) as {
+    paragraphNumber?: number;
+    sourceText?: string;
+    urduTranslation?: string;
+    origin?: string;
+    verificationStatus?: string;
+    sourcePage?: number | null;
+  };
+  const paragraphNumber = Number(body.paragraphNumber);
+  const urduTranslation = String(body.urduTranslation || '').trim();
+  if (!Number.isInteger(paragraphNumber) || paragraphNumber < 1 || !urduTranslation) {
+    return c.json({ error: 'paragraphNumber (>= 1) and urduTranslation are required.' }, 400);
+  }
+  const origin = body.origin === 'human_verified' ? 'human_verified' : 'ai_generated';
+  const verificationStatus =
+    body.verificationStatus === 'verified' || body.verificationStatus === 'rejected'
+      ? body.verificationStatus
+      : 'needs_review';
+  const now = new Date().toISOString();
+  const id = newId('ktr');
+
+  await c.env.DB.prepare(
+    `INSERT INTO kb_chapter_translations
+       (id, chapter_id, book_id, paragraph_number, source_text, urdu_translation, origin, verification_status, source_page, reviewer_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (chapter_id, paragraph_number) DO UPDATE SET
+       source_text = excluded.source_text,
+       urdu_translation = excluded.urdu_translation,
+       origin = excluded.origin,
+       verification_status = excluded.verification_status,
+       source_page = excluded.source_page,
+       reviewer_id = excluded.reviewer_id,
+       updated_at = excluded.updated_at`,
+  )
+    .bind(
+      id,
+      ch.id,
+      ch.book_id,
+      paragraphNumber,
+      String(body.sourceText || '').trim(),
+      urduTranslation,
+      origin,
+      verificationStatus,
+      typeof body.sourcePage === 'number' ? body.sourcePage : null,
+      user.id,
+      now,
+      now,
+    )
+    .run();
+
+  return c.json({ ok: true, chapterId: ch.id, paragraphNumber, origin, verificationStatus }, 201);
+});
+
+app.post('/api/kb/chapters/:chapterId/vocabulary', async (c) => {
+  const err = await requireAuthUser(c);
+  if (err) return err;
+  const user = c.get('user');
+  if (user.role !== 'admin') return c.json({ error: 'Admin access required.' }, 403);
+
+  const chapterId = c.req.param('chapterId');
+  const ch = await c.env.DB.prepare(`SELECT id, book_id FROM kb_chapters WHERE id = ?`)
+    .bind(chapterId)
+    .first<{ id: string; book_id: string }>();
+  if (!ch) return c.json({ error: 'Chapter not found.' }, 404);
+
+  const body = (await c.req.json()) as {
+    word?: string;
+    urduMeaning?: string;
+    englishMeaning?: string;
+    synonyms?: string[];
+    antonyms?: string[];
+    origin?: string;
+    verificationStatus?: string;
+    sourcePage?: number | null;
+  };
+  const word = String(body.word || '').trim();
+  const urduMeaning = String(body.urduMeaning || '').trim();
+  if (!word || !urduMeaning) {
+    return c.json({ error: 'word and urduMeaning are required.' }, 400);
+  }
+  const origin = body.origin === 'textbook_verified' ? 'textbook_verified' : 'ai_suggested';
+  const verificationStatus =
+    body.verificationStatus === 'verified' || body.verificationStatus === 'rejected'
+      ? body.verificationStatus
+      : 'needs_review';
+  const now = new Date().toISOString();
+  const id = newId('kvoc');
+
+  await c.env.DB.prepare(
+    `INSERT INTO kb_chapter_vocabulary
+       (id, chapter_id, book_id, word, urdu_meaning, english_meaning, synonyms_json, antonyms_json, origin, verification_status, source_page, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (chapter_id, word) DO UPDATE SET
+       urdu_meaning = excluded.urdu_meaning,
+       english_meaning = excluded.english_meaning,
+       synonyms_json = excluded.synonyms_json,
+       antonyms_json = excluded.antonyms_json,
+       origin = excluded.origin,
+       verification_status = excluded.verification_status,
+       source_page = excluded.source_page,
+       updated_at = excluded.updated_at`,
+  )
+    .bind(
+      id,
+      ch.id,
+      ch.book_id,
+      word,
+      urduMeaning,
+      String(body.englishMeaning || '').trim(),
+      JSON.stringify(Array.isArray(body.synonyms) ? body.synonyms : []),
+      JSON.stringify(Array.isArray(body.antonyms) ? body.antonyms : []),
+      origin,
+      verificationStatus,
+      typeof body.sourcePage === 'number' ? body.sourcePage : null,
+      now,
+      now,
+    )
+    .run();
+
+  return c.json({ ok: true, chapterId: ch.id, word, origin, verificationStatus }, 201);
 });
 
 // ===========================================================================

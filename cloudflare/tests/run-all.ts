@@ -190,6 +190,7 @@ async function main() {
   const root = process.cwd();
   const sqlSchema = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0001_initial.sql'), 'utf-8');
   const sqlSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0002_seed_public_kb.sql'), 'utf-8');
+  const sqlTrans = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0003_chapter_translations.sql'), 'utf-8');
 
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
@@ -207,6 +208,7 @@ async function main() {
   await test('D1 Migration', '0001_initial.sql + 0002_seed_public_kb.sql execute cleanly with exact KB counts and 0 users', () => {
     sqlite.exec(sqlSchema);
     sqlite.exec(sqlSeed);
+    sqlite.exec(sqlTrans);
     const uCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
     const bCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_books').get() as { c: number }).c;
     const chCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_chapters').get() as { c: number }).c;
@@ -1000,6 +1002,66 @@ async function main() {
       assert.ok(key in s5.sections, `missing section ${key}`);
     }
     return `lookup flow & 10 sections verified for ${sample.class_name} ${sample.subject} — ${sample.title}`;
+  });
+
+  await test('Textbook System', 'Paragraph-level Urdu translations and vocabulary enforce admin RBAC and surface in lookup', async () => {
+    const ch = sqlite.prepare(
+      `SELECT c.id, c.title, b.class_name, b.subject FROM kb_chapters c JOIN kb_books b ON b.id = c.book_id LIMIT 1`,
+    ).get() as { id: string; title: string; class_name: string; subject: string };
+
+    // Non-admin (tokenB) rejected with 403
+    const denied = await req(env, 'POST', `/api/kb/chapters/${ch.id}/translations`, {
+      token: tokenB,
+      body: { paragraphNumber: 1, urduTranslation: 'ٹیسٹ ترجمہ' },
+    });
+    assert.equal(denied.status, 403);
+
+    // Promote a test user to admin
+    sqlite.prepare(`UPDATE users SET role = 'admin' WHERE id = ?`).run(userAId);
+    const savedTrans = await req(env, 'POST', `/api/kb/chapters/${ch.id}/translations`, {
+      token: tokenA,
+      body: {
+        paragraphNumber: 1,
+        sourceText: 'Sample source paragraph.',
+        urduTranslation: 'نمونہ اصل پیراگراف کا ترجمہ۔',
+        origin: 'human_verified',
+        verificationStatus: 'verified',
+        sourcePage: 1,
+      },
+    });
+    assert.equal(savedTrans.status, 201);
+
+    const savedVocab = await req(env, 'POST', `/api/kb/chapters/${ch.id}/vocabulary`, {
+      token: tokenA,
+      body: {
+        word: 'Resilience',
+        urduMeaning: 'لچک / صبر',
+        englishMeaning: 'Ability to recover quickly',
+        synonyms: ['strength', 'endurance'],
+        antonyms: ['weakness'],
+        origin: 'textbook_verified',
+        verificationStatus: 'verified',
+        sourcePage: 2,
+      },
+    });
+    assert.equal(savedVocab.status, 201);
+
+    // Lookup returns real translation & vocab from D1
+    const url = `/api/textbooks/lookup?className=${encodeURIComponent(ch.class_name)}&subject=${encodeURIComponent(ch.subject)}&chapter=${encodeURIComponent(ch.title)}`;
+    const data = (await (await req(env, 'GET', url)).json()) as {
+      sections: {
+        urduTranslation: { available: boolean; paragraphs: Array<{ paragraphNumber: number; origin: string; verificationStatus: string }> };
+        vocabulary: Array<{ word: string; urduMeaning: string }>;
+      };
+    };
+    assert.equal(data.sections.urduTranslation.available, true);
+    assert.equal(data.sections.urduTranslation.paragraphs[0].paragraphNumber, 1);
+    assert.equal(data.sections.urduTranslation.paragraphs[0].origin, 'human_verified');
+    assert.ok(data.sections.vocabulary.some((v) => v.word === 'Resilience' && v.urduMeaning === 'لچک / صبر'));
+
+    // Restore role so other tests stay isolated
+    sqlite.prepare(`UPDATE users SET role = 'user' WHERE id = ?`).run(userAId);
+    return '0003 migration, admin RBAC, translation & vocabulary persistence verified';
   });
 
   // Summary
