@@ -1153,6 +1153,55 @@ async function main() {
     return '0006 past-paper schema, honest empty state, admin RBAC, and year filter verified';
   });
 
+  await test('Admin PDF Upload', 'POST /api/kb/books/upload enforces admin RBAC, PDF magic bytes, and stores securely in R2', async () => {
+    const validPdf = new TextEncoder().encode('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n');
+    const makeForm = (bytes: Uint8Array, name = 'sample.pdf') => {
+      const f = new FormData();
+      f.append('file', new File([bytes], name, { type: 'application/pdf' }));
+      f.append('board', 'Punjab');
+      f.append('className', 'Class 10');
+      f.append('subject', 'Physics');
+      f.append('title', 'Sample Authorized Physics PDF');
+      f.append('edition', 'Test Edition 2026');
+      return f;
+    };
+
+    // Student rejected with 403
+    const denied = await req(env, 'POST', '/api/kb/books/upload', { token: tokenB, formData: makeForm(validPdf) });
+    assert.equal(denied.status, 403);
+
+    // Promote userA to admin
+    sqlite.prepare(`UPDATE users SET role = 'admin' WHERE id = ?`).run(userAId);
+
+    // Bad magic bytes rejected with 400
+    const badFile = await req(env, 'POST', '/api/kb/books/upload', {
+      token: tokenA,
+      formData: makeForm(new TextEncoder().encode('NOT_A_PDF'), 'fake.pdf'),
+    });
+    assert.equal(badFile.status, 400);
+
+    // Valid PDF accepted and stored in R2 + D1
+    const okRes = await req(env, 'POST', '/api/kb/books/upload', { token: tokenA, formData: makeForm(validPdf) });
+    assert.equal(okRes.status, 201);
+    const data = (await okRes.json()) as { ok: boolean; book: { id: string; r2Key: string; status: string } };
+    assert.equal(data.ok, true);
+    assert.equal(data.book.status, 'uploaded');
+    assert.ok(r2.store.has(data.book.r2Key), 'PDF must be stored in R2');
+
+    // Verify D1 record exists and is NOT prematurely marked ready_for_ai
+    const row = sqlite.prepare(`SELECT status, ready_for_ai, r2_pdf_key FROM kb_books WHERE id = ?`).get(data.book.id) as {
+      status: string;
+      ready_for_ai: number;
+      r2_pdf_key: string;
+    };
+    assert.equal(row.status, 'uploaded');
+    assert.equal(row.ready_for_ai, 0);
+    assert.equal(row.r2_pdf_key, data.book.r2Key);
+
+    sqlite.prepare(`UPDATE users SET role = 'user' WHERE id = ?`).run(userAId);
+    return 'admin RBAC, %PDF- magic validation, R2 storage, and D1 metadata verified';
+  });
+
   // Summary
   const passed = results.filter((r) => r.status === 'PASS').length;
   const failed = results.filter((r) => r.status === 'FAIL').length;

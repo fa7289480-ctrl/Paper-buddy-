@@ -2663,6 +2663,61 @@ app.post('/api/kb/past-papers', async (c) => {
   return c.json({ ok: true, id, origin, verificationStatus }, 201);
 });
 
+app.post('/api/kb/books/upload', async (c) => {
+  const err = await requireAuthUser(c);
+  if (err) return err;
+  const user = c.get('user');
+  if (user.role !== 'admin') return c.json({ error: 'Admin access required.' }, 403);
+
+  const form = await c.req.formData();
+  const file = form.get('file');
+  if (!(file instanceof File)) return c.json({ error: 'PDF file is required.' }, 400);
+
+  const board = String(form.get('board') || 'Punjab').trim();
+  const className = String(form.get('className') || '').trim();
+  const subject = String(form.get('subject') || '').trim();
+  const title = String(form.get('title') || file.name.replace(/\.pdf$/i, '')).trim();
+  const edition = String(form.get('edition') || 'Admin Upload').trim();
+  const medium = String(form.get('medium') || 'English').trim();
+  const session = String(form.get('session') || new Date().getFullYear().toString()).trim();
+  const sourceUrl = String(form.get('sourceUrl') || '').trim();
+
+  if (!className || !subject || !title) {
+    return c.json({ error: 'className, subject, and title are required.' }, 400);
+  }
+  const MAX_KB_PDF_BYTES = 50 * 1024 * 1024; // 50 MB ceiling
+  if (file.size === 0 || file.size > MAX_KB_PDF_BYTES) {
+    return c.json({ error: 'PDF must be between 1 byte and 50 MB.' }, 400);
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const isPdfMagic = bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+  if (!isPdfMagic) {
+    return c.json({ error: 'Invalid file signature. Only real PDF files (%PDF-) are accepted.' }, 400);
+  }
+
+  const bookId = newId('book');
+  const r2Key = `kb-pdfs/${bookId}.pdf`;
+  await c.env.STORAGE.put(r2Key, bytes, { httpMetadata: { contentType: 'application/pdf' } });
+
+  const now = new Date().toISOString();
+  await c.env.DB.prepare(
+    `INSERT INTO kb_books
+       (id, source_provider, class_name, board, subject, title, edition, medium, session, source_url, download_url, file_size_bytes, r2_pdf_key, status, created_at, updated_at)
+     VALUES (?, 'admin_upload', ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, 'uploaded', ?, ?)`,
+  )
+    .bind(bookId, className, board, subject, title, edition, medium, session, sourceUrl, bytes.byteLength, r2Key, now, now)
+    .run();
+
+  return c.json(
+    {
+      ok: true,
+      book: { id: bookId, board, className, subject, title, edition, medium, session, r2Key, fileSizeBytes: bytes.byteLength, status: 'uploaded' },
+    },
+    201,
+  );
+});
+
 // ===========================================================================
 // 10. PCTB PRELOADED KNOWLEDGE BASE (22 ROUTES, FULL PARITY)
 // ===========================================================================
