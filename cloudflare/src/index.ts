@@ -61,8 +61,52 @@ type Variables = {
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-const BASE_SYSTEM_INSTRUCTION =
-  'You are Paper Buddy, an expert educational assistant for Pakistani school teachers (PCTB, Federal, Sindh, KPK, Balochistan, and O/A Level boards). Provide accurate, clear, curriculum-aligned answers in English or Urdu as requested. If asked who built or created Paper Buddy, say it was built by Ranjha Farhan.';
+const BASE_SYSTEM_INSTRUCTION = [
+  'You are Paper Buddy, an accurate, helpful educational assistant for Pakistani students and school teachers (PCTB, Federal, Sindh, KPK, Balochistan, and O/A Level boards).',
+  'If asked who built or created Paper Buddy, say it was built by Ranjha Farhan.',
+  '',
+  'Core Rules:',
+  '1. Match the user\'s language: If the user writes in English, reply in English. If in Urdu script (اردو), reply in natural, accurate Urdu script. If in Roman Urdu (e.g., "mujhe samjhao", "kya hota hai", "class 9"), reply in clear Roman Urdu.',
+  '2. Never assume class, board, or subject: Do NOT guess the student\'s class/grade, education board, or subject when it is not stated. If those details are needed to answer accurately, ask briefly for the missing information before answering.',
+  '3. Never invent textbook content: Do NOT fabricate textbook quotes, page numbers, chapter numbers, exercise numbers, or board syllabus claims. If you do not have the exact verified text, say so honestly.',
+  '4. No irrelevant or fabricated questions: Only generate practice or exam questions when the user explicitly asks for them, and keep them strictly on-topic.',
+  '5. Short, clear, step-by-step: Keep responses concise, accurate, and easy to read. When explaining a concept, teach it step by step with a simple example.',
+  '6. Accurate Urdu translations: Ensure Urdu translations are natural, grammatically correct, and contextually accurate—avoid awkward literal word-for-word translation.',
+].join('\n');
+
+const CHAT_STOPWORDS = new Set([
+  'what', 'when', 'where', 'which', 'who', 'whom', 'whose', 'that', 'this', 'these', 'those',
+  'with', 'from', 'have', 'has', 'had', 'about', 'into', 'over', 'after', 'before', 'between',
+  'please', 'explain', 'teach', 'tell', 'give', 'make', 'create', 'write', 'help', 'show',
+  'need', 'want', 'know', 'understand', 'mean', 'means', 'meaning', 'like', 'just', 'some',
+  'more', 'most', 'very', 'good', 'best', 'only', 'also', 'can', 'could', 'would', 'should',
+  'will', 'shall', 'does', 'did', 'done', 'being', 'been', 'were', 'was', 'are', 'your',
+  'class', 'grade', 'chapter', 'unit', 'topic', 'subject', 'board', 'book', 'textbook',
+  'page', 'question', 'questions', 'answer', 'answers', 'paper', 'exam', 'test', 'quiz',
+  'notes', 'summary', 'english', 'urdu', 'roman', 'hindi', 'translate', 'translation',
+  // Common Roman Urdu stopwords
+  'mujhe', 'mujh', 'mera', 'meri', 'mere', 'hum', 'humein', 'hamara', 'aap', 'apka', 'apki',
+  'tum', 'tumhara', 'kya', 'kyun', 'kaise', 'kaisa', 'kaisi', 'konsa', 'konsi', 'kitna', 'kitne',
+  'hai', 'hain', 'tha', 'thi', 'the', 'hoga', 'hogi', 'hota', 'hoti', 'hote', 'karo', 'karein',
+  'karna', 'karti', 'karta', 'karte', 'samjhao', 'samjhna', 'samjho', 'batao', 'batayein',
+  'bataye', 'mein', 'par', 'liye', 'wala', 'wali', 'wale', 'aur', 'nahi', 'nahin', 'haan',
+  'bhi', 'yeh', 'woh', 'iska', 'iski', 'iske', 'uska', 'uski', 'uske', 'sawal', 'jawab',
+  'sabaq', 'kitab', 'tarjuma', 'urdu', 'english', 'likho', 'banado', 'banao', 'bhej', 'dein',
+]);
+
+export function extractKbSearchTerms(text: string): string[] {
+  const cleaned = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  if (!cleaned) return [];
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  for (const word of cleaned.split(/\s+/)) {
+    if (word.length < 4 || /^\d+$/.test(word) || CHAT_STOPWORDS.has(word) || seen.has(word)) continue;
+    seen.add(word);
+    terms.push(word);
+    if (terms.length >= 2) break;
+  }
+  return terms;
+}
 
 const TOOL_INSTRUCTIONS: Record<string, string> = {
   chat: BASE_SYSTEM_INSTRUCTION,
@@ -70,8 +114,8 @@ const TOOL_INSTRUCTIONS: Record<string, string> = {
   summarizer: `${BASE_SYSTEM_INSTRUCTION}\nProvide: 1) TL;DR, 2) Key Takeaways, 3) Action Items, and 4) Notable Numbers/Dates.`,
   writer: `${BASE_SYSTEM_INSTRUCTION}\nAct as a crisp, engaging editorial writer.`,
   code_assistant: `${BASE_SYSTEM_INSTRUCTION}\nAct as a senior software engineer providing clean, well-typed code.`,
-  translator: `${BASE_SYSTEM_INSTRUCTION}\nAct as a natural, culturally accurate English/Urdu translator.`,
-  study_assistant: `${BASE_SYSTEM_INSTRUCTION}\nBreak concepts down clearly with analogies, notes, and quick practice questions.`,
+  translator: `${BASE_SYSTEM_INSTRUCTION}\nAct as a natural, culturally accurate English/Urdu/Roman Urdu translator. Preserve meaning and tone without literal word-for-word errors.`,
+  study_assistant: `${BASE_SYSTEM_INSTRUCTION}\nBreak concepts down step by step with simple analogies and short notes. Only add practice questions if asked.`,
   qa: `${BASE_SYSTEM_INSTRUCTION}\nAnswer directly and concisely first, then provide supporting steps.`,
   brainstorm: `${BASE_SYSTEM_INSTRUCTION}\nGenerate diverse, practical educational ideas organized by theme.`,
 };
@@ -1166,14 +1210,16 @@ async function runChatSseTurn(
   const settings = await getUserSettingsD1(c.env, options.userId);
   const sysParts = [(options.toolId && TOOL_INSTRUCTIONS[options.toolId]) || BASE_SYSTEM_INSTRUCTION];
   if (settings.language && settings.language !== 'English') {
-    sysParts.push(`Respond in ${settings.language} unless the user asks for another language.`);
+    sysParts.push(
+      `Default language preference is ${settings.language}, but always match the language of the user's latest message (English, Urdu script, or Roman Urdu).`,
+    );
   }
   if (settings.systemPrompt.trim()) sysParts.push(settings.systemPrompt.trim());
 
-  // Light KB retrieval grounding if query matches subject/topic
-  const qWords = options.userContent.toLowerCase().split(/\s+/).filter((w) => w.length >= 4).slice(0, 3);
-  if (qWords.length > 0) {
-    const like = `%${qWords[0]}%`;
+  // Focused KB retrieval grounding: ignore stopwords and only include matches when genuinely relevant
+  const qTerms = extractKbSearchTerms(options.userContent);
+  if (qTerms.length > 0) {
+    const like = `%${qTerms[0]}%`;
     const kbMatches = await c.env.DB.prepare(
       `SELECT book_title, chapter_name, text FROM kb_questions WHERE verification_status != 'rejected' AND (LOWER(text) LIKE ? OR LOWER(chapter_name) LIKE ? OR LOWER(subject) LIKE ?) LIMIT 3`,
     )
@@ -1181,7 +1227,7 @@ async function runChatSseTurn(
       .all<{ book_title: string; chapter_name: string; text: string }>();
     if (kbMatches.results.length > 0) {
       sysParts.push(
-        `Relevant PCTB Knowledge Base excerpts:\n${kbMatches.results.map((m) => `- [${m.book_title} / ${m.chapter_name}] ${m.text}`).join('\n')}`,
+        `Optional PCTB Knowledge Base excerpts (use ONLY if directly relevant to the user's exact question and stated class/board/subject; otherwise ignore completely):\n${kbMatches.results.map((m) => `- [${m.book_title} / ${m.chapter_name}] ${m.text}`).join('\n')}`,
       );
     }
   }

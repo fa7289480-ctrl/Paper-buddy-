@@ -15,7 +15,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { zipSync, unzipSync, strToU8 } from 'fflate';
 import { AlignmentType, Document, Packer, Paragraph, TextRun } from 'docx';
-import worker from '../src/index.ts';
+import worker, { extractKbSearchTerms } from '../src/index.ts';
 import {
   createPasswordReset,
   hashPassword,
@@ -878,6 +878,56 @@ async function main() {
 
     assert.equal((await req(env, 'DELETE', `/api/files/${fileId}`, { token: auth.token })).status, 200);
     assert.equal((await req(env, 'DELETE', '/api/auth/account', { token: auth.token })).status, 200);
+  });
+
+  await test('AI Prompt Audit', 'KB search term extraction filters Roman Urdu and English stopwords', () => {
+    assert.deepEqual(extractKbSearchTerms('mujhe photosynthesis samjhao'), ['photosynthesis']);
+    assert.deepEqual(extractKbSearchTerms('what is this chapter paper?'), []);
+    assert.deepEqual(extractKbSearchTerms('mera class 9 ka physics ka sawal hai'), ['physics']);
+    assert.deepEqual(extractKbSearchTerms('Please explain gravity!'), ['gravity']);
+    assert.deepEqual(extractKbSearchTerms('kya hota hai osmosis aur diffusion?'), ['osmosis', 'diffusion']);
+    return 'stopwords stripped & punctuation normalized cleanly';
+  });
+
+  await test('AI Prompt Audit', 'GLM 4.7 system prompt enforces Roman Urdu, anti-assumption, anti-hallucination, and step-by-step teaching', async () => {
+    let capturedMessages: Array<{ role: string; content: string }> = [];
+    const spyEnv: Env = {
+      ...env,
+      AI: {
+        async run(model: string, input: Record<string, unknown>) {
+          if (model.includes('flux')) return TINY_PNG;
+          capturedMessages = (input.messages as Array<{ role: string; content: string }>) || [];
+          const enc = new TextEncoder();
+          return new ReadableStream({
+            start(controller) {
+              controller.enqueue(enc.encode('data: {"response":"Ok"}\n\n'));
+              controller.enqueue(enc.encode('data: [DONE]\n\n'));
+              controller.close();
+            },
+          });
+        },
+      },
+    };
+    const signup = await req(spyEnv, 'POST', '/api/auth/signup', {
+      body: { name: 'Student Test', email: 'student-audit@school.pk', password: 'StudentPass123!' },
+    });
+    const tok = ((await signup.json()) as { token: string }).token;
+    const chatRes = await req(spyEnv, 'POST', '/api/chat/stream', {
+      token: tok,
+      body: { message: 'mujhe photosynthesis samjhao' },
+    });
+    assert.equal(chatRes.status, 200);
+    await chatRes.text();
+
+    const sys = capturedMessages.find((m) => m.role === 'system')?.content || '';
+    assert.ok(sys.includes('Roman Urdu'), 'system prompt must support Roman Urdu');
+    assert.ok(sys.includes('Never assume class, board, or subject'), 'must forbid assuming class/board/subject');
+    assert.ok(sys.includes('Never invent textbook content'), 'must forbid inventing textbook/page numbers');
+    assert.ok(sys.includes('No irrelevant or fabricated questions'), 'must forbid fabricated/irrelevant questions');
+    assert.ok(sys.includes('step by step'), 'must teach step by step');
+    assert.ok(sys.includes('Accurate Urdu translations'), 'must guide accurate Urdu translations');
+    assert.ok(!sys.includes('[') || sys.includes('Optional PCTB Knowledge Base excerpts'), 'KB excerpts must be marked optional');
+    return 'all 6 AI prompt rules verified in live chat SSE request';
   });
 
   // Summary
