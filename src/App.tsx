@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  PanelLeftOpen,
   Share2,
   Sun,
   Moon,
