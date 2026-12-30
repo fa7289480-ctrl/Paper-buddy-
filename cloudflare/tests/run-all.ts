@@ -191,6 +191,7 @@ async function main() {
   const sqlSchema = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0001_initial.sql'), 'utf-8');
   const sqlSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0002_seed_public_kb.sql'), 'utf-8');
   const sqlTrans = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0003_chapter_translations.sql'), 'utf-8');
+  const sqlGloss = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0004_class12_english_glossary.sql'), 'utf-8');
 
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
@@ -209,6 +210,7 @@ async function main() {
     sqlite.exec(sqlSchema);
     sqlite.exec(sqlSeed);
     sqlite.exec(sqlTrans);
+    sqlite.exec(sqlGloss);
     const uCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
     const bCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_books').get() as { c: number }).c;
     const chCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_chapters').get() as { c: number }).c;
@@ -1062,6 +1064,20 @@ async function main() {
     // Restore role so other tests stay isolated
     sqlite.prepare(`UPDATE users SET role = 'user' WHERE id = ?`).run(userAId);
     return '0003 migration, admin RBAC, translation & vocabulary persistence verified';
+  });
+
+  await test('Textbook System', 'Class 12 English Ch. 3 glossary migration populates 9 verified-source vocabulary entries', async () => {
+    const res = await req(env, 'GET', '/api/textbooks/lookup?className=Class%2012&subject=English&chapter=On%20His%20Blindness');
+    assert.equal(res.status, 200);
+    const data = (await res.json()) as {
+      found: boolean;
+      sections: { vocabulary: Array<{ word: string; sourcePage: number; verificationStatus: string; origin: string }> };
+    };
+    assert.equal(data.found, true);
+    const p23 = data.sections.vocabulary.filter((v) => v.sourcePage === 23);
+    assert.equal(p23.length, 9);
+    assert.ok(p23.every((v) => v.origin === 'ai_suggested' && v.verificationStatus === 'needs_review'));
+    return '9 glossary entries from page 23 verified as ai_suggested / needs_review';
   });
 
   // Summary
