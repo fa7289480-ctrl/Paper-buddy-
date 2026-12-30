@@ -193,6 +193,7 @@ async function main() {
   const sqlTrans = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0003_chapter_translations.sql'), 'utf-8');
   const sqlGloss = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0004_class12_english_glossary.sql'), 'utf-8');
   const sqlTransSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0005_class12_english_translations.sql'), 'utf-8');
+  const sqlPastPapers = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0006_past_papers.sql'), 'utf-8');
 
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
@@ -213,6 +214,7 @@ async function main() {
     sqlite.exec(sqlTrans);
     sqlite.exec(sqlGloss);
     sqlite.exec(sqlTransSeed);
+    sqlite.exec(sqlPastPapers);
     const uCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
     const bCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_books').get() as { c: number }).c;
     const chCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_chapters').get() as { c: number }).c;
@@ -1107,6 +1109,48 @@ async function main() {
       assert.ok(p1.sourcePage > 0);
     }
     return '4/4 Class 12 English chapters verified with Urdu translations (ai_generated / needs_review)';
+  });
+
+  await test('Past Papers', 'GET /api/past-papers returns honest empty state and POST enforces admin RBAC', async () => {
+    const emptyRes = await req(env, 'GET', '/api/past-papers?board=Punjab&className=Class%2012&subject=English');
+    assert.equal(emptyRes.status, 200);
+    const emptyData = (await emptyRes.json()) as { items: unknown[]; total: number; note?: string };
+    assert.equal(emptyData.total, 0);
+    assert.ok(emptyData.note?.includes('No matching verified past-paper'));
+
+    // Non-admin rejected with 403
+    const denied = await req(env, 'POST', '/api/kb/past-papers', {
+      token: tokenB,
+      body: { board: 'Punjab', className: 'Class 12', subject: 'English', examYear: 2024, questionText: 'Test' },
+    });
+    assert.equal(denied.status, 403);
+
+    // Admin allowed
+    sqlite.prepare(`UPDATE users SET role = 'admin' WHERE id = ?`).run(userAId);
+    const created = await req(env, 'POST', '/api/kb/past-papers', {
+      token: tokenA,
+      body: {
+        board: 'Punjab',
+        className: 'Class 12',
+        subject: 'English',
+        examYear: 2024,
+        sessionType: 'annual',
+        paperType: 'subjective',
+        questionText: 'Sample verified past-paper question',
+        marks: 2,
+        sourcePage: 1,
+        origin: 'official_past_paper',
+        verificationStatus: 'needs_review',
+      },
+    });
+    assert.equal(created.status, 201);
+    sqlite.prepare(`UPDATE users SET role = 'user' WHERE id = ?`).run(userAId);
+
+    const foundRes = await req(env, 'GET', '/api/past-papers?board=Punjab&className=Class%2012&subject=English&year=2024');
+    const foundData = (await foundRes.json()) as { total: number; items: Array<{ exam_year: number }> };
+    assert.equal(foundData.total, 1);
+    assert.equal(foundData.items[0].exam_year, 2024);
+    return '0006 past-paper schema, honest empty state, admin RBAC, and year filter verified';
   });
 
   // Summary

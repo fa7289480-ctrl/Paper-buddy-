@@ -2549,6 +2549,120 @@ app.post('/api/kb/chapters/:chapterId/vocabulary', async (c) => {
   return c.json({ ok: true, chapterId: ch.id, word, origin, verificationStatus }, 201);
 });
 
+app.get('/api/past-papers', async (c) => {
+  const board = (c.req.query('board') || '').trim();
+  const className = (c.req.query('className') || '').trim();
+  const subject = (c.req.query('subject') || '').trim();
+  const year = Number(c.req.query('year') || 0);
+  const q = (c.req.query('q') || '').trim();
+
+  const where: string[] = [`verification_status != 'rejected'`];
+  const params: Array<string | number> = [];
+  if (board) {
+    where.push(`LOWER(board) LIKE ?`);
+    params.push(`%${board.toLowerCase()}%`);
+  }
+  if (className) {
+    const cf = className.toLowerCase().startsWith('class') ? className : `Class ${className}`;
+    where.push(`LOWER(class_name) = LOWER(?)`);
+    params.push(cf);
+  }
+  if (subject) {
+    where.push(`LOWER(subject) LIKE ?`);
+    params.push(`%${subject.toLowerCase()}%`);
+  }
+  if (Number.isInteger(year) && year > 1990) {
+    where.push(`exam_year = ?`);
+    params.push(year);
+  }
+  if (q) {
+    where.push(`LOWER(question_text) LIKE ?`);
+    params.push(`%${q.toLowerCase()}%`);
+  }
+
+  const rows = await c.env.DB.prepare(
+    `SELECT id, board, class_name, subject, exam_year, session_type, paper_type, exam_group, question_text, marks, source_url, source_page, origin, verification_status
+     FROM kb_past_papers
+     WHERE ${where.join(' AND ')}
+     ORDER BY exam_year DESC, id ASC
+     LIMIT 100`,
+  )
+    .bind(...params)
+    .all();
+
+  return c.json({
+    items: rows.results,
+    total: rows.results.length,
+    note: rows.results.length === 0 ? 'No matching verified past-paper questions are imported yet.' : undefined,
+  });
+});
+
+app.post('/api/kb/past-papers', async (c) => {
+  const err = await requireAuthUser(c);
+  if (err) return err;
+  const user = c.get('user');
+  if (user.role !== 'admin') return c.json({ error: 'Admin access required.' }, 403);
+
+  const body = (await c.req.json()) as {
+    board?: string;
+    className?: string;
+    subject?: string;
+    examYear?: number;
+    sessionType?: string;
+    paperType?: string;
+    examGroup?: string;
+    questionText?: string;
+    marks?: number;
+    sourceUrl?: string;
+    sourcePage?: number | null;
+    origin?: string;
+    verificationStatus?: string;
+  };
+  const board = String(body.board || '').trim();
+  const className = String(body.className || '').trim();
+  const subject = String(body.subject || '').trim();
+  const examYear = Number(body.examYear);
+  const questionText = String(body.questionText || '').trim();
+  if (!board || !className || !subject || !Number.isInteger(examYear) || examYear < 1990 || !questionText) {
+    return c.json({ error: 'board, className, subject, examYear, and questionText are required.' }, 400);
+  }
+  const sessionType = body.sessionType === 'supplementary' ? 'supplementary' : 'annual';
+  const origin = body.origin === 'official_past_paper' ? 'official_past_paper' : 'ai_practice';
+  const verificationStatus =
+    body.verificationStatus === 'verified' || body.verificationStatus === 'rejected'
+      ? body.verificationStatus
+      : 'needs_review';
+  const now = new Date().toISOString();
+  const id = newId('kpp');
+
+  await c.env.DB.prepare(
+    `INSERT INTO kb_past_papers
+       (id, board, class_name, subject, exam_year, session_type, paper_type, exam_group, question_text, marks, source_url, source_page, origin, verification_status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      board,
+      className,
+      subject,
+      examYear,
+      sessionType,
+      String(body.paperType || 'objective'),
+      String(body.examGroup || ''),
+      questionText,
+      typeof body.marks === 'number' ? body.marks : 1,
+      String(body.sourceUrl || ''),
+      typeof body.sourcePage === 'number' ? body.sourcePage : null,
+      origin,
+      verificationStatus,
+      now,
+      now,
+    )
+    .run();
+
+  return c.json({ ok: true, id, origin, verificationStatus }, 201);
+});
+
 // ===========================================================================
 // 10. PCTB PRELOADED KNOWLEDGE BASE (22 ROUTES, FULL PARITY)
 // ===========================================================================
