@@ -192,6 +192,7 @@ async function main() {
   const sqlSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0002_seed_public_kb.sql'), 'utf-8');
   const sqlTrans = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0003_chapter_translations.sql'), 'utf-8');
   const sqlGloss = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0004_class12_english_glossary.sql'), 'utf-8');
+  const sqlTransSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0005_class12_english_translations.sql'), 'utf-8');
 
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON;');
@@ -211,6 +212,7 @@ async function main() {
     sqlite.exec(sqlSeed);
     sqlite.exec(sqlTrans);
     sqlite.exec(sqlGloss);
+    sqlite.exec(sqlTransSeed);
     const uCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number }).c;
     const bCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_books').get() as { c: number }).c;
     const chCount = (sqlite.prepare('SELECT COUNT(*) AS c FROM kb_chapters').get() as { c: number }).c;
@@ -1023,7 +1025,7 @@ async function main() {
     const savedTrans = await req(env, 'POST', `/api/kb/chapters/${ch.id}/translations`, {
       token: tokenA,
       body: {
-        paragraphNumber: 1,
+        paragraphNumber: 99,
         sourceText: 'Sample source paragraph.',
         urduTranslation: 'نمونہ اصل پیراگراف کا ترجمہ۔',
         origin: 'human_verified',
@@ -1057,8 +1059,9 @@ async function main() {
       };
     };
     assert.equal(data.sections.urduTranslation.available, true);
-    assert.equal(data.sections.urduTranslation.paragraphs[0].paragraphNumber, 1);
-    assert.equal(data.sections.urduTranslation.paragraphs[0].origin, 'human_verified');
+    const p99 = data.sections.urduTranslation.paragraphs.find((p) => p.paragraphNumber === 99);
+    assert.ok(p99);
+    assert.equal(p99.origin, 'human_verified');
     assert.ok(data.sections.vocabulary.some((v) => v.word === 'Resilience' && v.urduMeaning === 'لچک / صبر'));
 
     // Restore role so other tests stay isolated
@@ -1078,6 +1081,32 @@ async function main() {
     assert.equal(p23.length, 9);
     assert.ok(p23.every((v) => v.origin === 'ai_suggested' && v.verificationStatus === 'needs_review'));
     return '9 glossary entries from page 23 verified as ai_suggested / needs_review';
+  });
+
+  await test('Textbook System', 'All 4 Class 12 English chapters return Urdu summary translations marked ai_generated / needs_review', async () => {
+    const titles = ['Journey to Taif', 'The Last Lesson', 'On His Blindness', 'The Power of Digital Learning'];
+    for (const title of titles) {
+      const url = `/api/textbooks/lookup?className=Class%2012&subject=English&chapter=${encodeURIComponent(title)}`;
+      const res = await req(env, 'GET', url);
+      assert.equal(res.status, 200);
+      const data = (await res.json()) as {
+        found: boolean;
+        sections: {
+          urduTranslation: {
+            available: boolean;
+            paragraphs: Array<{ paragraphNumber: number; urduTranslation: string; origin: string; verificationStatus: string; sourcePage: number }>;
+          };
+        };
+      };
+      assert.equal(data.found, true, `${title} should be found`);
+      assert.equal(data.sections.urduTranslation.available, true, `${title} should have Urdu translation`);
+      const p1 = data.sections.urduTranslation.paragraphs.find((p) => p.paragraphNumber === 1);
+      assert.ok(p1, `${title} should have paragraph 1 translation`);
+      assert.equal(p1.origin, 'ai_generated');
+      assert.equal(p1.verificationStatus, 'needs_review');
+      assert.ok(p1.sourcePage > 0);
+    }
+    return '4/4 Class 12 English chapters verified with Urdu translations (ai_generated / needs_review)';
   });
 
   // Summary
