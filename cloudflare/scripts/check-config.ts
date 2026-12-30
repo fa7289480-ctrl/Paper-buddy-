@@ -65,11 +65,14 @@ if (/^\[ai\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"AI"\s*$/m.test(toml)) {
 } else {
   fail('Workers AI binding must be named AI');
 }
-if (/^\[\[d1_databases\]\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"DB"\s*$/m.test(toml) &&
-    /^\[\[r2_buckets\]\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"STORAGE"\s*$/m.test(toml)) {
-  pass('default D1 and R2 bindings are configured');
+const defaultSection = toml.split(/^\[env\.[a-zA-Z0-9_-]+\]\s*$/m, 1)[0] ?? '';
+const defaultUsesB2 = getField(defaultSection, 'STORAGE_PROVIDER').toLowerCase() === 'b2';
+const defaultHasR2 = /^\[\[r2_buckets\]\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"STORAGE"\s*$/m.test(defaultSection);
+if (/^\[\[d1_databases\]\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"DB"\s*$/m.test(defaultSection) &&
+    (defaultHasR2 || defaultUsesB2)) {
+  pass(`default D1 and object storage (${defaultUsesB2 ? 'Backblaze B2' : 'R2'}) are configured`);
 } else {
-  fail('default D1/R2 bindings must be named DB and STORAGE');
+  fail('default D1 binding (DB) and object storage (STORAGE R2 binding or STORAGE_PROVIDER = "b2") must be configured');
 }
 
 // 2. Check required environments exist
@@ -145,10 +148,13 @@ if (targetEnv === 'staging' || targetEnv === 'production') {
   } else {
     fail(`[env.${targetEnv}] D1 binding must be DB with cloudflare/migrations`);
   }
+  const envUsesB2 = getField(section, 'STORAGE_PROVIDER').toLowerCase() === 'b2';
   if (tableValue(r2Table, 'binding') === 'STORAGE') {
     pass(`[env.${targetEnv}] R2 binding configured`);
+  } else if (envUsesB2) {
+    pass(`[env.${targetEnv}] Backblaze B2 storage provider configured (credentials via Worker secrets)`);
   } else {
-    fail(`[env.${targetEnv}] R2 binding must be named STORAGE`);
+    fail(`[env.${targetEnv}] storage must use R2 binding STORAGE or STORAGE_PROVIDER = "b2"`);
   }
   if (tableValue(aiTable, 'binding') === 'AI') {
     pass(`[env.${targetEnv}] Workers AI binding configured`);
@@ -170,12 +176,16 @@ if (targetEnv === 'staging' || targetEnv === 'production') {
   if (dbId && !isPlaceholderDb) pass(`[env.${targetEnv}] database_id configured`);
   else fail(`[env.${targetEnv}] database_id is still a placeholder (${dbId || 'empty'})`);
 
-  const isPlaceholderBucket =
-    !bucket ||
-    bucket.startsWith('<YOUR_') ||
-    /placeholder/i.test(bucket);
-  if (bucket && !isPlaceholderBucket) pass(`[env.${targetEnv}] bucket_name configured`);
-  else fail(`[env.${targetEnv}] bucket_name is still a placeholder (${bucket || 'empty'})`);
+  if (envUsesB2) {
+    pass(`[env.${targetEnv}] using Backblaze B2 secrets (no R2 bucket_name placeholder required)`);
+  } else {
+    const isPlaceholderBucket =
+      !bucket ||
+      bucket.startsWith('<YOUR_') ||
+      /placeholder/i.test(bucket);
+    if (bucket && !isPlaceholderBucket) pass(`[env.${targetEnv}] bucket_name configured`);
+    else fail(`[env.${targetEnv}] bucket_name is still a placeholder (${bucket || 'empty'})`);
+  }
 
   const originList = origins.split(',').map((origin) => origin.trim());
   const validOrigins = originList.length > 0 && originList.every((origin) => {

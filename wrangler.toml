@@ -32,8 +32,14 @@ not_found_handling = "single-page-application"
 [ai]
 binding = "AI"
 
-# Default / local-dev placeholders (NOT production resources).
-# Replace database_id and bucket_name with real values before remote deploy.
+# Default / local environment (NOT staging or production).
+# D1 `paperbuddy-db-local` is provisioned (APAC).
+# Object storage uses Backblaze B2 (private S3-compatible bucket) via secrets:
+#   npx wrangler secret put B2_KEY_ID
+#   npx wrangler secret put B2_APPLICATION_KEY
+#   npx wrangler secret put B2_BUCKET_NAME
+#   npx wrangler secret put B2_S3_ENDPOINT
+#   (optional) npx wrangler secret put B2_REGION
 # Do NOT commit secrets — use `wrangler secret put`.
 [vars]
 DEFAULT_TEXT_MODEL = "@cf/zai-org/glm-4.7-flash"
@@ -41,16 +47,16 @@ DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 ALLOWED_ORIGINS = ""
 EMAIL_FROM = ""
 APP_ENV = "local"
+STORAGE_PROVIDER = "b2"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "paperbuddy-db-local"
-database_id = "00000000-0000-4000-8000-000000000001"
+database_id = "af3875d2-114d-414a-9647-5fd13bd11661"
 migrations_dir = "cloudflare/migrations"
 
-[[r2_buckets]]
-binding = "STORAGE"
-bucket_name = "paperbuddy-storage-local-placeholder"
+# R2 binding removed from default env because R2 requires a payment card (error 10042).
+# To re-enable R2 later, restore [[r2_buckets]] with binding = "STORAGE" and set STORAGE_PROVIDER = "r2".
 
 # ==============================================================================
 # STAGING — npx wrangler deploy --env staging

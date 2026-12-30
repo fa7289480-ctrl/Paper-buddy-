@@ -20,7 +20,7 @@ export interface R2ObjectBody {
   body: ReadableStream;
 }
 
-export interface R2Bucket {
+export interface ObjectStorage {
   put(
     key: string,
     value: ArrayBuffer | Uint8Array | string | ReadableStream,
@@ -29,6 +29,9 @@ export interface R2Bucket {
   get(key: string): Promise<R2ObjectBody | null>;
   delete(key: string | string[]): Promise<void>;
 }
+
+/** Backwards-compatible alias for Cloudflare R2 bindings. */
+export type R2Bucket = ObjectStorage;
 
 export interface WorkersAI {
   run(model: string, input: Record<string, unknown>): Promise<unknown>;
@@ -40,7 +43,13 @@ export interface Fetcher {
 
 export interface Env {
   DB: D1Database;
-  STORAGE: R2Bucket;
+  STORAGE?: ObjectStorage;
+  STORAGE_PROVIDER?: string;
+  B2_KEY_ID?: string;
+  B2_APPLICATION_KEY?: string;
+  B2_BUCKET_NAME?: string;
+  B2_S3_ENDPOINT?: string;
+  B2_REGION?: string;
   AI?: WorkersAI;
   ASSETS?: Fetcher;
   DEFAULT_TEXT_MODEL?: string;
