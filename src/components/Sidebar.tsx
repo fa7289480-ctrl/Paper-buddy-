@@ -121,22 +121,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         className={`group relative flex w-full items-center rounded-lg text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40 ${
           collapsed
             ? 'h-10 justify-center px-0'
-            : 'min-h-[40px] gap-3 px-3 py-2 text-left whitespace-nowrap'
+            : 'min-h-[36px] gap-3 px-3 py-1.5 text-left whitespace-nowrap'
         } ${
           active
-            ? 'bg-white text-black font-medium'
-            : 'text-white hover:bg-white/10 hover:text-white'
+            ? 'bg-white/15 text-white font-medium'
+            : 'text-white/70 hover:bg-white/10 hover:text-white'
         }`}
       >
-        <span
-          aria-hidden="true"
-          className={`absolute left-0 top-1/2 -translate-y-1/2 rounded-r-full bg-black transition-all duration-150 ${
-            active ? 'h-5 w-[3px] opacity-100' : 'h-0 w-[3px] opacity-0'
-          }`}
-        />
         <Icon
           className={`h-[17px] w-[17px] shrink-0 transition-colors duration-150 ${
-            active ? 'text-black' : 'text-white group-hover:text-white'
+            active ? 'text-white' : 'text-white/70 group-hover:text-white'
           }`}
         />
         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -161,22 +155,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         className={`group relative flex w-full items-center rounded-lg text-[13.5px] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/40 ${
           collapsed
             ? 'h-10 justify-center px-0'
-            : 'min-h-[40px] gap-3 px-3 py-2 text-left whitespace-nowrap'
+            : 'min-h-[36px] gap-3 px-3 py-1.5 text-left whitespace-nowrap'
         } ${
           active
-            ? 'bg-white text-black font-medium'
-            : 'text-white hover:bg-white/10 hover:text-white'
+            ? 'bg-white/15 text-white font-medium'
+            : 'text-white/70 hover:bg-white/10 hover:text-white'
         }`}
       >
-        <span
-          aria-hidden="true"
-          className={`absolute left-0 top-1/2 -translate-y-1/2 rounded-r-full bg-black transition-all duration-150 ${
-            active ? 'h-5 w-[3px] opacity-100' : 'h-0 w-[3px] opacity-0'
-          }`}
-        />
         <Icon
           className={`h-[17px] w-[17px] shrink-0 transition-colors duration-150 ${
-            active ? 'text-black' : 'text-white group-hover:text-white'
+            active ? 'text-white' : 'text-white/70 group-hover:text-white'
           }`}
         />
         {!collapsed && <span className="truncate">{label}</span>}
@@ -283,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* WORKSPACE */}
         <nav aria-label="Workspace">
           {!collapsed && (
-            <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/70">
+            <p className="mb-1.5 px-3 text-xs font-medium text-white/45">
               Workspace
             </p>
           )}
@@ -297,7 +285,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* AI & RESOURCES */}
         <nav aria-label="AI and Resources">
           {!collapsed && (
-            <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/70">
+            <p className="mb-1.5 px-3 text-xs font-medium text-white/45">
               AI &amp; Resources
             </p>
           )}

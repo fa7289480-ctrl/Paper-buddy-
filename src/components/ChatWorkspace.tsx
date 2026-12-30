@@ -712,7 +712,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 sm:px-6">
             <div className="w-full max-w-[760px] flex flex-col items-center text-center">
               <div className="mb-4">
-                <BrandLogo variant="mark" size={60} />
+                <BrandLogo variant="mark" size={44} />
               </div>
               <h1
                 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-black dark:text-white"
@@ -726,19 +726,17 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
 
               <div className="mt-6 w-full">{renderComposer(true)}</div>
 
-              <div className="mt-6 grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-left">
+              <div className="mt-5 flex w-full flex-wrap justify-center gap-2">
                 {SUGGESTED_PROMPTS.map((item) => (
                   <button
                     key={item.title}
                     type="button"
                     onClick={() => onSelectSuggestedPrompt(item.prompt, item.toolId, item.action)}
-                    className="group rounded-xl border border-black/10 bg-white p-3.5 hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
+                    title={item.subtitle}
+                    className="group flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-2 hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
                   >
-                    <div className="flex items-center gap-2">
-                      {PROMPT_ICONS[item.toolId]}
-                      <span className="text-sm font-semibold text-black dark:text-white">{item.title}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-black/70 dark:text-white/60">{item.subtitle}</p>
+                    {PROMPT_ICONS[item.toolId]}
+                    <span className="text-sm font-medium text-black dark:text-white">{item.title}</span>
                   </button>
                 ))}
               </div>
