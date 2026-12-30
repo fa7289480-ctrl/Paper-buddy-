@@ -709,9 +709,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         {renderHistoryDrawer()}
         <div className="flex min-w-0 flex-1 flex-col">
           {renderAssistantToolbar()}
-          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 sm:px-6">
-            <div className="w-full max-w-[760px] flex flex-col items-center text-center">
-              <div className="mb-4">
+          <div className="flex flex-1 flex-col items-center overflow-y-auto px-4 pt-4 pb-3 sm:justify-center sm:px-6 sm:py-8">
+            <div className="w-full max-w-[760px] flex flex-1 flex-col items-center text-center sm:flex-none">
+              <div className="mb-4 mt-auto sm:mt-0">
                 <BrandLogo variant="mark" size={44} />
               </div>
               <h1
@@ -724,16 +724,16 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 Draft MCQs, short questions, Urdu items, and marking schemes for your classes.
               </p>
 
-              <div className="mt-6 w-full">{renderComposer(true)}</div>
+              <div className="order-2 mt-3 w-full sm:order-none sm:mt-6">{renderComposer(true)}</div>
 
-              <div className="mt-5 flex w-full flex-wrap justify-center gap-2">
+              <div className="order-1 mt-auto flex w-full gap-2 overflow-x-auto pt-4 sm:order-none sm:mt-5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:pt-0">
                 {SUGGESTED_PROMPTS.map((item) => (
                   <button
                     key={item.title}
                     type="button"
                     onClick={() => onSelectSuggestedPrompt(item.prompt, item.toolId, item.action)}
                     title={item.subtitle}
-                    className="group flex items-center gap-2 rounded-full border border-black/10 bg-white px-3.5 py-2 hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
+                    className="group flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/10 bg-white px-3.5 py-2 hover:border-black/35 hover:bg-black/5 dark:border-white/10 dark:bg-black dark:hover:border-white/30 dark:hover:bg-white/10 transition-all"
                   >
                     {PROMPT_ICONS[item.toolId]}
                     <span className="text-sm font-medium text-black dark:text-white">{item.title}</span>

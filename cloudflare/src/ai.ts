@@ -98,6 +98,7 @@ export function createWorkersAiSseStream(
   options: {
     model: string;
     messages: ChatTurnMessage[];
+    deepThinking?: boolean;
     signal?: AbortSignal;
     meta: { conversationId: string; userMessageId: string; model: string; toolId?: string };
     onComplete: (fullText: string, tokensIn: number, tokensOut: number) => Promise<{ message: unknown; title?: string; conversation?: unknown }>;
@@ -126,6 +127,11 @@ export function createWorkersAiSseStream(
         const rawStream = await env.AI.run(safeModel, {
           messages: options.messages,
           stream: true,
+          max_tokens: 4096,
+          // GLM reasons silently before answering unless told not to, which delays the first word.
+          ...(safeModel.includes('glm') && !options.deepThinking
+            ? { chat_template_kwargs: { enable_thinking: false } }
+            : {}),
         });
 
         if (rawStream instanceof ReadableStream) {

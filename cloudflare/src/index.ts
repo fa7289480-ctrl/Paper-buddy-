@@ -1200,6 +1200,7 @@ async function runChatSseTurn(
   const stream = createWorkersAiSseStream(c.env, {
     model: options.model,
     messages,
+    deepThinking: settings.thinkingLevel === 'high',
     signal: c.req.raw.signal,
     meta: {
       conversationId: options.conversationId,
