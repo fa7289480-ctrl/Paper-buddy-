@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paper-buddy-shell-v2';
+const CACHE_NAME = 'paper-buddy-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -30,6 +30,11 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+    return;
+  }
+  // Pages are network-first so a new deploy shows up immediately; cache is the offline fallback.
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(() => caches.match('/')));
     return;
   }
   event.respondWith(
