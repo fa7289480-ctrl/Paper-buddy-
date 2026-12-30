@@ -1,6 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  PanelLeftOpen,
   Share2,
   Sun,
   Moon,
@@ -1015,151 +1014,188 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col h-full">
         {/* Top Navigation Bar */}
-        <header className="no-print shrink-0 h-14 border-b border-black/10 bg-white dark:border-white/10 dark:bg-black px-3 sm:px-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="no-print relative z-30 shrink-0 h-[calc(3.5rem+env(safe-area-inset-top))] md:h-14 border-b border-black/10 bg-white dark:border-white/10 dark:bg-black">
+          {/* Minimal mobile header: menu, official brand mark/wordmark, and settings. */}
+          <div className="md:hidden relative flex h-full box-border items-center justify-between px-3 pt-[env(safe-area-inset-top)]">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl text-black transition-colors hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
               aria-label="Open navigation menu"
             >
-              <PanelLeftOpen className="h-4.5 w-4.5" />
+              <span className="h-0.5 w-5 rounded-full bg-current" />
+              <span className="h-0.5 w-5 rounded-full bg-current" />
             </button>
+
             <button
               type="button"
               onClick={() => setActiveView('dashboard')}
-              className="md:hidden shrink-0 rounded-lg"
-              aria-label="Go to Dashboard"
+              className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-lg"
+              aria-label="Go to Paper Buddy dashboard"
             >
-              <BrandLogo variant="mark" size={28} />
+              <BrandLogo variant="mark" size={27} />
+              <span className="whitespace-nowrap font-display text-[11px] font-bold tracking-[0.12em] text-black dark:text-white">
+                PAPER BUDDY
+              </span>
             </button>
-            <span className="truncate font-display text-sm sm:text-[15px] font-semibold text-black dark:text-white">
-              {headerTitle}
-            </span>
+
+            <button
+              type="button"
+              onClick={() => setActiveView('settings')}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-black transition-colors hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
+              aria-label="Open settings"
+              title="Settings"
+            >
+              <Settings className="h-5 w-5" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Scoped model selector — only shown inside AI Paper Chat */}
-            {activeView === 'chat' && (
-              <div className="relative hidden sm:block">
-                <button
-                  type="button"
-                  onClick={() => setHeaderModelOpen((o) => !o)}
-                  className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs font-medium text-black hover:border-black/40 dark:border-white/15 dark:bg-black dark:text-white transition-colors whitespace-nowrap shrink-0"
-                >
-                  {currentModelObj?.shortLabel || 'Helium'}
-                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-                </button>
-                {headerModelOpen && (
-                  <>
-                    <div className="fixed inset-0 z-20" onClick={() => setHeaderModelOpen(false)} />
-                    <div className="absolute right-0 top-full z-30 mt-1.5 w-72 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
-                      {textModels.map((m) => (
+          <div className="hidden md:flex h-full items-center justify-between gap-3 px-3 sm:px-5">
+            <div className="flex items-center gap-2.5 min-w-0">
                         <button
-                          key={m.id}
                           type="button"
-                          onClick={() => {
-                            setSelectedModel(m.id);
-                            setHeaderModelOpen(false);
-                          }}
-                          className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
-                            m.id === selectedModel
-                              ? 'bg-black text-white dark:bg-white dark:text-black'
-                              : 'hover:bg-black/5 text-black dark:text-white/85 dark:hover:bg-white/10'
-                          }`}
+                          onClick={() => setMobileDrawerOpen(true)}
+                          className="md:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-black hover:bg-black/5 hover:text-black dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+                          aria-label="Open navigation menu"
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold">{m.label}</span>
-                            {m.id === selectedModel && <Check className="h-3.5 w-3.5" />}
-                          </div>
-                          <p
-                            className={`mt-0.5 text-[11px] ${
-                              m.id === selectedModel ? 'text-white/80 dark:text-black/75' : 'text-black/65 dark:text-white/60'
-                            }`}
-                          >
-                            {m.description}
-                          </p>
+                          <PanelLeftOpen className="h-4.5 w-4.5" />
                         </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {activeView === 'chat' && activeConversationId && (
-              <button
-                type="button"
-                onClick={() => void handleShareCurrent()}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10 whitespace-nowrap shrink-0"
-                title="Share conversation"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Share</span>
-              </button>
-            )}
-
-            {/* Mobile primary action: Create New Paper */}
-            <button
-              type="button"
-              onClick={() => openGeneratorWith(null)}
-              className={`${activeView === 'chat' ? 'hidden' : 'flex sm:hidden'} h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 dark:bg-white dark:text-black`}
-              aria-label="Create new paper"
-              title="Create new paper"
-            >
-              <Plus className="h-4.5 w-4.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleQuickToggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/10 transition-colors"
-              aria-label="Toggle color theme"
-              title="Toggle light/dark mode"
-            >
-              <Sun className="h-4 w-4 hidden dark:block" />
-              <Moon className="h-4 w-4 block dark:hidden" />
-            </button>
-
-            {/* User profile menu */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen((o) => !o)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black transition-colors"
-                aria-label="Account menu"
-              >
-                {user.name.slice(0, 1).toUpperCase()}
-              </button>
-              {profileMenuOpen && (
-                <>
-                  <div className="fixed inset-0 z-20" onClick={() => setProfileMenuOpen(false)} />
-                  <div className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
-                    <div className="border-b border-black/10 px-3 py-2 dark:border-white/10">
-                      <p className="truncate text-xs font-semibold text-black dark:text-white">{user.name}</p>
-                      <p className="truncate text-[11px] text-black/65 dark:text-white/55">{user.email}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        setActiveView('settings');
-                      }}
-                      className="mt-1 flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
-                    >
-                      <Settings className="h-3.5 w-3.5" /> Settings
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleLogout()}
-                      className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
-                    >
-                      <LogOut className="h-3.5 w-3.5" /> Sign Out
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveView('dashboard')}
+                          className="md:hidden shrink-0 rounded-lg"
+                          aria-label="Go to Dashboard"
+                        >
+                          <BrandLogo variant="mark" size={28} />
+                        </button>
+                        <span className="truncate font-display text-sm sm:text-[15px] font-semibold text-black dark:text-white">
+                          {headerTitle}
+                        </span>
+                      </div>
+            
+                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        {/* Scoped model selector — only shown inside AI Paper Chat */}
+                        {activeView === 'chat' && (
+                          <div className="relative hidden sm:block">
+                            <button
+                              type="button"
+                              onClick={() => setHeaderModelOpen((o) => !o)}
+                              className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs font-medium text-black hover:border-black/40 dark:border-white/15 dark:bg-black dark:text-white transition-colors whitespace-nowrap shrink-0"
+                            >
+                              {currentModelObj?.shortLabel || 'Helium'}
+                              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                            </button>
+                            {headerModelOpen && (
+                              <>
+                                <div className="fixed inset-0 z-20" onClick={() => setHeaderModelOpen(false)} />
+                                <div className="absolute right-0 top-full z-30 mt-1.5 w-72 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
+                                  {textModels.map((m) => (
+                                    <button
+                                      key={m.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedModel(m.id);
+                                        setHeaderModelOpen(false);
+                                      }}
+                                      className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
+                                        m.id === selectedModel
+                                          ? 'bg-black text-white dark:bg-white dark:text-black'
+                                          : 'hover:bg-black/5 text-black dark:text-white/85 dark:hover:bg-white/10'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-xs font-semibold">{m.label}</span>
+                                        {m.id === selectedModel && <Check className="h-3.5 w-3.5" />}
+                                      </div>
+                                      <p
+                                        className={`mt-0.5 text-[11px] ${
+                                          m.id === selectedModel ? 'text-white/80 dark:text-black/75' : 'text-black/65 dark:text-white/60'
+                                        }`}
+                                      >
+                                        {m.description}
+                                      </p>
+                                    </button>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        )}
+            
+                        {activeView === 'chat' && activeConversationId && (
+                          <button
+                            type="button"
+                            onClick={() => void handleShareCurrent()}
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-black/15 px-2.5 py-1.5 text-xs font-medium text-black hover:bg-black/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10 whitespace-nowrap shrink-0"
+                            title="Share conversation"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            <span className="hidden md:inline">Share</span>
+                          </button>
+                        )}
+            
+                        {/* Mobile primary action: Create New Paper */}
+                        <button
+                          type="button"
+                          onClick={() => openGeneratorWith(null)}
+                          className={`${activeView === 'chat' ? 'hidden' : 'flex sm:hidden'} h-9 w-9 items-center justify-center rounded-lg bg-black text-white hover:bg-black/5 dark:bg-white dark:text-black`}
+                          aria-label="Create new paper"
+                          title="Create new paper"
+                        >
+                          <Plus className="h-4.5 w-4.5" />
+                        </button>
+            
+                        <button
+                          type="button"
+                          onClick={handleQuickToggleTheme}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-black hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/10 transition-colors"
+                          aria-label="Toggle color theme"
+                          title="Toggle light/dark mode"
+                        >
+                          <Sun className="h-4 w-4 hidden dark:block" />
+                          <Moon className="h-4 w-4 block dark:hidden" />
+                        </button>
+            
+                        {/* User profile menu */}
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setProfileMenuOpen((o) => !o)}
+                            className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-xs font-semibold text-white hover:bg-black/5 dark:bg-white dark:text-black transition-colors"
+                            aria-label="Account menu"
+                          >
+                            {user.name.slice(0, 1).toUpperCase()}
+                          </button>
+                          {profileMenuOpen && (
+                            <>
+                              <div className="fixed inset-0 z-20" onClick={() => setProfileMenuOpen(false)} />
+                              <div className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl border border-black/12 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-black">
+                                <div className="border-b border-black/10 px-3 py-2 dark:border-white/10">
+                                  <p className="truncate text-xs font-semibold text-black dark:text-white">{user.name}</p>
+                                  <p className="truncate text-[11px] text-black/65 dark:text-white/55">{user.email}</p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setProfileMenuOpen(false);
+                                    setActiveView('settings');
+                                  }}
+                                  className="mt-1 flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
+                                >
+                                  <Settings className="h-3.5 w-3.5" /> Settings
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleLogout()}
+                                  className="flex min-h-[36px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-black hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
+                                >
+                                  <LogOut className="h-3.5 w-3.5" /> Sign Out
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
           </div>
         </header>
 
