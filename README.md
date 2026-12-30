@@ -41,7 +41,7 @@
 
 ## Runtime & Deployment
 
-The intended hosted runtime is Cloudflare Workers + D1 + R2 + Workers AI, configured in `cloudflare/wrangler.toml`. Staging and production resource IDs and bucket names are intentionally left as placeholders; provision real resources and configure exact allowed origins, administrator emails, and email sender values before deployment. Store `RESEND_API_KEY` with Wrangler secrets, not in source files.
+The intended hosted runtime is Cloudflare Workers + D1 + R2 + Workers AI, configured in the repository-root `wrangler.toml`. Staging and production resource IDs and bucket names are placeholders; provision real resources and configure exact allowed origins and email sender values before deployment. Do not configure `ADMIN_EMAILS`; signup creates regular users and admin authorization uses persisted D1 roles, which only a trusted operator should provision after independently verifying account ownership. Run `bun run deploy:staging` or, after explicit production approval, `bun run deploy:production`; both commands enforce preflight checks. Store `RESEND_API_KEY` with Wrangler secrets, not in source files.
 
 Use [PRODUCTION-DEPLOYMENT-GUIDE.md](./PRODUCTION-DEPLOYMENT-GUIDE.md) for staging-first setup. No Cloudflare staging or production deployment is currently verified.
 

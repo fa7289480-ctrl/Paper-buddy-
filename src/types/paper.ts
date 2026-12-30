@@ -142,6 +142,7 @@ export interface BookEntry {
   medium: PaperMedium;
   publisherNote: string;
   coverClassName: string;
+  coverGradient?: string;
   totalPages: number;
   chapters: BookChapter[];
 }

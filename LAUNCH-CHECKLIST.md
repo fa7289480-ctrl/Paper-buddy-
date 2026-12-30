@@ -9,13 +9,13 @@ Complete each gate **in order**. Do not proceed to production cutover until all 
 
 ## Gate 2 — Cloudflare Staging Setup & Live Tests (`--env staging`)
 - [ ] Provision `paperbuddy-db-staging`, `paperbuddy-storage-staging`, and Workers AI binding.
-- [ ] Populate `[env.staging]` in `cloudflare/wrangler.toml` (`database_id`, `bucket_name`, `ALLOWED_ORIGINS`, `EMAIL_FROM`).
+- [ ] Populate `[env.staging]` in root `wrangler.toml` (`database_id`, `bucket_name`, `ALLOWED_ORIGINS`, `EMAIL_FROM`).
 - [ ] Move saved papers, question-bank items, school settings, and activity history from browser-global `localStorage` to account-scoped D1 APIs; test legacy-data migration and account switching.
 - [ ] Configure Google OAuth or remove/disable the sign-in option; the current button only reports that Google sign-in is not set up.
-- [ ] Run `npx wrangler secret put RESEND_API_KEY --env staging --config cloudflare/wrangler.toml`.
+- [ ] Run `npx wrangler secret put RESEND_API_KEY --env staging`.
 - [ ] Run `npx tsx cloudflare/scripts/check-config.ts --env staging` → **0 FAIL**.
 - [ ] Apply `0001_initial.sql` + `0002_seed_public_kb.sql` and upload Urdu fonts to staging R2.
-- [ ] Deploy staging (`npx wrangler deploy --env staging --config cloudflare/wrangler.toml`).
+- [ ] Deploy staging with preflight (`bun run deploy:staging`).
 - [ ] **Live smoke tests on staging**:
   - [ ] `GET /api/health` → `200`, `workersAiConfigured: true`.
   - [ ] Signup / login / logout (`401` after revoke) / `logout-all` / single-use password reset email via Resend.
@@ -29,7 +29,7 @@ Complete each gate **in order**. Do not proceed to production cutover until all 
 
 ## Gate 3 — Production Preparation (`--env production`)
 - [ ] Provision **separate** `paperbuddy-db-production` and `paperbuddy-storage-production`.
-- [ ] Populate `[env.production]` in `cloudflare/wrangler.toml` and run `npx tsx cloudflare/scripts/check-config.ts --env production` → **0 FAIL, 0 WARN**.
+- [ ] Populate `[env.production]` in root `wrangler.toml` and run `bun run cf:check:production` → **0 FAIL, 0 WARN**.
 - [ ] Set `RESEND_API_KEY` secret for `--env production`.
 - [ ] Apply public schema + public KB seed; take a verified `wrangler d1 export` backup (`chmod 600`).
 - [ ] Configure Cloudflare WAF / Rate Limiting rules on `/api/auth/*`, `/api/chat/*`, `/api/images/generate`, `/api/export/pdf`.
