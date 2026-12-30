@@ -44,7 +44,7 @@ interface NavItem {
 }
 
 const WORKSPACE_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'chat', label: 'AI Assistant', icon: Sparkles },
   {
     id: 'my_papers',
     label: 'My Papers',
@@ -64,7 +64,7 @@ const WORKSPACE_ITEMS: NavItem[] = [
 ];
 
 const AI_RESOURCE_ITEMS: NavItem[] = [
-  { id: 'chat', label: 'AI Assistant', icon: Sparkles },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'files', label: 'Document Analysis', icon: FileText },
   { id: 'images', label: 'Image Studio', icon: ImageIcon },
 ];
