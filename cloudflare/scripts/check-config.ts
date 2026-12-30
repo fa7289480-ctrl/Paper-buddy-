@@ -15,14 +15,15 @@ const root = process.cwd();
 const envIdx = process.argv.indexOf('--env');
 const targetEnv = envIdx !== -1 ? process.argv[envIdx + 1] : undefined;
 
-const tomlPath = path.resolve(root, 'cloudflare/wrangler.toml');
-const toml = fs.readFileSync(tomlPath, 'utf-8');
+const rootToml = path.resolve(root, 'wrangler.toml');
+const toml = fs.readFileSync(rootToml, 'utf-8');
+console.log(`Using config: ${path.relative(root, rootToml)}`);
 
 function extractSection(text: string, envName: string): string {
   const startMatch = text.match(new RegExp(`^\\[env\\.${envName}\\]\\s*$`, 'm'));
   if (!startMatch || startMatch.index === undefined) return '';
   const rest = text.slice(startMatch.index + startMatch[0].length);
-  const nextTopEnv = rest.search(/^\[env\.(?!${envName}\.)[a-zA-Z0-9_-]+\]\s*$/m);
+  const nextTopEnv = rest.search(/^\[env\.[a-zA-Z0-9_-]+\]\s*$/m);
   return nextTopEnv === -1 ? rest : rest.slice(0, nextTopEnv);
 }
 
@@ -46,15 +47,40 @@ function fail(msg: string) {
   console.log(`FAIL  ${msg}`);
 }
 
-// 1. Check required env blocks exist
+// 1. Verify the canonical Worker/asset bindings used by Workers Builds.
+if (/^main\s*=\s*"cloudflare\/src\/index\.ts"\s*$/m.test(toml)) {
+  pass('root Wrangler config uses cloudflare/src/index.ts as the Worker entry');
+} else {
+  fail('root Wrangler config must use cloudflare/src/index.ts as the Worker entry');
+}
+const assetsSection = toml.split(/^\[assets\]\s*$/m)[1]?.split(/^\[[^\]]+\]\s*$/m, 1)[0] ?? '';
+if (/^directory\s*=\s*"dist"\s*$/m.test(assetsSection) &&
+    /^not_found_handling\s*=\s*"single-page-application"\s*$/m.test(assetsSection)) {
+  pass('static assets use dist with SPA fallback');
+} else {
+  fail('static assets must use dist with single-page-application fallback');
+}
+if (/^\[ai\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"AI"\s*$/m.test(toml)) {
+  pass('Workers AI binding is configured');
+} else {
+  fail('Workers AI binding must be named AI');
+}
+if (/^\[\[d1_databases\]\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"DB"\s*$/m.test(toml) &&
+    /^\[\[r2_buckets\]\]\s*$(?:\r?\n(?!\[)[^\r\n]*)*^binding\s*=\s*"STORAGE"\s*$/m.test(toml)) {
+  pass('default D1 and R2 bindings are configured');
+} else {
+  fail('default D1/R2 bindings must be named DB and STORAGE');
+}
+
+// 2. Check required environments exist
 const staging = extractSection(toml, 'staging');
 const production = extractSection(toml, 'production');
 if (staging) pass('[env.staging] block present');
-else fail('[env.staging] block missing from cloudflare/wrangler.toml');
+else fail('[env.staging] block missing from root wrangler.toml');
 if (production) pass('[env.production] block present');
-else fail('[env.production] block missing from cloudflare/wrangler.toml');
+else fail('[env.production] block missing from root wrangler.toml');
 
-// 2. Check staging vs production isolation
+// 3. Check staging vs production isolation
 const stagingDb = getField(staging, 'database_id');
 const prodDb = getField(production, 'database_id');
 const stagingBucket = getField(staging, 'bucket_name');
@@ -71,7 +97,7 @@ if (stagingBucket && prodBucket && stagingBucket !== prodBucket) {
   fail('staging and production R2 bucket_name values must be distinct and non-empty');
 }
 
-// 3. Check required fonts, WASM, and public KB migration
+// 4. Check required fonts, WASM, and public KB migration
 const requiredAssets = [
   'public/fonts/NotoNastaliqUrdu-Regular.ttf',
   'public/fonts/NotoNastaliqUrdu-Bold.ttf',
@@ -90,7 +116,7 @@ for (const rel of requiredAssets) {
   }
 }
 
-// 4. Verify public KB migration contains zero secrets/PII
+// 5. Verify public KB migration contains zero secrets/PII
 const publicSeed = fs.readFileSync(path.resolve(root, 'cloudflare/migrations/0002_seed_public_kb.sql'), 'utf-8');
 if (
   !/scrypt:[0-9a-f]{32}:[0-9a-f]{128}/i.test(publicSeed) &&
@@ -102,22 +128,73 @@ if (
   fail('0002_seed_public_kb.sql contains disallowed personal/credential data!');
 }
 
-// 5. Verify no placeholder values remain for target deploy environment
+// 6. Verify no placeholder values remain for target deploy environment
 if (targetEnv === 'staging' || targetEnv === 'production') {
   const section = targetEnv === 'staging' ? staging : production;
+  const d1Table = new RegExp(`^\\[\\[env\\.${targetEnv}\\.d1_databases\\]\\]\\s*$`, 'm').exec(section);
+  const r2Table = new RegExp(`^\\[\\[env\\.${targetEnv}\\.r2_buckets\\]\\]\\s*$`, 'm').exec(section);
+  const aiTable = new RegExp(`^\\[env\\.${targetEnv}\\.ai\\]\\s*$`, 'm').exec(section);
+  const tableValue = (tableMatch: RegExpExecArray | null, key: string): string => {
+    if (!tableMatch || tableMatch.index === undefined) return '';
+    const body = section.slice(tableMatch.index + tableMatch[0].length).split(/^\[+/m, 1)[0] ?? '';
+    return getField(body, key);
+  };
+  if (tableValue(d1Table, 'binding') === 'DB' &&
+      tableValue(d1Table, 'migrations_dir') === 'cloudflare/migrations') {
+    pass(`[env.${targetEnv}] D1 binding and migrations directory configured`);
+  } else {
+    fail(`[env.${targetEnv}] D1 binding must be DB with cloudflare/migrations`);
+  }
+  if (tableValue(r2Table, 'binding') === 'STORAGE') {
+    pass(`[env.${targetEnv}] R2 binding configured`);
+  } else {
+    fail(`[env.${targetEnv}] R2 binding must be named STORAGE`);
+  }
+  if (tableValue(aiTable, 'binding') === 'AI') {
+    pass(`[env.${targetEnv}] Workers AI binding configured`);
+  } else {
+    fail(`[env.${targetEnv}] Workers AI binding must be named AI`);
+  }
+
   const dbId = getField(section, 'database_id');
   const bucket = getField(section, 'bucket_name');
   const origins = getField(section, 'ALLOWED_ORIGINS');
   const emailFrom = getField(section, 'EMAIL_FROM');
+  const adminEmails = getField(section, 'ADMIN_EMAILS');
 
-  if (dbId && !dbId.startsWith('<YOUR_')) pass(`[env.${targetEnv}] database_id configured`);
+  const isPlaceholderDb =
+    !dbId ||
+    dbId.startsWith('<YOUR_') ||
+    /^0{8}-0{4}-4000-8000-0{11}[0-9a-f]$/i.test(dbId) ||
+    /placeholder/i.test(dbId);
+  if (dbId && !isPlaceholderDb) pass(`[env.${targetEnv}] database_id configured`);
   else fail(`[env.${targetEnv}] database_id is still a placeholder (${dbId || 'empty'})`);
 
-  if (bucket && !bucket.startsWith('<YOUR_')) pass(`[env.${targetEnv}] bucket_name configured`);
+  const isPlaceholderBucket =
+    !bucket ||
+    bucket.startsWith('<YOUR_') ||
+    /placeholder/i.test(bucket);
+  if (bucket && !isPlaceholderBucket) pass(`[env.${targetEnv}] bucket_name configured`);
   else fail(`[env.${targetEnv}] bucket_name is still a placeholder (${bucket || 'empty'})`);
 
-  if (origins && origins.startsWith('https://')) pass(`[env.${targetEnv}] ALLOWED_ORIGINS configured`);
-  else warn(`[env.${targetEnv}] ALLOWED_ORIGINS is empty or non-HTTPS — set before public traffic`);
+  const originList = origins.split(',').map((origin) => origin.trim());
+  const validOrigins = originList.length > 0 && originList.every((origin) => {
+    if (!origin) return false;
+    try {
+      const parsed = new URL(origin);
+      return parsed.protocol === 'https:' && parsed.origin === origin;
+    } catch {
+      return false;
+    }
+  });
+  if (validOrigins && origins.trim()) pass(`[env.${targetEnv}] ALLOWED_ORIGINS contains exact HTTPS origins`);
+  else fail(`[env.${targetEnv}] ALLOWED_ORIGINS must contain exact HTTPS origins before deployment`);
+
+  if (!adminEmails.trim()) {
+    pass(`[env.${targetEnv}] admin authorization uses persisted D1 roles; no email allowlist configured`);
+  } else {
+    fail(`[env.${targetEnv}] ADMIN_EMAILS is unsupported; remove it and provision admins through a trusted D1 operator`);
+  }
 
   if (emailFrom) pass(`[env.${targetEnv}] EMAIL_FROM configured`);
   else warn(`[env.${targetEnv}] EMAIL_FROM is empty — Resend password reset emails disabled`);

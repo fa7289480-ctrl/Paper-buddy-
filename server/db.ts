@@ -161,22 +161,6 @@ export const db = {
     return user;
   },
 
-  async createSession(session: SessionRecord): Promise<void> {
-    loadDb().sessions.push(session);
-    await persistDb();
-  },
-
-  hasActiveSession(sessionId: string, userId: string): boolean {
-    const now = Date.now();
-    return loadDb().sessions.some(
-      (session) =>
-        session.id === sessionId &&
-        session.userId === userId &&
-        !session.revokedAt &&
-        Date.parse(session.expiresAt) > now,
-    );
-  },
-
   async revokeSession(sessionId: string, userId: string): Promise<void> {
     const session = loadDb().sessions.find(
       (entry) => entry.id === sessionId && entry.userId === userId && !entry.revokedAt,
@@ -219,16 +203,25 @@ export const db = {
     await persistDb();
   },
 
-  async createSession(input: Omit<SessionRecord, 'id' | 'createdAt' | 'revokedAt'>): Promise<SessionRecord> {
+  async createSession(input: Omit<SessionRecord, 'createdAt' | 'revokedAt'>): Promise<SessionRecord> {
     const data = loadDb();
     if (!data.users.some((user) => user.id === input.userId)) {
       throw new Error('Cannot create a session for a missing account.');
     }
     const now = new Date();
+    const expiresAt = Date.parse(input.expiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt <= now.getTime()) {
+      throw new Error('Cannot create an expired or invalid session.');
+    }
+    if (!/^[a-f0-9]{64}$/i.test(input.tokenHash)) {
+      throw new Error('Session token hash must be a SHA-256 hex digest.');
+    }
     data.sessions = data.sessions.filter((session) => new Date(session.expiresAt).getTime() > now.getTime());
+    if (data.sessions.some((session) => session.id === input.id)) {
+      throw new Error('Cannot create a session with a duplicate identifier.');
+    }
     const session: SessionRecord = {
       ...input,
-      id: newId('ses'),
       createdAt: now.toISOString(),
     };
     data.sessions.push(session);
@@ -238,13 +231,15 @@ export const db = {
 
   hasActiveSession(tokenHash: string, userId: string, expiresAt: string): boolean {
     const now = Date.now();
+    const expiresAtMs = Date.parse(expiresAt);
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now) return false;
     return loadDb().sessions.some(
       (session) =>
         session.tokenHash === tokenHash &&
         session.userId === userId &&
         session.expiresAt === expiresAt &&
         !session.revokedAt &&
-        new Date(session.expiresAt).getTime() > now,
+        Date.parse(session.expiresAt) > now,
     );
   },
 

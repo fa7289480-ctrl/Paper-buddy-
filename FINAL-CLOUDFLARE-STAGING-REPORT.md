@@ -8,21 +8,23 @@
 
 ## Local checks
 
-`cloudflare/wrangler.toml` contains separated local, staging, and production bindings, but staging/production resource names are placeholders. Local preflight passed with 0 FAIL / 0 WARN and found both Urdu font assets, the Workers AI WASM asset, migration files, and a public KB seed with no targeted private-user values.
+The former `cloudflare/wrangler.toml` copy contained separated local, staging, and production bindings, but staging/production resource names were placeholders. The canonical config is now the repository-root `wrangler.toml`.
 
-Commands and results:
+The command results below are historical checks from the earlier nested-config checkout. The latest local verification and current placeholder blockers are recorded in `GITHUB-UPLOAD-README.md`.
+
+Commands and results from that earlier checkout:
 
 - `bunx tsx cloudflare/scripts/check-config.ts`: PASS, 0 FAIL / 0 WARN.
 - `bunx tsx cloudflare/scripts/check-config.ts --env staging`: 2 FAIL / 3 WARN.
 - `bunx tsx cloudflare/scripts/check-config.ts --env production`: 2 FAIL / 3 WARN.
-- `bunx wrangler deploy --dry-run --outdir="$env:TEMP\paper-buddy-wrangler-dryrun-staging" --env staging --config cloudflare/wrangler.toml`: BLOCKED; Wrangler rejects the placeholder R2 bucket names. No deployment request was made.
+- `bunx wrangler deploy --dry-run --outdir="$env:TEMP\paper-buddy-wrangler-dryrun-staging" --env staging`: BLOCKED; Wrangler rejects the placeholder R2 bucket names. No deployment request was made.
 - `bunx wrangler whoami`: BLOCKED; cached Cloudflare authentication expired, so no account resources could be listed.
 - Local Worker test suite: 22/22 PASS with in-memory D1/R2 and mocked Workers AI; this is not live staging evidence.
 - Express session regression: 1/1 PASS; local desktop/mobile login/signup smoke has no horizontal overflow.
 
 ## Required configuration and tests
 
-Owner must create distinct real staging D1/R2 resources, set their IDs and valid bucket names, configure an exact HTTPS `ALLOWED_ORIGINS`, trusted `ADMIN_EMAILS`, `EMAIL_FROM`, and Wrangler `RESEND_API_KEY` secret, then apply migrations, upload required fonts, and deploy staging. No values should be invented or committed as secrets.
+Owner must create distinct real staging D1/R2 resources, set their IDs and valid bucket names, configure an exact HTTPS `ALLOWED_ORIGINS`, `EMAIL_FROM`, and Wrangler `RESEND_API_KEY` secret, then apply migrations, upload required fonts, and deploy staging. Do not configure `ADMIN_EMAILS`; provision admin roles only through a trusted operator using persisted D1 roles after independently verifying account ownership. No values should be invented or committed as secrets.
 
 After deployment, verify auth/signup/login/logout/reset email, cross-account isolation, admin denials, D1 migrations, R2 upload/download/delete, Workers AI streaming/image generation, bilingual PDF/DOCX exports, CORS, rate limits, and desktop/mobile browser flows. Real Cloudflare credentials/resources and browser-based live checks were unavailable and are BLOCKED/NOT RUN.
 

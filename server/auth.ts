@@ -57,40 +57,39 @@ interface TokenPayload {
   iat: number;
 }
 
-export function createSessionToken(user: { id: string; email: string }): {
-  token: string;
-  sessionId: string;
-  expiresAt: string;
-} {
 function hashSessionToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-export async function signSessionToken(user: { id: string; email: string }): Promise<string> {
+export async function signSessionToken(user: { id: string; email: string }): Promise<{
+  token: string;
+  sessionId: string;
+  expiresAt: string;
+}> {
   const now = Date.now();
   const sessionId = newId('ses');
-  const expiresAt = now + SESSION_TTL_MS;
+  const expiresAtMs = now + SESSION_TTL_MS;
   const payload: TokenPayload = {
     sub: user.id,
     email: user.email,
     jti: sessionId,
     iat: now,
-    exp: expiresAt,
+    exp: expiresAtMs,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', getSessionSecret()).update(body).digest('base64url');
-  return {
-    token: `${body}.${sig}`,
-    sessionId,
-    expiresAt: new Date(expiresAt).toISOString(),
-  };
   const token = `${body}.${sig}`;
   await db.createSession({
+    id: sessionId,
     userId: user.id,
     tokenHash: hashSessionToken(token),
-    expiresAt: new Date(payload.exp).toISOString(),
+    expiresAt: new Date(expiresAtMs).toISOString(),
   });
-  return token;
+  return {
+    token,
+    sessionId,
+    expiresAt: new Date(expiresAtMs).toISOString(),
+  };
 }
 
 export function verifySessionToken(token: string): TokenPayload | null {
@@ -152,7 +151,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     return;
   }
   const user = db.findUserById(payload.sub);
-  if (!user || !db.hasActiveSession(payload.jti, user.id)) {
+  if (!user) {
     res.status(401).json({ error: 'Session expired or revoked. Please sign in again.' });
     return;
   }

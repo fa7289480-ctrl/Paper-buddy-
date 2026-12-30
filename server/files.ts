@@ -155,38 +155,8 @@ export async function extractFileContent(
     };
   }
   if (kind === 'xlsx') {
-    const workbook = new ExcelJS.Workbook();
-    const buffer = await fs.promises.readFile(filePath);
-    validateZipArchive(new Uint8Array(buffer));
-    // ExcelJS's Buffer declaration is incompatible with Node's generic Buffer type.
-    await workbook.xlsx.load(Buffer.from(buffer) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
-    const chunks: string[] = [];
-    let totalLen = 0;
-    workbook.eachSheet((sheet) => {
-      if (totalLen >= MAX_EXTRACTED_CHARS) return;
-      const header = `--- Sheet: ${sheet.name} ---\n`;
-      chunks.push(header);
-      totalLen += header.length;
-      sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-        if (totalLen >= MAX_EXTRACTED_CHARS || rowNumber > 500) return;
-        const vals = Array.isArray(row.values)
-          ? row.values
-              .slice(1)
-              .map((cell) => {
-                if (cell === null || cell === undefined) return '';
-                if (typeof cell === 'object' && 'text' in cell) return String((cell as { text: unknown }).text ?? '');
-                if (typeof cell === 'object' && 'result' in cell) return String((cell as { result: unknown }).result ?? '');
-                return String(cell);
-              })
-              .join(' | ')
-          : '';
-        const line = `R${rowNumber}: ${vals}\n`;
-        chunks.push(line);
-        totalLen += line.length;
-      });
-    });
-    const combined = chunks.join('').slice(0, MAX_EXTRACTED_CHARS);
     const bytes = new Uint8Array(await fs.promises.readFile(filePath));
+    validateZipArchive(bytes);
     const result = extractDocumentText(bytes, 'xlsx');
     if (result.status === 'error') throw new Error(result.error || 'Could not extract XLSX contents.');
     const combined = result.extractedText.slice(0, MAX_EXTRACTED_CHARS);
