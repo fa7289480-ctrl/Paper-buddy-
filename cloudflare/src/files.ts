@@ -325,7 +325,7 @@ export function extractDocumentText(
     } else if (kind === 'image') {
       return {
         extractedText: '',
-        summaryPreview: 'Image uploaded to R2 storage.',
+        summaryPreview: 'Image uploaded to object storage.',
         status: 'ok',
       };
     }

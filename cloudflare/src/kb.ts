@@ -2,6 +2,7 @@ import type { D1Database, Env } from './env.ts';
 import { newId, sha256Hex } from './auth.ts';
 import { extractJsonFromAiText, runWorkersAiText, DEFAULT_TEXT_MODEL } from './ai.ts';
 import { extractDocumentText } from './files.ts';
+import { resolveStorage } from './storage.ts';
 
 export type KbBookStatus = 'discovered' | 'downloaded' | 'processing' | 'ready' | 'failed' | 'verified';
 export type KbSourceProvider = 'literaria' | 'archive_org' | 'manual_url' | 'upload';
@@ -671,7 +672,7 @@ export async function processSingleBookWorker(env: Env, bookId: string): Promise
   try {
     let pdfBytes: Uint8Array | null = null;
     if (book.r2PdfKey) {
-      const obj = await env.STORAGE.get(book.r2PdfKey);
+      const obj = await resolveStorage(env).get(book.r2PdfKey);
       if (obj) pdfBytes = new Uint8Array(await obj.arrayBuffer());
     }
     if (!pdfBytes && book.downloadUrl.startsWith('http')) {
@@ -686,7 +687,7 @@ export async function processSingleBookWorker(env: Env, bookId: string): Promise
         throw new Error('Downloaded file did not have a valid PDF signature.');
       }
       const r2Key = `kb/pdfs/${bookId}.pdf`;
-      await env.STORAGE.put(r2Key, buf, { httpMetadata: { contentType: 'application/pdf' } });
+      await resolveStorage(env).put(r2Key, buf, { httpMetadata: { contentType: 'application/pdf' } });
       await env.DB.prepare(`UPDATE kb_books SET r2_pdf_key = ?, file_size_bytes = ? WHERE id = ?`)
         .bind(r2Key, buf.byteLength, bookId)
         .run();

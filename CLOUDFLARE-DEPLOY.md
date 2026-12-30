@@ -45,7 +45,36 @@ The deploy scripts run the matching environment preflight first and refuse place
 
 Do not configure `ADMIN_EMAILS`; administrator authorization is based only on the persisted D1 user role. Public signup always creates a regular user. Provision an administrator role through a trusted operator after independently verifying the account owner; the deployment preflight rejects an `ADMIN_EMAILS` variable.
 
+## Current resource status
+
+| Environment | D1 (`DB`) | Object Storage | `ALLOWED_ORIGINS` | `EMAIL_FROM` |
+|-------------|-----------|----------------|-------------------|--------------|
+| Default (`local`) | `paperbuddy-db-local` — **provisioned** (`af3875d2-114d-414a-9647-5fd13bd11661`, APAC) | **Backblaze B2** (`STORAGE_PROVIDER = "b2"`, credentials via Worker secrets; fake R2 binding removed) | Empty | Empty |
+| `staging` | `paperbuddy-db-staging` — **placeholder** (`00000000-0000-4000-8000-000000000002`) | `paperbuddy-storage-staging-placeholder` — **placeholder** (R2 or set `STORAGE_PROVIDER = "b2"`) | Empty | Empty |
+| `production` | `paperbuddy-db-production` — **placeholder** (`00000000-0000-4000-8000-000000000003`) | `paperbuddy-storage-production-placeholder` — **placeholder** (R2 or set `STORAGE_PROVIDER = "b2"`) | Empty | Empty |
+
+### Backblaze B2 setup (no payment card required for private buckets)
+
+Create a **private** Backblaze B2 bucket and a restricted Application Key (read/write/delete on that bucket only), then store the credentials as Cloudflare Worker secrets:
+
+```bash
+npx wrangler secret put B2_KEY_ID
+npx wrangler secret put B2_APPLICATION_KEY
+npx wrangler secret put B2_BUCKET_NAME
+npx wrangler secret put B2_S3_ENDPOINT
+# Optional if endpoint is not s3.<region>.backblazeb2.com:
+npx wrangler secret put B2_REGION
+```
+
+Apply D1 migrations to the provisioned local database once ready:
+
+```bash
+npx wrangler d1 migrations apply paperbuddy-db-local --remote
+```
+
 ## One-time resource setup (staging)
+
+Before creating R2 buckets, enable **R2** in the Cloudflare Dashboard (otherwise `wrangler r2 bucket create` fails with error `10042`).
 
 ```bash
 npx wrangler login

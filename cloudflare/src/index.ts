@@ -50,6 +50,7 @@ import {
   slugBookIdWorker,
 } from './kb.ts';
 import { renderPaperPdfWorker, type UrduFontAssets, type WorkerPdfPayload } from './pdf.ts';
+import { resolveStorage } from './storage.ts';
 import { MalwareScanError, requireCleanUpload } from '../../shared/malwareScan.ts';
 import { createEntityTag, ifNoneMatchMatches } from '../../shared/etag.ts';
 
@@ -371,10 +372,11 @@ function checkLimit(
 async function loadUrduFontsForWorker(env: Env): Promise<UrduFontAssets | null> {
   if (cachedUrduFonts !== undefined) return cachedUrduFonts;
   try {
-    // 1. Try R2 bucket keys fonts/NotoNastaliqUrdu-*.ttf
-    const regObj = await env.STORAGE.get('fonts/NotoNastaliqUrdu-Regular.ttf');
+    // 1. Try configured object storage (R2 or Backblaze B2) keys fonts/NotoNastaliqUrdu-*.ttf
+    const storage = resolveStorage(env);
+    const regObj = await storage.get('fonts/NotoNastaliqUrdu-Regular.ttf');
     if (regObj) {
-      const boldObj = await env.STORAGE.get('fonts/NotoNastaliqUrdu-Bold.ttf');
+      const boldObj = await storage.get('fonts/NotoNastaliqUrdu-Bold.ttf');
       cachedUrduFonts = {
         regular: new Uint8Array(await regObj.arrayBuffer()),
         bold: boldObj ? new Uint8Array(await boldObj.arrayBuffer()) : undefined,
@@ -659,7 +661,7 @@ app.delete('/api/auth/account', async (c) => {
   }
   if (keys.length > 0) {
     try {
-      await c.env.STORAGE.delete(keys.map(({ key }) => key));
+      await resolveStorage(c.env).delete(keys.map(({ key }) => key));
     } catch (deleteError) {
       const errorType = deleteError instanceof Error ? deleteError.name : 'unknown';
       console.error(`[Paper Buddy Auth] R2 cleanup failed before account deletion (${errorType}).`);
@@ -1051,7 +1053,7 @@ app.post('/api/files/upload', async (c) => {
   const extraction = extractDocumentText(bytes, cls.kind);
   const fileId = newId('fil');
   const r2Key = buildUserR2Key('uploads', userId, fileId, cls.ext);
-  await c.env.STORAGE.put(r2Key, bytes, { httpMetadata: { contentType: cls.normalizedMime } });
+  await resolveStorage(c.env).put(r2Key, bytes, { httpMetadata: { contentType: cls.normalizedMime } });
 
   const now = new Date().toISOString();
   await c.env.DB.prepare(
@@ -1108,7 +1110,7 @@ app.get('/api/files/:id/content', async (c) => {
   } catch {
     return c.json({ error: 'Forbidden storage object.' }, 403);
   }
-  const obj = await c.env.STORAGE.get(r2Key);
+  const obj = await resolveStorage(c.env).get(r2Key);
   if (!obj) return c.json({ error: 'File missing in storage.' }, 404);
   return new Response(obj.body, {
     headers: {
@@ -1134,7 +1136,7 @@ app.delete('/api/files/:id', async (c) => {
     return c.json({ error: 'Forbidden storage object.' }, 403);
   }
   try {
-    await c.env.STORAGE.delete(row.r2_key);
+    await resolveStorage(c.env).delete(row.r2_key);
   } catch (deleteError) {
     const errorType = deleteError instanceof Error ? deleteError.name : 'unknown';
     console.error(`[Paper Buddy Files] R2 deletion failed (${errorType}).`);
@@ -1513,7 +1515,7 @@ app.post('/api/images/generate', async (c) => {
     const ext = generated.mimeType.includes('png') ? '.png' : generated.mimeType.includes('webp') ? '.webp' : '.jpg';
     const imgId = newId('img');
     const r2Key = buildUserR2Key('images', userId, imgId, ext);
-    await c.env.STORAGE.put(r2Key, generated.bytes, { httpMetadata: { contentType: generated.mimeType } });
+    await resolveStorage(c.env).put(r2Key, generated.bytes, { httpMetadata: { contentType: generated.mimeType } });
 
     const now = new Date().toISOString();
     await c.env.DB.prepare(
@@ -1561,7 +1563,7 @@ app.get('/api/images/:id/file', async (c) => {
   } catch {
     return c.json({ error: 'Forbidden storage object.' }, 403);
   }
-  const obj = await c.env.STORAGE.get(r2Key);
+  const obj = await resolveStorage(c.env).get(r2Key);
   if (!obj) return c.json({ error: 'Image missing in storage.' }, 404);
   return new Response(obj.body, {
     headers: { 'Content-Type': String(row.mime_type), 'X-Content-Type-Options': 'nosniff' },
@@ -1583,7 +1585,7 @@ app.delete('/api/images/:id', async (c) => {
     return c.json({ error: 'Forbidden storage object.' }, 403);
   }
   try {
-    await c.env.STORAGE.delete(row.r2_key);
+    await resolveStorage(c.env).delete(row.r2_key);
   } catch (deleteError) {
     const errorType = deleteError instanceof Error ? deleteError.name : 'unknown';
     console.error(`[Paper Buddy Images] R2 deletion failed (${errorType}).`);
@@ -2310,7 +2312,7 @@ app.post('/api/kb/books/upload-pdf', async (c) => {
   const medium = String(form?.get('medium') || 'English').trim();
   const bookId = await slugBookIdWorker('upload', `${file.name}:${Date.now()}`);
   const r2Key = `kb/pdfs/${bookId}.pdf`;
-  await c.env.STORAGE.put(r2Key, bytes, { httpMetadata: { contentType: 'application/pdf' } });
+  await resolveStorage(c.env).put(r2Key, bytes, { httpMetadata: { contentType: 'application/pdf' } });
   const now = new Date().toISOString();
 
   await c.env.DB.prepare(

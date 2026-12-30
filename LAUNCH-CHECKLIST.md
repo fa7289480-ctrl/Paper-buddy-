@@ -8,6 +8,9 @@ Complete each gate **in order**. Do not proceed to production cutover until all 
 - [ ] Confirm `HEAD` stays free of `data/`, `.env`, `*.zip`, and private SQL exports.
 
 ## Gate 2 — Cloudflare Staging Setup & Live Tests (`--env staging`)
+- [x] Default local D1 `paperbuddy-db-local` provisioned (`af3875d2-114d-414a-9647-5fd13bd11661`, APAC) and configured in root `wrangler.toml`.
+- [x] Backblaze B2 S3-compatible SigV4 adapter implemented (`cloudflare/src/storage.ts`) with fake R2 binding removed from default env.
+- [ ] Create a **private** Backblaze B2 bucket and set Worker secrets (`B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_S3_ENDPOINT`) per environment (no payment card required).
 - [ ] Provision `paperbuddy-db-staging`, `paperbuddy-storage-staging`, and Workers AI binding.
 - [ ] Populate `[env.staging]` in root `wrangler.toml` (`database_id`, `bucket_name`, `ALLOWED_ORIGINS`, `EMAIL_FROM`).
 - [ ] Move saved papers, question-bank items, school settings, and activity history from browser-global `localStorage` to account-scoped D1 APIs; test legacy-data migration and account switching.
