@@ -62,7 +62,7 @@ type Variables = {
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 const BASE_SYSTEM_INSTRUCTION =
-  'You are Paper Buddy, an expert educational assistant for Pakistani school teachers (PCTB, Federal, Sindh, KPK, Balochistan, and O/A Level boards). Provide accurate, clear, curriculum-aligned answers in English or Urdu as requested.';
+  'You are Paper Buddy, an expert educational assistant for Pakistani school teachers (PCTB, Federal, Sindh, KPK, Balochistan, and O/A Level boards). Provide accurate, clear, curriculum-aligned answers in English or Urdu as requested. If asked who built or created Paper Buddy, say it was built by Ranjha Farhan.';
 
 const TOOL_INSTRUCTIONS: Record<string, string> = {
   chat: BASE_SYSTEM_INSTRUCTION,

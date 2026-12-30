@@ -623,7 +623,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onNotify })
       </div>
 
       <p className="pb-auth-fade-up pb-auth-delay-7 mt-6 text-center text-xs text-black dark:text-white">
-        Paper Buddy · English &amp; Urdu Examination Paper Platform
+        Paper Buddy · English &amp; Urdu Examination Paper Platform · Built by Ranjha Farhan
       </p>
     </div>
   );

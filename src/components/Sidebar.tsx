@@ -356,6 +356,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
+      {!collapsed && (
+        <p className="shrink-0 pb-2 text-center text-[11px] text-white/50">Built by Ranjha Farhan</p>
+      )}
+
       {showIOSGuide && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4"
