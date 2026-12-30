@@ -930,6 +930,78 @@ async function main() {
     return 'all 6 AI prompt rules verified in live chat SSE request';
   });
 
+  await test('Textbook System', 'GET /api/textbooks/boards lists all 7 Pakistani/Cambridge boards and Classes 1–12 honestly', async () => {
+    const res = await req(env, 'GET', '/api/textbooks/boards');
+    assert.equal(res.status, 200);
+    const data = (await res.json()) as {
+      boards: Array<{ id: string; label: string; booksCount: number; readyBooksCount: number; status: string }>;
+      classes: string[];
+    };
+    assert.equal(data.classes.length, 12);
+    assert.equal(data.classes[0], 'Class 1');
+    assert.equal(data.classes[11], 'Class 12');
+    const ids = data.boards.map((b) => b.id);
+    for (const expected of ['Punjab', 'Federal', 'Sindh', 'KPK', 'Balochistan', 'AJK', 'Cambridge']) {
+      assert.ok(ids.includes(expected), `missing board ${expected}`);
+    }
+    const punjab = data.boards.find((b) => b.id === 'Punjab')!;
+    assert.ok(punjab.booksCount > 0, 'Punjab should reflect seeded PCTB books');
+    const ajk = data.boards.find((b) => b.id === 'AJK')!;
+    assert.equal(ajk.booksCount, 0);
+    assert.equal(ajk.status, 'pending_import');
+    return `7 boards & 12 classes verified (Punjab books=${punjab.booksCount}, AJK=${ajk.status})`;
+  });
+
+  await test('Textbook System', 'GET /api/textbooks/lookup guides missing info and never fabricates missing chapters', async () => {
+    // 1. Missing class
+    const s1 = (await (await req(env, 'GET', '/api/textbooks/lookup')).json()) as { needsInfo: string[] };
+    assert.deepEqual(s1.needsInfo, ['class']);
+
+    // 2. Class provided, missing subject
+    const s2 = (await (await req(env, 'GET', '/api/textbooks/lookup?className=Class%2012')).json()) as { needsInfo: string[] };
+    assert.deepEqual(s2.needsInfo, ['subject']);
+
+    // 3. Class + subject provided, missing chapter
+    const s3 = (await (await req(env, 'GET', '/api/textbooks/lookup?className=Class%2012&subject=English')).json()) as { needsInfo: string[] };
+    assert.deepEqual(s3.needsInfo, ['chapter']);
+
+    // 4. Missing chapter -> honest not-imported message
+    const s4 = (await (await req(env, 'GET', '/api/textbooks/lookup?className=Class%2012&subject=English&chapter=Journey%20to%20Allahabad')).json()) as {
+      found: boolean;
+      honestMessage: string;
+    };
+    assert.equal(s4.found, false);
+    assert.ok(s4.honestMessage.includes('not yet imported'), 'must honestly state chapter is missing');
+
+    // 5. Seeded chapter -> returns all 10 structured study-material sections
+    const sample = sqlite.prepare(
+      `SELECT b.class_name, b.subject, c.title FROM kb_chapters c JOIN kb_books b ON b.id = c.book_id LIMIT 1`,
+    ).get() as { class_name: string; subject: string; title: string } | undefined;
+    assert.ok(sample, 'expected at least 1 seeded chapter in D1');
+    const url = `/api/textbooks/lookup?className=${encodeURIComponent(sample.class_name)}&subject=${encodeURIComponent(sample.subject)}&chapter=${encodeURIComponent(sample.title)}`;
+    const s5 = (await (await req(env, 'GET', url)).json()) as {
+      found: boolean;
+      sections: Record<string, unknown>;
+      metadata: { bookTitle: string };
+    };
+    assert.equal(s5.found, true);
+    for (const key of [
+      'completeChapter',
+      'urduTranslation',
+      'shortQuestions',
+      'longQuestions',
+      'mcqs',
+      'fillInTheBlanks',
+      'vocabulary',
+      'grammar',
+      'solvedExercises',
+      'practiceTest',
+    ]) {
+      assert.ok(key in s5.sections, `missing section ${key}`);
+    }
+    return `lookup flow & 10 sections verified for ${sample.class_name} ${sample.subject} — ${sample.title}`;
+  });
+
   // Summary
   const passed = results.filter((r) => r.status === 'PASS').length;
   const failed = results.filter((r) => r.status === 'FAIL').length;

@@ -72,6 +72,7 @@ const BASE_SYSTEM_INSTRUCTION = [
   '4. No irrelevant or fabricated questions: Only generate practice or exam questions when the user explicitly asks for them, and keep them strictly on-topic.',
   '5. Short, clear, step-by-step: Keep responses concise, accurate, and easy to read. When explaining a concept, teach it step by step with a simple example.',
   '6. Accurate Urdu translations: Ensure Urdu translations are natural, grammatically correct, and contextually accurate—avoid awkward literal word-for-word translation.',
+  '7. Verified textbook honesty: If a student asks for a textbook or chapter not present in Paper Buddy\'s verified database, tell them clearly that it is not yet imported instead of inventing content. Label any AI-suggested practice questions or guess papers as suggestions/predictions, never as official textbook answers.',
 ].join('\n');
 
 const CHAT_STOPWORDS = new Set([
@@ -2078,6 +2079,281 @@ app.put('/api/school-settings', async (c) => {
     .bind(c.get('user').id, JSON.stringify(body), now)
     .run();
   return c.json({ ok: true, settings: body, updatedAt: now });
+});
+
+// ===========================================================================
+// 9B. PAKISTANI TEXTBOOK LEARNING SYSTEM (Board -> Class -> Subject -> Book -> Chapter)
+// ===========================================================================
+export const SUPPORTED_EDUCATION_BOARDS = [
+  { id: 'Punjab', label: 'Punjab Boards (PCTB)', matchPrefix: 'punjab' },
+  { id: 'Federal', label: 'Federal Board (FBISE)', matchPrefix: 'federal' },
+  { id: 'Sindh', label: 'Sindh Boards (STBB)', matchPrefix: 'sindh' },
+  { id: 'KPK', label: 'KPK Boards (KPTBB)', matchPrefix: 'kpk' },
+  { id: 'Balochistan', label: 'Balochistan Board (BTBB)', matchPrefix: 'balochistan' },
+  { id: 'AJK', label: 'AJK Board', matchPrefix: 'ajk' },
+  { id: 'Cambridge', label: 'Cambridge O/A Levels', matchPrefix: 'cambridge' },
+] as const;
+
+export const SUPPORTED_CLASSES = Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`);
+
+app.get('/api/textbooks/boards', async (c) => {
+  const rows = await c.env.DB.prepare(
+    `SELECT LOWER(board) AS board_key, COUNT(*) AS books_count, SUM(CASE WHEN ready_for_ai = 1 THEN 1 ELSE 0 END) AS ready_books_count
+     FROM kb_books GROUP BY LOWER(board)`,
+  ).all<{ board_key: string; books_count: number; ready_books_count: number }>();
+
+  const countMap = new Map<string, { books: number; ready: number }>();
+  for (const r of rows.results) {
+    countMap.set(r.board_key, { books: Number(r.books_count || 0), ready: Number(r.ready_books_count || 0) });
+  }
+
+  const boards = SUPPORTED_EDUCATION_BOARDS.map((b) => {
+    let booksCount = 0;
+    let readyBooksCount = 0;
+    for (const [key, val] of countMap.entries()) {
+      if (key.includes(b.matchPrefix)) {
+        booksCount += val.books;
+        readyBooksCount += val.ready;
+      }
+    }
+    return {
+      id: b.id,
+      label: b.label,
+      booksCount,
+      readyBooksCount,
+      status: readyBooksCount > 0 ? 'verified' : booksCount > 0 ? 'catalogued' : 'pending_import',
+    };
+  });
+
+  return c.json({ boards, classes: SUPPORTED_CLASSES });
+});
+
+app.get('/api/textbooks/lookup', async (c) => {
+  const className = (c.req.query('className') || '').trim();
+  const subject = (c.req.query('subject') || '').trim();
+  const board = (c.req.query('board') || '').trim();
+  const chapterQuery = (c.req.query('chapter') || '').trim();
+
+  if (!className) {
+    return c.json({ found: false, needsInfo: ['class'], prompt: 'Which class are you in (1–12)?', classes: SUPPORTED_CLASSES });
+  }
+
+  const classFilter = className.toLowerCase().startsWith('class') ? className : `Class ${className}`;
+
+  if (!subject) {
+    const subjRows = await c.env.DB.prepare(
+      `SELECT DISTINCT subject FROM kb_books WHERE LOWER(class_name) = LOWER(?) ${board ? 'AND LOWER(board) LIKE ?' : ''} ORDER BY subject ASC`,
+    )
+      .bind(...(board ? [classFilter, `%${board.toLowerCase()}%`] : [classFilter]))
+      .all<{ subject: string }>();
+    return c.json({
+      found: false,
+      needsInfo: ['subject'],
+      prompt: 'Which subject?',
+      className: classFilter,
+      availableSubjects: subjRows.results.map((r) => r.subject),
+    });
+  }
+
+  const bookRows = await c.env.DB.prepare(
+    `SELECT id, board, class_name, subject, title, edition, medium, session, source_url, status, ready_for_ai, chapters_count, verified_at
+     FROM kb_books
+     WHERE LOWER(class_name) = LOWER(?) AND LOWER(subject) LIKE ? ${board ? 'AND LOWER(board) LIKE ?' : ''}
+     ORDER BY ready_for_ai DESC, chapters_count DESC, title ASC`,
+  )
+    .bind(...(board ? [classFilter, `%${subject.toLowerCase()}%`, `%${board.toLowerCase()}%`] : [classFilter, `%${subject.toLowerCase()}%`]))
+    .all<{
+      id: string;
+      board: string;
+      class_name: string;
+      subject: string;
+      title: string;
+      edition: string;
+      medium: string;
+      session: string;
+      source_url: string;
+      status: string;
+      ready_for_ai: number;
+      chapters_count: number;
+      verified_at: string | null;
+    }>();
+
+  if (!chapterQuery) {
+    if (bookRows.results.length === 0) {
+      return c.json({
+        found: false,
+        needsInfo: ['chapter'],
+        prompt: 'Which chapter name or number?',
+        className: classFilter,
+        subject,
+        books: [],
+        availableChapters: [],
+        honestMessage: `No verified textbook for ${classFilter} ${subject}${board ? ` (${board})` : ''} is imported yet.`,
+      });
+    }
+    const chRows = await c.env.DB.prepare(
+      `SELECT id, book_id, number, title, start_page, end_page FROM kb_chapters WHERE book_id = ? ORDER BY number ASC`,
+    )
+      .bind(bookRows.results[0].id)
+      .all<{ id: string; book_id: string; number: number; title: string; start_page: number; end_page: number }>();
+    return c.json({
+      found: false,
+      needsInfo: ['chapter'],
+      prompt: 'Which chapter name or number?',
+      className: classFilter,
+      subject,
+      books: bookRows.results,
+      availableChapters: chRows.results,
+    });
+  }
+
+  if (bookRows.results.length === 0) {
+    return c.json({
+      found: false,
+      needsInfo: [],
+      honestMessage: `The textbook for ${classFilter} ${subject}${board ? ` (${board})` : ''} is not yet imported in Paper Buddy's verified database. No textbook content will be invented.`,
+    });
+  }
+
+  const chNumMatch = chapterQuery.match(/\d+/);
+  const chNum = chNumMatch ? Number(chNumMatch[0]) : -1;
+  let matchedBook = bookRows.results[0];
+  let matchedChapter: {
+    id: string;
+    book_id: string;
+    number: number;
+    title: string;
+    start_page: number;
+    end_page: number;
+    summary: string;
+    key_topics_json: string;
+    extracted_text: string;
+    word_count: number;
+    status: string;
+  } | null = null;
+
+  for (const b of bookRows.results) {
+    const ch = await c.env.DB.prepare(
+      `SELECT id, book_id, number, title, start_page, end_page, summary, key_topics_json, extracted_text, word_count, status
+       FROM kb_chapters
+       WHERE book_id = ? AND (LOWER(title) LIKE ? OR (? >= 0 AND number = ?))
+       LIMIT 1`,
+    )
+      .bind(b.id, `%${chapterQuery.toLowerCase()}%`, chNum, chNum)
+      .first<typeof matchedChapter>();
+    if (ch) {
+      matchedBook = b;
+      matchedChapter = ch;
+      break;
+    }
+  }
+
+  if (!matchedChapter) {
+    return c.json({
+      found: false,
+      needsInfo: [],
+      book: {
+        id: matchedBook.id,
+        board: matchedBook.board,
+        className: matchedBook.class_name,
+        subject: matchedBook.subject,
+        title: matchedBook.title,
+        edition: matchedBook.edition,
+        session: matchedBook.session,
+        sourceUrl: matchedBook.source_url,
+      },
+      honestMessage: `Chapter "${chapterQuery}" for ${classFilter} ${subject} is not yet imported in Paper Buddy's verified database. No textbook content will be invented.`,
+    });
+  }
+
+  const qRows = await c.env.DB.prepare(
+    `SELECT q.id, q.type, q.text, q.options_json, q.marks, q.difficulty, q.source_page, q.original_number, q.origin, q.verification_status,
+            a.correct_answer, a.explanation, a.origin AS answer_origin, a.verification_status AS answer_verification_status
+     FROM kb_questions q
+     LEFT JOIN kb_answers a ON a.question_id = q.id
+     WHERE q.chapter_id = ? AND q.verification_status != 'rejected'
+     ORDER BY q.source_page ASC, q.id ASC`,
+  )
+    .bind(matchedChapter.id)
+    .all<{
+      id: string;
+      type: string;
+      text: string;
+      options_json: string | null;
+      marks: number;
+      difficulty: string;
+      source_page: number;
+      original_number: string | null;
+      origin: string;
+      verification_status: string;
+      correct_answer: string | null;
+      explanation: string | null;
+      answer_origin: string | null;
+      answer_verification_status: string | null;
+    }>();
+
+  const items = qRows.results.map((q) => ({
+    id: q.id,
+    type: q.type,
+    text: q.text,
+    options: q.options_json ? JSON.parse(q.options_json) : undefined,
+    marks: q.marks,
+    difficulty: q.difficulty,
+    sourcePage: q.source_page,
+    originalNumber: q.original_number,
+    origin: q.origin,
+    verificationStatus: q.verification_status,
+    answer: q.correct_answer
+      ? {
+          correctAnswer: q.correct_answer,
+          explanation: q.explanation || '',
+          origin: q.answer_origin || 'ai_suggested',
+          verificationStatus: q.answer_verification_status || 'needs_review',
+        }
+      : null,
+  }));
+
+  const byType = (re: RegExp) => items.filter((i) => re.test(i.type.toLowerCase()));
+  const keyTopics = matchedChapter.key_topics_json ? JSON.parse(matchedChapter.key_topics_json) : [];
+
+  return c.json({
+    found: true,
+    metadata: {
+      board: matchedBook.board,
+      className: matchedBook.class_name,
+      subject: matchedBook.subject,
+      bookTitle: matchedBook.title,
+      edition: matchedBook.edition,
+      medium: matchedBook.medium,
+      academicYear: matchedBook.session,
+      sourceUrl: matchedBook.source_url,
+      verifiedAt: matchedBook.verified_at,
+    },
+    chapter: {
+      id: matchedChapter.id,
+      number: matchedChapter.number,
+      title: matchedChapter.title,
+      pageRange: `${matchedChapter.start_page}-${matchedChapter.end_page}`,
+      wordCount: matchedChapter.word_count,
+    },
+    sections: {
+      completeChapter: {
+        available: Boolean(matchedChapter.extracted_text.trim()),
+        summary: matchedChapter.summary,
+        keyTopics,
+        content: matchedChapter.extracted_text,
+      },
+      urduTranslation: { available: false, content: null, note: 'Verified Urdu translation not yet imported for this chapter.' },
+      shortQuestions: byType(/short/),
+      longQuestions: byType(/long|essay|descriptive/),
+      mcqs: byType(/mcq|multiple/),
+      fillInTheBlanks: byType(/blank|fill/),
+      vocabulary: byType(/vocab|word|meaning|synonym|antonym/),
+      grammar: byType(/grammar|tense|sentence|speech/),
+      solvedExercises: items.filter((i) => i.answer?.origin === 'textbook_verified'),
+      practiceTest: items,
+    },
+  });
 });
 
 // ===========================================================================
